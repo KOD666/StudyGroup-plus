@@ -21,6 +21,7 @@ export function UploadAssetModal({
 }: UploadAssetModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -29,16 +30,38 @@ export function UploadAssetModal({
 
   if (!isOpen) return null;
 
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const selected = e.target.files?.[0];
-    if (selected) {
-      setFile(selected);
-      if (!title) {
-        const cleanName = selected.name.replace(/\.[^/.]+$/, "");
-        setTitle(cleanName);
-      }
-      setError(null);
+  function applySelectedFile(selected: File | undefined) {
+    if (!selected) return;
+    setFile(selected);
+    if (!title) {
+      const cleanName = selected.name.replace(/\.[^/.]+$/, "");
+      setTitle(cleanName);
     }
+    setError(null);
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    applySelectedFile(e.target.files?.[0]);
+  }
+
+  function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDragging(false);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    applySelectedFile(e.dataTransfer.files?.[0]);
   }
 
   async function handleUpload(e: React.FormEvent) {
@@ -145,11 +168,25 @@ export function UploadAssetModal({
 
             {/* Drag & Drop Box */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Choose or drop a file to upload"
               onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
               className={`p-6 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-all duration-[var(--dur-fast)] ${
-                file
-                  ? "border-[var(--border-hover)] bg-[var(--bg-overlay)]"
-                  : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
+                isDragging
+                  ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
+                  : file
+                    ? "border-[var(--border-hover)] bg-[var(--bg-overlay)]"
+                    : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
               }`}
             >
               <input
@@ -166,14 +203,14 @@ export function UploadAssetModal({
                     {file.name}
                   </span>
                   <span className="font-mono text-xs text-[var(--text-secondary)]">
-                    {(file.size / 1024 / 1024).toFixed(2)} MB • Click to replace
+                    {(file.size / 1024 / 1024).toFixed(2)} MB • Click or drop to replace
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2">
                   <Upload className="w-7 h-7 text-[var(--text-secondary)]" />
                   <span className="font-sans text-sm font-normal text-[var(--text-primary)]">
-                    Choose a file to upload
+                    {isDragging ? "Drop file here to upload" : "Drop a file or click to choose"}
                   </span>
                   <span className="font-mono text-xs text-[var(--text-secondary)]">
                     PDF, Markdown (.md), or PowerPoint (.pptx) up to 5MB
