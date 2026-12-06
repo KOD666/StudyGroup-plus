@@ -6,10 +6,16 @@ import {
   X,
   Upload,
   AlertCircle,
+  CheckCircle2,
   Loader2,
+  Save,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { convertDocumentToMarkdown } from "@/lib/doc-to-md";
+import {
+  convertDocumentToMarkdown,
+  sanitizeMarkdownOutput,
+} from "@/lib/doc-to-md";
+import { uploadLoungeAsset } from "@/lib/upload-asset";
 import { MarkdownPreviewPane } from "./MarkdownPreviewPane";
 import { LoungeFileItem } from "./types";
 
@@ -17,19 +23,25 @@ interface ConvertToMarkdownModalProps {
   groupId: string;
   isOpen: boolean;
   initialAsset?: LoungeFileItem | null;
+  initialFile?: File | null;
   onClose: () => void;
   onSaved: () => void;
 }
 
 export function ConvertToMarkdownModal({
+  groupId,
   isOpen,
   initialAsset = null,
+  initialFile = null,
   onClose,
+  onSaved,
 }: ConvertToMarkdownModalProps) {
   const [sourceName, setSourceName] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [markdown, setMarkdown] = useState<string>("");
   const [isConverting, setIsConverting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,6 +52,8 @@ export function ConvertToMarkdownModal({
     setTitle("");
     setMarkdown("");
     setIsConverting(false);
+    setIsSaving(false);
+    setSavedSuccess(false);
     setIsDragging(false);
     setError(null);
   }, []);
@@ -62,6 +76,7 @@ export function ConvertToMarkdownModal({
   const runConversion = useCallback(async (file: File) => {
     setIsConverting(true);
     setError(null);
+    setSavedSuccess(false);
     setSourceName(file.name);
     setMarkdown("");
 
@@ -79,6 +94,107 @@ export function ConvertToMarkdownModal({
       setIsConverting(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (initialFile) {
+      void runConversion(initialFile);
+      return;
+    }
+
+    if (!initialAsset) return;
+
+    let cancelled = false;
+    async function convertExistingAsset(asset: LoungeFileItem) {
+      const ext = asset.fileType.toLowerCase();
+      const suffix = `.${ext}`;
+      const filename = asset.title.toLowerCase().endsWith(suffix)
+        ? asset.title
+        : `${asset.title}${suffix}`;
+
+      setIsConverting(true);
+      setError(null);
+      setSavedSuccess(false);
+      setSourceName(filename);
+      setMarkdown("");
+
+      try {
+        const res = await fetch(`/api/assets/${asset.id}/raw`, {
+          credentials: "include",
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(
+            errBody.error ||
+              `Failed to load "${asset.title}" from lounge storage.`
+          );
+        }
+        const blob = await res.blob();
+        if (cancelled) return;
+        const file = new File([blob], filename, {
+          type: blob.type || asset.mimeType || "application/octet-stream",
+        });
+        const result = await convertDocumentToMarkdown(file);
+        if (cancelled) return;
+        setMarkdown(result.markdown);
+        setTitle(result.suggestedTitle);
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Could not convert this lounge file to Markdown."
+          );
+        }
+      } finally {
+        if (!cancelled) setIsConverting(false);
+      }
+    }
+
+    void convertExistingAsset(initialAsset);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, initialAsset, initialFile, runConversion]);
+
+  async function handleSaveToLounge() {
+    const sanitized = sanitizeMarkdownOutput(markdown);
+    if (!sanitized) {
+      setError("Cannot save empty Markdown to the lounge.");
+      return;
+    }
+
+    const baseTitle =
+      title.trim() || sourceName.replace(/\.[^/.]+$/, "") || "Converted Notes";
+    const safeFilename = `${baseTitle.replace(/[\\/:*?"<>|]+/g, "-").trim() || "notes"}.md`;
+    const mdFile = new File([sanitized], safeFilename, {
+      type: "text/markdown; charset=utf-8",
+    });
+
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      await uploadLoungeAsset({
+        groupId,
+        file: mdFile,
+        title: baseTitle,
+      });
+      setSavedSuccess(true);
+      setTimeout(() => {
+        onSaved();
+      }, 650);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save Markdown to lounge."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0];
@@ -181,6 +297,16 @@ export function ConvertToMarkdownModal({
               </div>
             )}
 
+            {savedSuccess && (
+              <div
+                role="status"
+                className="p-3 bg-[var(--bg-inset)] border border-[var(--border-hover)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--text-primary)]" />
+                <span>Markdown saved to lounge files.</span>
+              </div>
+            )}
+
             {/* Dropzone */}
             {!markdown && !isConverting && (
               <div
@@ -248,9 +374,27 @@ export function ConvertToMarkdownModal({
 
           {/* Footer */}
           <div className="px-6 py-4 border-t border-[var(--border-hairline)] flex items-center justify-end gap-3 shrink-0">
-            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onClose}
+              disabled={isSaving}
+            >
               Close
             </Button>
+            {markdown && !isConverting && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<Save className="w-3.5 h-3.5" />}
+                isLoading={isSaving}
+                onClick={handleSaveToLounge}
+              >
+                Save to Lounge
+              </Button>
+            )}
           </div>
         </motion.div>
       </div>
