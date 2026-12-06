@@ -878,3 +878,59 @@ export async function extractDocxToMarkdown(buffer: ArrayBuffer): Promise<string
 
   return parts.join("");
 }
+
+export interface DocumentConversionInput extends DocumentInputMetadata {
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export interface DocumentConversionResult {
+  markdown: string;
+  format: SupportedDocFormat;
+  suggestedTitle: string;
+  suggestedFilename: string;
+}
+
+export async function convertDocumentToMarkdown(
+  input: DocumentConversionInput,
+  options?: { pdfLoader?: PdfDocumentLoader }
+): Promise<DocumentConversionResult> {
+  const format = validateDocumentInput(input);
+  const buffer = await input.arrayBuffer();
+
+  if (buffer.byteLength <= 0) {
+    throw new DocConversionError(
+      "The selected file is empty (0 bytes) and cannot be converted.",
+      "EMPTY_FILE"
+    );
+  }
+
+  let rawMarkdown: string;
+  switch (format) {
+    case "pdf":
+      rawMarkdown = await extractPdfToMarkdown(buffer, options?.pdfLoader);
+      break;
+    case "pptx":
+      rawMarkdown = await extractPptxToMarkdown(buffer);
+      break;
+    case "docx":
+      rawMarkdown = await extractDocxToMarkdown(buffer);
+      break;
+  }
+
+  const markdown = sanitizeMarkdownOutput(rawMarkdown);
+  if (!markdown) {
+    throw new DocConversionError(
+      "No readable content remained after converting this document.",
+      "NO_TEXT_EXTRACTED"
+    );
+  }
+
+  const baseName = input.name.replace(/\.[^/.]+$/, "").trim() || "converted-document";
+
+  return {
+    markdown,
+    format,
+    suggestedTitle: baseName,
+    suggestedFilename: `${baseName}.md`,
+  };
+}
