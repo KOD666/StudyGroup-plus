@@ -1,3 +1,14 @@
+import JSZip from "jszip";
+import {
+  XmlNode,
+  parseXml,
+  findChild,
+  findChildren,
+  findDescendants,
+  collectText,
+  stripXmlNamespace,
+} from "./ooxml-xml";
+
 export const MAX_DOC_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 export type SupportedDocFormat = "pdf" | "pptx" | "docx";
@@ -294,4 +305,335 @@ export async function extractPdfToMarkdown(
       await doc.destroy();
     }
   }
+}
+
+async function loadZipArchive(
+  buffer: ArrayBuffer,
+  formatLabel: string
+): Promise<JSZip> {
+  const bytes = new Uint8Array(buffer);
+  const hasZipHeader =
+    bytes.length >= 4 &&
+    bytes[0] === 0x50 && // P
+    bytes[1] === 0x4b && // K
+    bytes[2] === 0x03 &&
+    bytes[3] === 0x04;
+
+  if (!hasZipHeader) {
+    throw new DocConversionError(
+      `The file is not a valid ${formatLabel} archive.`,
+      "CORRUPT_FILE"
+    );
+  }
+
+  try {
+    return await JSZip.loadAsync(buffer);
+  } catch {
+    throw new DocConversionError(
+      `Could not open this ${formatLabel} file. The archive may be corrupted or encrypted.`,
+      "CORRUPT_FILE"
+    );
+  }
+}
+
+function renderGfmTable(rows: string[][]): string {
+  const nonEmptyRows = rows.filter((row) => row.some((cell) => cell.length > 0));
+  if (nonEmptyRows.length === 0) return "";
+
+  const colCount = Math.max(...nonEmptyRows.map((row) => row.length));
+  if (colCount === 0) return "";
+
+  const formatRow = (row: string[]) => {
+    const padded = Array.from({ length: colCount }, (_, idx) => {
+      const cell = (row[idx] ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();
+      return cell || " ";
+    });
+    return `| ${padded.join(" | ")} |`;
+  };
+
+  const header = formatRow(nonEmptyRows[0]!);
+  const separator = `| ${Array.from({ length: colCount }, () => "---").join(" | ")} |`;
+  const body = nonEmptyRows.slice(1).map(formatRow);
+
+  return [header, separator, ...body].join("\n");
+}
+
+function wrapInlineFormatting(
+  text: string,
+  options: { bold?: boolean; italic?: boolean; code?: boolean }
+): string {
+  if (!text) return "";
+  const leadingSpace = text.match(/^\s*/)?.[0] ?? "";
+  const trailingSpace = text.match(/\s*$/)?.[0] ?? "";
+  const core = text.trim();
+  if (!core) return text;
+
+  let formatted = core;
+  if (options.code) {
+    formatted = `\`${formatted.replace(/`/g, "\\`")}\``;
+  } else {
+    if (options.bold && options.italic) {
+      formatted = `***${formatted}***`;
+    } else if (options.bold) {
+      formatted = `**${formatted}**`;
+    } else if (options.italic) {
+      formatted = `*${formatted}*`;
+    }
+  }
+
+  return `${leadingSpace}${formatted}${trailingSpace}`;
+}
+
+interface RelationshipMap {
+  byId: Record<string, { type: string; target: string }>;
+}
+
+async function readRelationships(
+  zip: JSZip,
+  relsPath: string
+): Promise<RelationshipMap> {
+  const byId: Record<string, { type: string; target: string }> = {};
+  const file = zip.file(relsPath);
+  if (!file) return { byId };
+
+  const xml = await file.async("string");
+  const root = parseXml(xml);
+  if (!root) return { byId };
+
+  for (const rel of findDescendants(root, "Relationship")) {
+    const id = rel.attrs["Id"];
+    const target = rel.attrs["Target"];
+    const type = rel.attrs["Type"] ?? "";
+    if (id && target) {
+      byId[id] = { type, target };
+    }
+  }
+  return { byId };
+}
+
+function resolveZipRelativePath(baseDir: string, relativeTarget: string): string {
+  const parts = baseDir ? baseDir.split("/").filter(Boolean) : [];
+  for (const segment of relativeTarget.split("/")) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") {
+      parts.pop();
+    } else {
+      parts.push(segment);
+    }
+  }
+  return parts.join("/");
+}
+
+function extractDrawingParagraphText(
+  pNode: XmlNode,
+  rels?: RelationshipMap
+): string {
+  let out = "";
+  for (const child of pNode.children) {
+    const local = stripXmlNamespace(child.name);
+    if (local === "r") {
+      const rPr = findChild(child, "rPr");
+      const bold = rPr?.attrs["b"] === "1" || rPr?.attrs["b"] === "true";
+      const italic = rPr?.attrs["i"] === "1" || rPr?.attrs["i"] === "true";
+      const tNode = findChild(child, "t");
+      const raw = tNode ? collectText(tNode) : collectText(child);
+      const formatted = wrapInlineFormatting(raw, { bold, italic });
+
+      const hlink = rPr ? findChild(rPr, "hlinkClick") : undefined;
+      const rId = hlink?.attrs["r:id"];
+      const target = rId && rels ? rels.byId[rId]?.target : undefined;
+      if (target && formatted.trim()) {
+        out += `[${formatted.trim()}](${target})`;
+      } else {
+        out += formatted;
+      }
+    } else if (local === "fld") {
+      const tNode = findChild(child, "t");
+      out += tNode ? collectText(tNode) : collectText(child);
+    } else if (local === "br") {
+      out += " ";
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function extractPptxShapeLines(
+  spNode: XmlNode,
+  options: { isBodyPlaceholder: boolean; rels?: RelationshipMap }
+): string[] {
+  const txBody = findChild(spNode, "txBody");
+  if (!txBody) return [];
+
+  const lines: string[] = [];
+  for (const pNode of findChildren(txBody, "p")) {
+    const text = extractDrawingParagraphText(pNode, options.rels);
+    if (!text) continue;
+
+    const pPr = findChild(pNode, "pPr");
+    const lvlRaw = pPr?.attrs["lvl"];
+    const lvl = lvlRaw ? Number.parseInt(lvlRaw, 10) : 0;
+    const hasBuNone = Boolean(pPr && findChild(pPr, "buNone"));
+    const hasBuAutoNum = Boolean(pPr && findChild(pPr, "buAutoNum"));
+    const hasBuChar = Boolean(pPr && findChild(pPr, "buChar"));
+
+    const isListItem =
+      !hasBuNone &&
+      (hasBuChar || hasBuAutoNum || (lvlRaw !== undefined) || options.isBodyPlaceholder);
+
+    if (isListItem) {
+      const indent = "  ".repeat(Number.isFinite(lvl) && lvl > 0 ? lvl : 0);
+      const prefix = hasBuAutoNum ? "1. " : "- ";
+      lines.push(`${indent}${prefix}${text}`);
+    } else {
+      lines.push(text);
+    }
+  }
+  return lines;
+}
+
+function extractPptxTable(tblNode: XmlNode, rels?: RelationshipMap): string {
+  const rows: string[][] = [];
+  for (const tr of findChildren(tblNode, "tr")) {
+    const cells: string[] = [];
+    for (const tc of findChildren(tr, "tc")) {
+      const txBody = findChild(tc, "txBody");
+      if (!txBody) {
+        cells.push("");
+        continue;
+      }
+      const cellParts = findChildren(txBody, "p")
+        .map((p) => extractDrawingParagraphText(p, rels))
+        .filter(Boolean);
+      cells.push(cellParts.join(" "));
+    }
+    rows.push(cells);
+  }
+  return renderGfmTable(rows);
+}
+
+function getPlaceholderType(spNode: XmlNode): string | undefined {
+  const nvSpPr = findChild(spNode, "nvSpPr");
+  const nvPr = nvSpPr ? findChild(nvSpPr, "nvPr") : undefined;
+  const ph = nvPr ? findChild(nvPr, "ph") : undefined;
+  return ph?.attrs["type"];
+}
+
+export async function extractPptxToMarkdown(buffer: ArrayBuffer): Promise<string> {
+  const zip = await loadZipArchive(buffer, "PPTX");
+
+  const slideEntries = Object.keys(zip.files)
+    .map((path) => {
+      const match = path.match(/^ppt\/slides\/slide(\d+)\.xml$/i);
+      return match ? { path, num: Number.parseInt(match[1]!, 10) } : null;
+    })
+    .filter((entry): entry is { path: string; num: number } => entry !== null)
+    .sort((a, b) => a.num - b.num);
+
+  if (slideEntries.length === 0) {
+    throw new DocConversionError(
+      "No slides were found in this PPTX file.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  const slideSections: string[] = [];
+
+  for (const entry of slideEntries) {
+    const slideFile = zip.file(entry.path);
+    if (!slideFile) continue;
+
+    const slideXml = await slideFile.async("string");
+    const root = parseXml(slideXml);
+    if (!root) continue;
+
+    const rels = await readRelationships(
+      zip,
+      `ppt/slides/_rels/slide${entry.num}.xml.rels`
+    );
+
+    const spTree = findDescendants(root, "spTree")[0];
+    let slideTitle = "";
+    const bodyBlocks: string[] = [];
+
+    if (spTree) {
+      for (const child of spTree.children) {
+        const local = stripXmlNamespace(child.name);
+        if (local === "sp") {
+          const phType = getPlaceholderType(child);
+          if ((phType === "title" || phType === "ctrTitle") && !slideTitle) {
+            const titleLines = extractPptxShapeLines(child, {
+              isBodyPlaceholder: false,
+              rels,
+            });
+            slideTitle = titleLines.join(" ").trim();
+            continue;
+          }
+          if (phType === "sldNum" || phType === "dt" || phType === "ftr") {
+            continue;
+          }
+          const lines = extractPptxShapeLines(child, {
+            isBodyPlaceholder: phType === "body" || phType === "subTitle",
+            rels,
+          });
+          if (lines.length > 0) {
+            bodyBlocks.push(lines.join("\n"));
+          }
+        } else if (local === "graphicFrame") {
+          for (const tbl of findDescendants(child, "tbl")) {
+            const tableMd = extractPptxTable(tbl, rels);
+            if (tableMd) bodyBlocks.push(tableMd);
+          }
+        }
+      }
+    }
+
+    // Speaker notes via relationship first, then numeric fallback
+    let notesPath: string | undefined;
+    for (const rel of Object.values(rels.byId)) {
+      if (rel.type.toLowerCase().includes("notesslide")) {
+        notesPath = resolveZipRelativePath("ppt/slides", rel.target);
+        break;
+      }
+    }
+    if (!notesPath) {
+      notesPath = `ppt/notesSlides/notesSlide${entry.num}.xml`;
+    }
+
+    const notesFile = zip.file(notesPath);
+    if (notesFile) {
+      const notesXml = await notesFile.async("string");
+      const notesRoot = parseXml(notesXml);
+      if (notesRoot) {
+        const notesLines: string[] = [];
+        for (const sp of findDescendants(notesRoot, "sp")) {
+          const phType = getPlaceholderType(sp);
+          if (phType === "sldImg" || phType === "sldNum" || phType === "hdr" || phType === "ftr" || phType === "dt") {
+            continue;
+          }
+          const lines = extractPptxShapeLines(sp, { isBodyPlaceholder: false });
+          notesLines.push(...lines);
+        }
+        if (notesLines.length > 0) {
+          bodyBlocks.push(`**Speaker Notes:**\n\n${notesLines.join("\n\n")}`);
+        }
+      }
+    }
+
+    if (slideTitle || bodyBlocks.length > 0) {
+      const heading = slideTitle
+        ? `## Slide ${entry.num}: ${slideTitle}`
+        : `## Slide ${entry.num}`;
+      const content = bodyBlocks.join("\n\n");
+      slideSections.push(content ? `${heading}\n\n${content}` : heading);
+    }
+  }
+
+  if (slideSections.length === 0) {
+    throw new DocConversionError(
+      "No extractable text was found in this PPTX presentation.",
+      "NO_TEXT_EXTRACTED"
+    );
+  }
+
+  return slideSections.join("\n\n");
 }
