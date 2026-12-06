@@ -637,3 +637,244 @@ export async function extractPptxToMarkdown(buffer: ArrayBuffer): Promise<string
 
   return slideSections.join("\n\n");
 }
+
+const MONOSPACE_FONT_PATTERN = /(courier|consolas|monaco|menlo|jetbrains|fira\s*code|source\s*code|mono)/i;
+
+type DocxNumberingMap = Record<string, Record<number, "ordered" | "bullet">>;
+
+async function readDocxNumbering(zip: JSZip): Promise<DocxNumberingMap> {
+  const numberingFile = zip.file("word/numbering.xml");
+  if (!numberingFile) return {};
+
+  const xml = await numberingFile.async("string");
+  const root = parseXml(xml);
+  if (!root) return {};
+
+  const abstractFormats: Record<string, Record<number, "ordered" | "bullet">> = {};
+  for (const abs of findChildren(root, "abstractNum")) {
+    const absId = abs.attrs["w:abstractNumId"];
+    if (!absId) continue;
+    const levels: Record<number, "ordered" | "bullet"> = {};
+    for (const lvl of findChildren(abs, "lvl")) {
+      const ilvl = Number.parseInt(lvl.attrs["w:ilvl"] ?? "0", 10);
+      const numFmt = findChild(lvl, "numFmt")?.attrs["w:val"]?.toLowerCase() ?? "bullet";
+      levels[Number.isFinite(ilvl) ? ilvl : 0] =
+        numFmt === "bullet" || numFmt === "none" ? "bullet" : "ordered";
+    }
+    abstractFormats[absId] = levels;
+  }
+
+  const numMap: DocxNumberingMap = {};
+  for (const num of findChildren(root, "num")) {
+    const numId = num.attrs["w:numId"];
+    const absRef = findChild(num, "abstractNumId")?.attrs["w:val"];
+    if (numId && absRef && abstractFormats[absRef]) {
+      numMap[numId] = abstractFormats[absRef]!;
+    }
+  }
+  return numMap;
+}
+
+function isWordFlagEnabled(rPr: XmlNode | undefined, tagName: string): boolean {
+  if (!rPr) return false;
+  const node = findChild(rPr, tagName);
+  if (!node) return false;
+  const val = node.attrs["w:val"]?.toLowerCase();
+  return val !== "0" && val !== "false" && val !== "off";
+}
+
+function isWordCodeRun(rPr: XmlNode | undefined): boolean {
+  if (!rPr) return false;
+  const rStyle = findChild(rPr, "rStyle")?.attrs["w:val"] ?? "";
+  if (/code|verbatim|mono/i.test(rStyle)) return true;
+  const rFonts = findChild(rPr, "rFonts");
+  if (!rFonts) return false;
+  const fontName =
+    rFonts.attrs["w:ascii"] ??
+    rFonts.attrs["w:hAnsi"] ??
+    rFonts.attrs["w:cs"] ??
+    "";
+  return MONOSPACE_FONT_PATTERN.test(fontName);
+}
+
+function extractDocxRunText(rNode: XmlNode): string {
+  const rPr = findChild(rNode, "rPr");
+  const bold = isWordFlagEnabled(rPr, "b");
+  const italic = isWordFlagEnabled(rPr, "i");
+  const code = isWordCodeRun(rPr);
+
+  let raw = "";
+  for (const child of rNode.children) {
+    const local = stripXmlNamespace(child.name);
+    if (local === "t" || local === "delText") {
+      raw += collectText(child);
+    } else if (local === "tab") {
+      raw += " ";
+    } else if (local === "br" || local === "cr") {
+      raw += "\n";
+    }
+  }
+
+  return wrapInlineFormatting(raw, { bold, italic, code });
+}
+
+function extractDocxParagraphInline(
+  pNode: XmlNode,
+  rels: RelationshipMap
+): string {
+  let out = "";
+  for (const child of pNode.children) {
+    const local = stripXmlNamespace(child.name);
+    if (local === "r") {
+      out += extractDocxRunText(child);
+    } else if (local === "hyperlink") {
+      let linkText = "";
+      for (const rNode of findChildren(child, "r")) {
+        linkText += extractDocxRunText(rNode);
+      }
+      const trimmedLinkText = linkText.trim();
+      const rId = child.attrs["r:id"];
+      const anchor = child.attrs["w:anchor"];
+      const target = (rId && rels.byId[rId]?.target) || (anchor ? `#${anchor}` : "");
+      if (trimmedLinkText && target) {
+        const lead = linkText.match(/^\s*/)?.[0] ?? "";
+        const trail = linkText.match(/\s*$/)?.[0] ?? "";
+        out += `${lead}[${trimmedLinkText}](${target})${trail}`;
+      } else {
+        out += linkText;
+      }
+    }
+  }
+  return out.replace(/[ \t]+/g, " ").trim();
+}
+
+function getHeadingPrefix(styleVal: string): string | null {
+  const normalized = styleVal.trim().toLowerCase();
+  if (normalized === "title") return "# ";
+  if (normalized === "subtitle") return "## ";
+  const match = normalized.match(/^heading\s*([1-6])$/);
+  if (match) {
+    const level = Number.parseInt(match[1]!, 10);
+    return `${"#".repeat(level)} `;
+  }
+  return null;
+}
+
+interface DocxBlock {
+  kind: "list" | "block";
+  text: string;
+}
+
+function parseDocxParagraph(
+  pNode: XmlNode,
+  rels: RelationshipMap,
+  numbering: DocxNumberingMap
+): DocxBlock | null {
+  const text = extractDocxParagraphInline(pNode, rels);
+  if (!text) return null;
+
+  const pPr = findChild(pNode, "pPr");
+  const pStyle = pPr ? findChild(pPr, "pStyle")?.attrs["w:val"] ?? "" : "";
+
+  const headingPrefix = getHeadingPrefix(pStyle);
+  if (headingPrefix) {
+    return { kind: "block", text: `${headingPrefix}${text}` };
+  }
+
+  const numPr = pPr ? findChild(pPr, "numPr") : undefined;
+  if (numPr) {
+    const ilvlRaw = findChild(numPr, "ilvl")?.attrs["w:val"] ?? "0";
+    const ilvl = Number.parseInt(ilvlRaw, 10);
+    const numId = findChild(numPr, "numId")?.attrs["w:val"] ?? "";
+    const level = Number.isFinite(ilvl) && ilvl > 0 ? ilvl : 0;
+    const fmt = numbering[numId]?.[level] ?? (/number/i.test(pStyle) ? "ordered" : "bullet");
+    const indent = "  ".repeat(level);
+    const marker = fmt === "ordered" ? "1. " : "- ";
+    return { kind: "list", text: `${indent}${marker}${text}` };
+  }
+
+  if (/^list\s*bullet/i.test(pStyle)) {
+    return { kind: "list", text: `- ${text}` };
+  }
+  if (/^list\s*number/i.test(pStyle)) {
+    return { kind: "list", text: `1. ${text}` };
+  }
+
+  if (/code|verbatim|preformatted/i.test(pStyle) && !text.startsWith("`")) {
+    return { kind: "block", text: `\`\`\`\n${text}\n\`\`\`` };
+  }
+
+  return { kind: "block", text };
+}
+
+function extractDocxTable(tblNode: XmlNode, rels: RelationshipMap): string {
+  const rows: string[][] = [];
+  for (const tr of findChildren(tblNode, "tr")) {
+    const cells: string[] = [];
+    for (const tc of findChildren(tr, "tc")) {
+      const cellParts = findChildren(tc, "p")
+        .map((p) => extractDocxParagraphInline(p, rels))
+        .filter(Boolean);
+      cells.push(cellParts.join(" "));
+    }
+    rows.push(cells);
+  }
+  return renderGfmTable(rows);
+}
+
+export async function extractDocxToMarkdown(buffer: ArrayBuffer): Promise<string> {
+  const zip = await loadZipArchive(buffer, "DOCX");
+  const docFile = zip.file("word/document.xml");
+  if (!docFile) {
+    throw new DocConversionError(
+      "Could not find word/document.xml inside this DOCX archive.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  const docXml = await docFile.async("string");
+  const root = parseXml(docXml);
+  const body = root ? findChild(root, "body") : undefined;
+  if (!body) {
+    throw new DocConversionError(
+      "This DOCX file does not contain a readable document body.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  const [rels, numbering] = await Promise.all([
+    readRelationships(zip, "word/_rels/document.xml.rels"),
+    readDocxNumbering(zip),
+  ]);
+
+  const blocks: DocxBlock[] = [];
+  for (const child of body.children) {
+    const local = stripXmlNamespace(child.name);
+    if (local === "p") {
+      const parsed = parseDocxParagraph(child, rels, numbering);
+      if (parsed) blocks.push(parsed);
+    } else if (local === "tbl") {
+      const tableMd = extractDocxTable(child, rels);
+      if (tableMd) blocks.push({ kind: "block", text: tableMd });
+    }
+  }
+
+  if (blocks.length === 0) {
+    throw new DocConversionError(
+      "No extractable text was found in this DOCX document.",
+      "NO_TEXT_EXTRACTED"
+    );
+  }
+
+  const parts: string[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const current = blocks[i]!;
+    const prev = blocks[i - 1];
+    if (i > 0) {
+      parts.push(current.kind === "list" && prev?.kind === "list" ? "\n" : "\n\n");
+    }
+    parts.push(current.text);
+  }
+
+  return parts.join("");
+}
