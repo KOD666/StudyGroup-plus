@@ -5,13 +5,12 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X,
   Upload,
-  FileText,
   AlertCircle,
   Loader2,
-  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { convertDocumentToMarkdown } from "@/lib/doc-to-md";
+import { MarkdownPreviewPane } from "./MarkdownPreviewPane";
 import { LoungeFileItem } from "./types";
 
 interface ConvertToMarkdownModalProps {
@@ -235,26 +234,15 @@ export function ConvertToMarkdownModal({
             )}
 
             {markdown && !isConverting && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] font-mono min-w-0">
-                    <FileText className="w-4 h-4 shrink-0 text-[var(--text-primary)]" />
-                    <span className="truncate">{title || sourceName}</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon={<RotateCcw className="w-3.5 h-3.5" />}
-                    onClick={resetState}
-                  >
-                    Convert Another
-                  </Button>
-                </div>
-                <pre className="p-4 rounded-[var(--radius-card)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-xs whitespace-pre-wrap max-h-72 overflow-y-auto">
-                  {markdown}
-                </pre>
-              </div>
+              <MarkdownPreviewPane
+                title={title}
+                onTitleChange={setTitle}
+                markdown={markdown}
+                onMarkdownChange={setMarkdown}
+                sourceName={sourceName}
+                onReset={resetState}
+                showReset={!initialAsset}
+              />
             )}
           </div>
 
