@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
+  FileCode2,
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { LoungeSubNav, MIN_MEMBERS_FOR_FILES } from "@/components/lounge/LoungeSubNav";
@@ -20,7 +21,8 @@ import { RouteTransition } from "@/components/motion/RouteTransition";
 import { useLoungeFiles } from "@/components/files/useLoungeFiles";
 import { FilesTable } from "@/components/files/FilesTable";
 import { FilesInviteCard } from "@/components/files/FilesInviteCard";
-import { FileTypeFilter, FileSortOption } from "@/components/files/types";
+import { ConvertToMarkdownModal } from "@/components/files/ConvertToMarkdownModal";
+import { FileTypeFilter, FileSortOption, LoungeFileItem } from "@/components/files/types";
 
 interface GroupData {
   id: string;
@@ -37,6 +39,13 @@ export default function LoungeFilesPage() {
   const [isGroupLoading, setIsGroupLoading] = useState(true);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [isConverterOpen, setIsConverterOpen] = useState(false);
+  const [convertTargetAsset, setConvertTargetAsset] =
+    useState<LoungeFileItem | null>(null);
+  const [droppedConvertFile, setDroppedConvertFile] = useState<File | null>(
+    null
+  );
+  const [isPageDragging, setIsPageDragging] = useState(false);
 
   const {
     files,
@@ -114,7 +123,36 @@ export default function LoungeFilesPage() {
           /* Direct visit to smaller lounge fallback */
           <FilesInviteCard onInvite={() => setIsInviteOpen(true)} />
         ) : (
-          <div className="space-y-6">
+          <div
+            className="space-y-6 relative"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("Files")) {
+                e.preventDefault();
+                if (!isPageDragging) setIsPageDragging(true);
+              }
+            }}
+            onDragLeave={(e) => {
+              if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+              setIsPageDragging(false);
+            }}
+            onDrop={(e) => {
+              if (!e.dataTransfer.files?.length) return;
+              e.preventDefault();
+              setIsPageDragging(false);
+              const dropped = e.dataTransfer.files[0];
+              if (dropped) {
+                setConvertTargetAsset(null);
+                setDroppedConvertFile(dropped);
+                setIsConverterOpen(true);
+              }
+            }}
+          >
+            {isPageDragging && (
+              <div className="p-4 border border-dashed border-[var(--border-focus)] bg-[var(--bg-elevated)] rounded-[var(--radius-card)] text-center text-xs font-mono text-[var(--text-primary)]">
+                Drop a .pdf, .pptx, or .docx file to convert it to Markdown
+              </div>
+            )}
+
             {/* Header row */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -126,14 +164,29 @@ export default function LoungeFilesPage() {
                 </p>
               </div>
 
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<Upload className="w-3.5 h-3.5" />}
-                onClick={() => setIsUploadOpen(true)}
-              >
-                Upload File
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<FileCode2 className="w-3.5 h-3.5" />}
+                  onClick={() => {
+                    setConvertTargetAsset(null);
+                    setDroppedConvertFile(null);
+                    setIsConverterOpen(true);
+                  }}
+                >
+                  Convert to Markdown
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Upload className="w-3.5 h-3.5" />}
+                  onClick={() => setIsUploadOpen(true)}
+                >
+                  Upload File
+                </Button>
+              </div>
             </div>
 
             {/* Controls Bar: Search, Type Filters, Sort */}
@@ -200,6 +253,11 @@ export default function LoungeFilesPage() {
               groupId={groupId}
               files={files}
               isLoading={isFilesLoading}
+              onConvertToMarkdown={(file) => {
+                setDroppedConvertFile(null);
+                setConvertTargetAsset(file);
+                setIsConverterOpen(true);
+              }}
             />
 
             {/* Pagination Controls */}
@@ -248,6 +306,33 @@ export default function LoungeFilesPage() {
           onClose={() => setIsUploadOpen(false)}
           onAssetUploaded={() => {
             setIsUploadOpen(false);
+            reload();
+          }}
+          onOpenConverter={() => {
+            setIsUploadOpen(false);
+            setConvertTargetAsset(null);
+            setDroppedConvertFile(null);
+            setIsConverterOpen(true);
+          }}
+        />
+      )}
+
+      {/* Convert to Markdown Modal */}
+      {isConverterOpen && (
+        <ConvertToMarkdownModal
+          groupId={groupId}
+          isOpen={isConverterOpen}
+          initialAsset={convertTargetAsset}
+          initialFile={droppedConvertFile}
+          onClose={() => {
+            setIsConverterOpen(false);
+            setConvertTargetAsset(null);
+            setDroppedConvertFile(null);
+          }}
+          onSaved={() => {
+            setIsConverterOpen(false);
+            setConvertTargetAsset(null);
+            setDroppedConvertFile(null);
             reload();
           }}
         />

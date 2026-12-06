@@ -11,6 +11,7 @@ interface UploadAssetModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAssetUploaded: () => void;
+  onOpenConverter?: () => void;
 }
 
 export function UploadAssetModal({
@@ -18,6 +19,7 @@ export function UploadAssetModal({
   isOpen,
   onClose,
   onAssetUploaded,
+  onOpenConverter,
 }: UploadAssetModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -233,25 +235,39 @@ export function UploadAssetModal({
               />
             </div>
 
-            <div className="pt-3 flex items-center justify-end gap-3 border-t border-[var(--border-hairline)]">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClose}
-                disabled={isUploading}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                isLoading={isUploading}
-                disabled={!file}
-              >
-                Upload Document
-              </Button>
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)]">
+              {onOpenConverter ? (
+                <button
+                  type="button"
+                  onClick={onOpenConverter}
+                  disabled={isUploading}
+                  className="text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  Convert .docx / .pdf / .pptx → .md
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={onClose}
+                  disabled={isUploading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isUploading}
+                  disabled={!file}
+                >
+                  Upload Document
+                </Button>
+              </div>
             </div>
           </form>
         </motion.div>

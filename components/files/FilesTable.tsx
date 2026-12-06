@@ -10,6 +10,7 @@ import {
   File,
   Eye,
   Download,
+  FileCode2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { LoungeFileItem } from "./types";
@@ -18,6 +19,7 @@ interface FilesTableProps {
   groupId: string;
   files: LoungeFileItem[];
   isLoading: boolean;
+  onConvertToMarkdown?: (file: LoungeFileItem) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -59,7 +61,12 @@ function getFileTypeBadge(fileType: string) {
   }
 }
 
-export function FilesTable({ groupId, files, isLoading }: FilesTableProps) {
+export function FilesTable({
+  groupId,
+  files,
+  isLoading,
+  onConvertToMarkdown,
+}: FilesTableProps) {
   if (isLoading) {
     return (
       <div className="w-full py-16 flex flex-col items-center justify-center text-[var(--text-secondary)] font-mono text-xs">
@@ -153,6 +160,20 @@ export function FilesTable({ groupId, files, isLoading }: FilesTableProps) {
                 {/* Actions */}
                 <td className="py-3.5 px-4 text-right">
                   <div className="inline-flex items-center justify-end gap-1.5">
+                    {onConvertToMarkdown &&
+                      (file.fileType.toLowerCase() === "pdf" ||
+                        file.fileType.toLowerCase() === "pptx") && (
+                        <button
+                          type="button"
+                          onClick={() => onConvertToMarkdown(file)}
+                          title="Convert to Markdown"
+                          aria-label={`Convert ${file.title} to Markdown`}
+                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[#d97706] cursor-pointer"
+                        >
+                          <FileCode2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
                     <Link
                       href={viewerUrl}
                       title="Open in Document Viewer"
