@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Upload, X, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { uploadLoungeAsset } from "@/lib/upload-asset";
 
 interface UploadAssetModalProps {
   groupId: string;
@@ -55,94 +56,12 @@ export function UploadAssetModal({
     setIsUploading(true);
     setError(null);
 
-    const documentTitle = title.trim() || file.name;
-
     try {
-      let uploadSucceeded = false;
-
-      // 1. Primary Strategy: Direct Presigned Storage Upload
-      try {
-        const presignRes = await fetch("/api/assets/upload-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            groupId,
-            filename: file.name,
-            sizeBytes: file.size,
-          }),
-        });
-
-        if (presignRes.ok) {
-          const presignData = await presignRes.json();
-          const { uploadUrl, r2Key, fileType, mimeType } = presignData;
-
-          const uploadRes = await fetch(uploadUrl, {
-            method: "PUT",
-            headers: {
-              "Content-Type":
-                mimeType || file.type || "application/octet-stream",
-            },
-            body: file,
-          });
-
-          if (uploadRes.ok) {
-            const saveRes = await fetch("/api/assets", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                groupId,
-                title: documentTitle,
-                fileType,
-                sizeBytes: file.size,
-                r2Key,
-                mimeType,
-              }),
-            });
-
-            if (saveRes.ok) {
-              uploadSucceeded = true;
-            } else {
-              const saveErr = await saveRes.json().catch(() => ({}));
-              console.warn(
-                "Failed to save asset record after direct upload:",
-                saveErr
-              );
-            }
-          } else {
-            console.warn(
-              "Direct upload to storage endpoint returned non-OK status:",
-              uploadRes.status
-            );
-          }
-        }
-      } catch (directErr) {
-        // Direct browser-to-storage upload failed (e.g. CORS preflight, adblocker, strict firewall, network issue)
-        console.warn(
-          "Direct storage upload failed, falling back to server-side upload:",
-          directErr
-        );
-      }
-
-      // 2. Resilient Server-Side Fallback Upload
-      if (!uploadSucceeded) {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("groupId", groupId);
-        formData.append("title", documentTitle);
-
-        const serverRes = await fetch("/api/assets/direct-upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        const serverData = await serverRes.json().catch(() => ({}));
-        if (!serverRes.ok) {
-          throw new Error(
-            serverData.error ||
-              "Failed to upload file. Please check your connection and try again."
-          );
-        }
-      }
+      await uploadLoungeAsset({
+        groupId,
+        file,
+        title,
+      });
 
       setSuccess(true);
       setTimeout(() => {
