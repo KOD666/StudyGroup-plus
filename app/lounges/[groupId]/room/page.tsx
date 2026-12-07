@@ -1467,8 +1467,14 @@ export default function MeetingRoomPage() {
           pipWindow.document.head.appendChild(node.cloneNode(true));
         });
 
+      const rootStyles = getComputedStyle(document.documentElement);
+      const pipBgPrimary =
+        rootStyles.getPropertyValue("--bg-primary").trim() || "#0a0a0a";
+      const pipBgInset =
+        rootStyles.getPropertyValue("--bg-inset").trim() || "#050505";
+
       pipWindow.document.body.style.margin = "0";
-      pipWindow.document.body.style.background = "#0a0a0a";
+      pipWindow.document.body.style.background = pipBgPrimary;
       pipWindow.document.body.style.display = "flex";
       pipWindow.document.body.style.flexDirection = "column";
       pipWindow.document.body.style.height = "100vh";
@@ -1481,7 +1487,7 @@ export default function MeetingRoomPage() {
       container.style.display = "flex";
       container.style.alignItems = "center";
       container.style.justifyContent = "center";
-      container.style.background = "#050505";
+      container.style.background = pipBgInset;
 
       const pipVideo = pipWindow.document.createElement("video");
       pipVideo.autoplay = true;
@@ -1904,7 +1910,7 @@ export default function MeetingRoomPage() {
                           <button
                             type="button"
                             onClick={handleCopyInviteLink}
-                            className="px-3 py-1.5 bg-[var(--invert-bg)] hover:bg-white text-[var(--invert-text)] text-xs font-semibold rounded-[var(--radius-button)] flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="px-3 py-1.5 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-xs font-semibold rounded-[var(--radius-button)] flex items-center gap-1.5 transition-opacity cursor-pointer"
                           >
                             {copiedLink ? (
                               <>
@@ -1940,7 +1946,7 @@ export default function MeetingRoomPage() {
                         y: 0,
                         backgroundColor: isPinFlashing
                           ? "var(--bg-overlay)"
-                          : "rgba(10, 10, 10, 0.92)",
+                          : "var(--bg-elevated)",
                       }}
                       transition={{ duration: shouldReduceMotion ? 0.1 : 0.2 }}
                       className="relative z-20 m-4 p-4 rounded-[var(--radius-card)] backdrop-blur-md border border-[var(--border-hairline)] max-w-2xl"
@@ -2659,9 +2665,9 @@ export default function MeetingRoomPage() {
                           )}
 
                           {preset.type === "blur" && (
-                            <div className="w-full h-full bg-gradient-to-br from-neutral-800 to-neutral-900 flex items-center justify-center relative">
-                              <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                                <Sparkles className="w-4 h-4 text-white/90" />
+                            <div className="w-full h-full bg-[var(--bg-inset)] flex items-center justify-center relative">
+                              <div className="w-10 h-10 rounded-full bg-[var(--bg-elevated)]/80 backdrop-blur-md border border-[var(--border-hairline)] flex items-center justify-center">
+                                <Sparkles className="w-4 h-4 text-[var(--text-primary)]" />
                               </div>
                             </div>
                           )}

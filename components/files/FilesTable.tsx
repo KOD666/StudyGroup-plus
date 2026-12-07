@@ -119,9 +119,9 @@ export function FilesTable({
                 <td className="py-3.5 px-4 font-medium text-[var(--text-primary)]">
                   <Link
                     href={viewerUrl}
-                    className="flex items-center gap-2.5 hover:text-[#d97706] transition-colors focus-visible:outline-none focus-visible:underline"
+                    className="flex items-center gap-2.5 hover:text-[var(--text-primary)] hover:underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:underline"
                   >
-                    <BadgeIcon className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[#d97706] transition-colors flex-shrink-0" />
+                    <BadgeIcon className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors flex-shrink-0" />
                     <span className="truncate max-w-[200px] sm:max-w-xs md:max-w-md">
                       {file.title}
                     </span>
@@ -168,7 +168,7 @@ export function FilesTable({
                           onClick={() => onConvertToMarkdown(file)}
                           title="Convert to Markdown"
                           aria-label={`Convert ${file.title} to Markdown`}
-                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[#d97706] cursor-pointer"
+                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)] cursor-pointer"
                         >
                           <FileCode2 className="w-3.5 h-3.5" />
                         </button>
@@ -177,7 +177,7 @@ export function FilesTable({
                     <Link
                       href={viewerUrl}
                       title="Open in Document Viewer"
-                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[#d97706]"
+                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </Link>
@@ -186,7 +186,7 @@ export function FilesTable({
                       href={downloadUrl}
                       download
                       title="Download File"
-                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[#d97706]"
+                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
                     >
                       <Download className="w-3.5 h-3.5" />
                     </a>

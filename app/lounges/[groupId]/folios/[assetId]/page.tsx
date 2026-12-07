@@ -307,7 +307,7 @@ function QuestionAnswerEditor({
         <button
           type="button"
           onClick={handleSave}
-          className="px-2.5 py-1 text-[0.6875rem] font-mono font-medium text-[var(--invert-text)] bg-[var(--invert-bg)] hover:bg-white rounded-[var(--radius-button)] transition-colors cursor-pointer"
+          className="px-2.5 py-1 text-[0.6875rem] font-mono font-medium text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity cursor-pointer"
         >
           Save Notes
         </button>
@@ -1016,7 +1016,7 @@ export default function FolioReaderPage() {
           <button
             type="button"
             onClick={() => setIsHighlightModalOpen(true)}
-            className="px-2.5 py-1 text-xs text-[var(--invert-text)] bg-[var(--invert-bg)] hover:bg-white rounded-[var(--radius-button)] transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-none"
+            className="px-2.5 py-1 text-xs text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity flex items-center gap-1.5 font-medium cursor-pointer shadow-none"
             title="Highlight passage in document"
           >
             <Highlighter className="w-3.5 h-3.5" />
@@ -1254,7 +1254,7 @@ export default function FolioReaderPage() {
                     <a
                       href={downloadUrl}
                       download={asset.title}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--invert-bg)] hover:bg-white text-[var(--invert-text)] text-sm font-semibold rounded-[var(--radius-button)] transition-colors shadow-none"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-sm font-semibold rounded-[var(--radius-button)] transition-opacity shadow-none"
                     >
                       <Download className="w-4 h-4" />
                       Download Presentation Deck
@@ -1292,7 +1292,7 @@ export default function FolioReaderPage() {
                   setIsHighlightModalOpen(true);
                   setSelectionToolbar(null);
                 }}
-                className="px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-semibold hover:bg-white transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Highlight
               </button>
@@ -1376,7 +1376,7 @@ export default function FolioReaderPage() {
                       if (timerJustFinished) setTimerJustFinished(false);
                       setIsTimerRunning(!isTimerRunning);
                     }}
-                    className="px-2.5 py-1 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1 transition-colors bg-[var(--invert-bg)] text-[var(--invert-text)] hover:bg-white cursor-pointer"
+                    className="px-2.5 py-1 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1 transition-opacity bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 cursor-pointer"
                   >
                     {isTimerRunning ? (
                       <>
