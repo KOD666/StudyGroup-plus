@@ -17,6 +17,7 @@ import {
 } from "@/lib/doc-to-md";
 import { uploadLoungeAsset } from "@/lib/upload-asset";
 import { MarkdownPreviewPane } from "./MarkdownPreviewPane";
+import { GoogleDrivePickerButton } from "./GoogleDrivePickerButton";
 import { LoungeFileItem } from "./types";
 
 interface ConvertToMarkdownModalProps {
@@ -309,43 +310,54 @@ export function ConvertToMarkdownModal({
 
             {/* Dropzone */}
             {!markdown && !isConverting && (
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label="Drop a PDF, PPTX, or DOCX file or click to select"
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                className={`p-8 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-all duration-[var(--dur-fast)] ${
-                  isDragging
-                    ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
-                    : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
-                }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.pptx,.docx"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <div className="flex flex-col items-center gap-2.5">
-                  <Upload className="w-7 h-7 text-[var(--text-secondary)]" />
-                  <span className="text-sm text-[var(--text-primary)]">
-                    {isDragging
-                      ? "Drop document to convert"
-                      : "Drag and drop a file here, or click to browse"}
-                  </span>
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">
-                    Supports .pdf, .pptx, and .docx up to 5MB
-                  </span>
+              <div className="space-y-3">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Drop a PDF, PPTX, or DOCX file or click to select"
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`p-8 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-all duration-[var(--dur-fast)] ${
+                    isDragging
+                      ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
+                      : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
+                  }`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.pptx,.docx"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <div className="flex flex-col items-center gap-2.5">
+                    <Upload className="w-7 h-7 text-[var(--text-secondary)]" />
+                    <span className="text-sm text-[var(--text-primary)]">
+                      {isDragging
+                        ? "Drop document to convert"
+                        : "Drag and drop a file here, or click to browse"}
+                    </span>
+                    <span className="font-mono text-xs text-[var(--text-secondary)]">
+                      Supports .pdf, .pptx, and .docx up to 5MB
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <GoogleDrivePickerButton
+                    label="Import from Google Drive"
+                    showSetupNote
+                    onFileImported={(driveFile) => void runConversion(driveFile)}
+                    onError={setError}
+                  />
                 </div>
               </div>
             )}

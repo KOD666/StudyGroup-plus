@@ -1,22 +1,25 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Upload, X, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { uploadLoungeAsset } from "@/lib/upload-asset";
+import { GoogleDrivePickerButton } from "@/components/files/GoogleDrivePickerButton";
 
 interface UploadAssetModalProps {
   groupId: string;
   isOpen: boolean;
+  initialFile?: File | null;
   onClose: () => void;
   onAssetUploaded: () => void;
-  onOpenConverter?: () => void;
+  onOpenConverter?: (file?: File) => void;
 }
 
 export function UploadAssetModal({
   groupId,
   isOpen,
+  initialFile = null,
   onClose,
   onAssetUploaded,
   onOpenConverter,
@@ -29,6 +32,15 @@ export function UploadAssetModal({
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialFile) {
+      setFile(initialFile);
+      setTitle(initialFile.name.replace(/\.[^/.]+$/, ""));
+      setError(null);
+    }
+  }, [isOpen, initialFile]);
 
   if (!isOpen) return null;
 
@@ -221,6 +233,29 @@ export function UploadAssetModal({
               )}
             </div>
 
+            {/* Google Drive Import */}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <GoogleDrivePickerButton
+                label="Import from Drive"
+                disabled={isUploading}
+                showSetupNote
+                onFileImported={(imported) => {
+                  if (imported.name.toLowerCase().endsWith(".docx")) {
+                    if (onOpenConverter) {
+                      onOpenConverter(imported);
+                    } else {
+                      setError(
+                        ".docx files must be converted to Markdown before saving to the lounge."
+                      );
+                    }
+                    return;
+                  }
+                  applySelectedFile(imported);
+                }}
+                onError={setError}
+              />
+            </div>
+
             {/* Title Field */}
             <div className="flex flex-col gap-1 w-full">
               <label className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--text-secondary)]">
@@ -239,7 +274,7 @@ export function UploadAssetModal({
               {onOpenConverter ? (
                 <button
                   type="button"
-                  onClick={onOpenConverter}
+                  onClick={() => onOpenConverter()}
                   disabled={isUploading}
                   className="text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-40"
                 >

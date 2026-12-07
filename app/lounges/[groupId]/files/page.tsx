@@ -22,6 +22,7 @@ import { useLoungeFiles } from "@/components/files/useLoungeFiles";
 import { FilesTable } from "@/components/files/FilesTable";
 import { FilesInviteCard } from "@/components/files/FilesInviteCard";
 import { ConvertToMarkdownModal } from "@/components/files/ConvertToMarkdownModal";
+import { GoogleDrivePickerButton } from "@/components/files/GoogleDrivePickerButton";
 import { FileTypeFilter, FileSortOption, LoungeFileItem } from "@/components/files/types";
 
 interface GroupData {
@@ -38,6 +39,7 @@ export default function LoungeFilesPage() {
   const [memberCount, setMemberCount] = useState<number>(0);
   const [isGroupLoading, setIsGroupLoading] = useState(true);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [uploadInitialFile, setUploadInitialFile] = useState<File | null>(null);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [isConverterOpen, setIsConverterOpen] = useState(false);
   const [convertTargetAsset, setConvertTargetAsset] =
@@ -46,6 +48,7 @@ export default function LoungeFilesPage() {
     null
   );
   const [isPageDragging, setIsPageDragging] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
 
   const {
     files,
@@ -165,6 +168,22 @@ export default function LoungeFilesPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <GoogleDrivePickerButton
+                  label="Import from Drive"
+                  onFileImported={(driveFile) => {
+                    setDriveError(null);
+                    if (driveFile.name.toLowerCase().endsWith(".docx")) {
+                      setConvertTargetAsset(null);
+                      setDroppedConvertFile(driveFile);
+                      setIsConverterOpen(true);
+                    } else {
+                      setUploadInitialFile(driveFile);
+                      setIsUploadOpen(true);
+                    }
+                  }}
+                  onError={setDriveError}
+                />
+
                 <Button
                   variant="secondary"
                   size="sm"
@@ -182,12 +201,31 @@ export default function LoungeFilesPage() {
                   variant="primary"
                   size="sm"
                   icon={<Upload className="w-3.5 h-3.5" />}
-                  onClick={() => setIsUploadOpen(true)}
+                  onClick={() => {
+                    setUploadInitialFile(null);
+                    setIsUploadOpen(true);
+                  }}
                 >
                   Upload File
                 </Button>
               </div>
             </div>
+
+            {driveError && (
+              <div
+                role="alert"
+                className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-focus)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-center justify-between gap-2"
+              >
+                <span>{driveError}</span>
+                <button
+                  type="button"
+                  onClick={() => setDriveError(null)}
+                  className="font-mono text-[0.6875rem] underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {/* Controls Bar: Search, Type Filters, Sort */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3 bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)]">
@@ -303,15 +341,21 @@ export default function LoungeFilesPage() {
         <UploadAssetModal
           groupId={groupId}
           isOpen={isUploadOpen}
-          onClose={() => setIsUploadOpen(false)}
+          initialFile={uploadInitialFile}
+          onClose={() => {
+            setIsUploadOpen(false);
+            setUploadInitialFile(null);
+          }}
           onAssetUploaded={() => {
             setIsUploadOpen(false);
+            setUploadInitialFile(null);
             reload();
           }}
-          onOpenConverter={() => {
+          onOpenConverter={(fileToConvert) => {
             setIsUploadOpen(false);
+            setUploadInitialFile(null);
             setConvertTargetAsset(null);
-            setDroppedConvertFile(null);
+            setDroppedConvertFile(fileToConvert ?? null);
             setIsConverterOpen(true);
           }}
         />
