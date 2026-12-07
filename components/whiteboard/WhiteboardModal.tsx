@@ -3,8 +3,14 @@
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { X, Loader2, PenTool } from "lucide-react";
+import { X, Loader2, PenTool, HardDrive } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { Button } from "@/components/ui/Button";
+import {
+  GoogleDriveError,
+  exportFileToGoogleDrive,
+  isGoogleDriveConfigured,
+} from "@/lib/google-drive";
 import type { ExcalidrawBoardProps } from "./ExcalidrawBoard";
 
 const DynamicExcalidrawBoard = dynamic(
@@ -38,6 +44,9 @@ export function WhiteboardModal({
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "idle">(
     "idle"
   );
+  const [isExportingDrive, setIsExportingDrive] = useState(false);
+  const [driveMessage, setDriveMessage] = useState<string | null>(null);
+  const driveConfigured = isGoogleDriveConfigured();
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -118,11 +127,72 @@ export function WhiteboardModal({
 
           {/* Canvas Container */}
           <div className="flex-1 min-h-0 flex flex-col">
+            {driveMessage && (
+              <div
+                role="status"
+                className="mx-3 mt-2 px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)] flex items-center justify-between gap-2"
+              >
+                <span>{driveMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => setDriveMessage(null)}
+                  className="underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             <DynamicExcalidrawBoard
               groupId={groupId}
               boardName={`${groupName}-whiteboard`}
               onSaveStatusChange={setSaveStatus}
-              renderExtraActions={renderExtraActions}
+              renderExtraActions={(actions) => (
+                <>
+                  {driveConfigured && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      isLoading={isExportingDrive}
+                      icon={<HardDrive className="w-3.5 h-3.5" />}
+                      onClick={async () => {
+                        setIsExportingDrive(true);
+                        setDriveMessage(null);
+                        try {
+                          const exported = await actions.exportPngBlob();
+                          if (!exported) return;
+                          const file = new File(
+                            [exported.blob],
+                            exported.filename,
+                            { type: "image/png" }
+                          );
+                          await exportFileToGoogleDrive(file);
+                          setDriveMessage(
+                            `Saved "${exported.filename}" to Google Drive.`
+                          );
+                        } catch (err: unknown) {
+                          if (
+                            err instanceof GoogleDriveError &&
+                            err.code === "CANCELLED"
+                          ) {
+                            return;
+                          }
+                          setDriveMessage(
+                            err instanceof Error
+                              ? err.message
+                              : "Could not save whiteboard PNG to Google Drive."
+                          );
+                        } finally {
+                          setIsExportingDrive(false);
+                        }
+                      }}
+                    >
+                      Save PNG to Drive
+                    </Button>
+                  )}
+                  {renderExtraActions?.(actions)}
+                </>
+              )}
             />
           </div>
         </motion.div>

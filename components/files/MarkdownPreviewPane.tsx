@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Copy, Check, Download, Eye, Code2, RotateCcw } from "lucide-react";
+import { Copy, Check, Download, Eye, Code2, RotateCcw, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { isGoogleDriveConfigured } from "@/lib/google-drive";
 
 interface MarkdownPreviewPaneProps {
   title: string;
@@ -14,6 +15,8 @@ interface MarkdownPreviewPaneProps {
   sourceName: string;
   onReset: () => void;
   showReset: boolean;
+  onSaveToDrive?: () => void;
+  isSavingToDrive?: boolean;
 }
 
 export function MarkdownPreviewPane({
@@ -24,9 +27,12 @@ export function MarkdownPreviewPane({
   sourceName,
   onReset,
   showReset,
+  onSaveToDrive,
+  isSavingToDrive = false,
 }: MarkdownPreviewPaneProps) {
   const [activeTab, setActiveTab] = useState<"preview" | "raw">("preview");
   const [copied, setCopied] = useState(false);
+  const driveConfigured = isGoogleDriveConfigured();
 
   async function handleCopy() {
     try {
@@ -100,6 +106,24 @@ export function MarkdownPreviewPane({
           >
             Download .md
           </Button>
+          {onSaveToDrive && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!driveConfigured}
+              isLoading={isSavingToDrive}
+              icon={<HardDrive className="w-3.5 h-3.5" />}
+              onClick={onSaveToDrive}
+              title={
+                driveConfigured
+                  ? "Save converted Markdown to Google Drive"
+                  : "Google Drive setup required to export"
+              }
+            >
+              {driveConfigured ? "Save to Drive" : "Drive (Setup required)"}
+            </Button>
+          )}
           {showReset && (
             <Button
               type="button"

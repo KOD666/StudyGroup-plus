@@ -16,6 +16,10 @@ import {
   sanitizeMarkdownOutput,
 } from "@/lib/doc-to-md";
 import { uploadLoungeAsset } from "@/lib/upload-asset";
+import {
+  GoogleDriveError,
+  exportFileToGoogleDrive,
+} from "@/lib/google-drive";
 import { MarkdownPreviewPane } from "./MarkdownPreviewPane";
 import { GoogleDrivePickerButton } from "./GoogleDrivePickerButton";
 import { LoungeFileItem } from "./types";
@@ -42,7 +46,9 @@ export function ConvertToMarkdownModal({
   const [markdown, setMarkdown] = useState<string>("");
   const [isConverting, setIsConverting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingToDrive, setIsSavingToDrive] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [driveSavedLink, setDriveSavedLink] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +60,9 @@ export function ConvertToMarkdownModal({
     setMarkdown("");
     setIsConverting(false);
     setIsSaving(false);
+    setIsSavingToDrive(false);
     setSavedSuccess(false);
+    setDriveSavedLink(null);
     setIsDragging(false);
     setError(null);
   }, []);
@@ -197,6 +205,41 @@ export function ConvertToMarkdownModal({
     }
   }
 
+  async function handleSaveToDrive() {
+    const sanitized = sanitizeMarkdownOutput(markdown);
+    if (!sanitized) {
+      setError("Cannot export empty Markdown to Google Drive.");
+      return;
+    }
+
+    const baseTitle =
+      title.trim() || sourceName.replace(/\.[^/.]+$/, "") || "Converted Notes";
+    const safeFilename = `${baseTitle.replace(/[\\/:*?"<>|]+/g, "-").trim() || "notes"}.md`;
+    const mdFile = new File([sanitized], safeFilename, {
+      type: "text/markdown; charset=utf-8",
+    });
+
+    setIsSavingToDrive(true);
+    setError(null);
+    setDriveSavedLink(null);
+
+    try {
+      const uploaded = await exportFileToGoogleDrive(mdFile);
+      setDriveSavedLink(uploaded.webViewLink || "saved");
+    } catch (err: unknown) {
+      if (err instanceof GoogleDriveError && err.code === "CANCELLED") {
+        return;
+      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save Markdown to Google Drive."
+      );
+    } finally {
+      setIsSavingToDrive(false);
+    }
+  }
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0];
     if (selected) {
@@ -308,6 +351,28 @@ export function ConvertToMarkdownModal({
               </div>
             )}
 
+            {driveSavedLink && (
+              <div
+                role="status"
+                className="p-3 bg-[var(--bg-inset)] border border-[var(--border-hover)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-center justify-between gap-2"
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--text-primary)]" />
+                  Saved to Google Drive.
+                </span>
+                {driveSavedLink !== "saved" && (
+                  <a
+                    href={driveSavedLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono underline"
+                  >
+                    Open in Drive
+                  </a>
+                )}
+              </div>
+            )}
+
             {/* Dropzone */}
             {!markdown && !isConverting && (
               <div className="space-y-3">
@@ -380,6 +445,8 @@ export function ConvertToMarkdownModal({
                 sourceName={sourceName}
                 onReset={resetState}
                 showReset={!initialAsset}
+                onSaveToDrive={handleSaveToDrive}
+                isSavingToDrive={isSavingToDrive}
               />
             )}
           </div>
