@@ -19,9 +19,11 @@ import {
   KeyRound,
   Download,
   Users,
+  FolderOpen,
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { CreateLoungeModal } from "@/components/lounges/CreateLoungeModal";
+import { SharedFilesDrivePanel } from "@/components/files/SharedFilesDrivePanel";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -79,6 +81,9 @@ export default function LoungesDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<"create" | "join">("create");
+  const [activeSection, setActiveSection] = useState<"overview" | "files">(
+    "overview"
+  );
   const [activeLiveGroup, setActiveLiveGroup] = useState<GroupItem | null>(
     null
   );
@@ -234,7 +239,7 @@ export default function LoungesDashboardPage() {
                 setModalTab("create");
                 setIsModalOpen(true);
               }}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:bg-white active:scale-[0.97] transition-all duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
+              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-all duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Group</span>
@@ -253,15 +258,40 @@ export default function LoungesDashboardPage() {
             </button>
           </div>
 
-          {/* Navigation Links (Stitched to real pages) */}
+          {/* Navigation Links (Stitched to real pages & workspace views) */}
           <nav className="space-y-1 font-sans text-xs">
-            <Link
-              href="/lounges"
-              className="flex items-center gap-3 px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]"
+            <button
+              type="button"
+              onClick={() => setActiveSection("overview")}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-[var(--radius-button)] transition-colors cursor-pointer ${
+                activeSection === "overview"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent"
+              }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5 text-[var(--text-primary)]" />
+              <LayoutGrid className="w-3.5 h-3.5" />
               <span>Overview</span>
-            </Link>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection("files")}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-[var(--radius-button)] transition-colors cursor-pointer ${
+                activeSection === "files"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent"
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Shared Files &amp; Drive</span>
+              </span>
+              {recentAssets.length > 0 && (
+                <span className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                  {recentAssets.length}
+                </span>
+              )}
+            </button>
 
             {activeLounge ? (
               <Link
@@ -317,7 +347,43 @@ export default function LoungesDashboardPage() {
           data-inertia-scroll
           className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8"
         >
-          {/* Top Header & Greeting Bar */}
+          {/* Compact Section Switcher on < xl screens where sidebar is collapsed */}
+          <div className="xl:hidden flex items-center gap-1 p-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] w-fit font-mono text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveSection("overview")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+                activeSection === "overview"
+                  ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Overview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection("files")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+                activeSection === "files"
+                  ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Shared Files &amp; Drive</span>
+            </button>
+          </div>
+
+          {activeSection === "files" ? (
+            <SharedFilesDrivePanel
+              groups={groups}
+              currentUserId={user?.id}
+              onAssetsChanged={fetchRecentAssets}
+            />
+          ) : (
+            <>
+              {/* Top Header & Greeting Bar */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[var(--border-hairline)]">
             <div>
               <div className="flex items-center gap-2 mb-2">
@@ -390,7 +456,7 @@ export default function LoungesDashboardPage() {
                   <button
                     type="button"
                     data-magnetic
-                    className="magnetic-cta px-5 py-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:bg-white active:scale-[0.97] transition-all duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
+                    className="magnetic-cta px-5 py-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-all duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
                   >
                     <span>Enter Live Room</span>
                     <ArrowRight className="w-4 h-4" />
@@ -721,6 +787,8 @@ export default function LoungesDashboardPage() {
               </div>
             </motion.div>
           </div>
+            </>
+          )}
         </main>
       </div>
 
