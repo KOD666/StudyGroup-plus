@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Loader2, PenTool } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { ExcalidrawBoardProps } from "./ExcalidrawBoard";
 
 const DynamicExcalidrawBoard = dynamic(
@@ -102,14 +103,17 @@ export function WhiteboardModal({
               </span>
             </div>
 
-            <button
-              type="button"
-              aria-label="Close whiteboard"
-              onClick={onClose}
-              className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle size="sm" />
+              <button
+                type="button"
+                aria-label="Close whiteboard"
+                onClick={onClose}
+                className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Canvas Container */}

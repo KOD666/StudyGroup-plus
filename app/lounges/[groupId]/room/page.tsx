@@ -30,6 +30,7 @@ import {
   Ban,
   FlipHorizontal,
   VolumeX,
+  PenTool,
 } from "lucide-react";
 import {
   Room,
@@ -59,6 +60,7 @@ import {
 } from "@/components/room/screenshare";
 import { InCallChatProvider, InCallChatPanel } from "@/components/room/chat";
 import { FloatingCameraWindow } from "@/components/room/FloatingCameraWindow";
+import { WhiteboardModal } from "@/components/whiteboard/WhiteboardModal";
 
 interface BackgroundPreset {
   id: string;
@@ -407,6 +409,7 @@ export default function MeetingRoomPage() {
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
   const customBgUrlRef = useRef<string | null>(null);
   const [isBgPickerOpen, setIsBgPickerOpen] = useState(false);
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [isApplyingBg, setIsApplyingBg] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
   const bgProcessorRef = useRef<BackgroundProcessorWrapper | null>(null);
@@ -2268,6 +2271,21 @@ export default function MeetingRoomPage() {
                   <span>Study Notes</span>
                 </button>
 
+                {/* Whiteboard Toggle (lazy-loaded client-side, non-disruptive to LiveKit session) */}
+                <button
+                  type="button"
+                  onClick={() => setIsWhiteboardOpen((prev) => !prev)}
+                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                    isWhiteboardOpen
+                      ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
+                      : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
+                  }`}
+                  title="Toggle Collaborative Whiteboard"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Whiteboard</span>
+                </button>
+
                 <div className="w-[1px] h-6 bg-[var(--border-hairline)]" />
 
                 {/* Leave Button: 250ms deliberate closing fade */}
@@ -2818,6 +2836,14 @@ export default function MeetingRoomPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Lounge Whiteboard Modal (lazy-loaded; preserves LiveKit media state) */}
+        <WhiteboardModal
+          groupId={groupId}
+          groupName={groupName}
+          isOpen={isWhiteboardOpen}
+          onClose={() => setIsWhiteboardOpen(false)}
+        />
 
         {/* Save Chat Prompt Modal when Last Participant Leaves */}
         <AnimatePresence>
