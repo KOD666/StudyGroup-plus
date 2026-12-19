@@ -36,7 +36,7 @@ export function ArchitectureSection() {
       id="features"
       className="py-20 md:py-28 border-t border-[var(--border-hairline)] bg-[var(--bg-primary)] relative overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-12">
         {/* Section Header */}
         <div className="max-w-3xl mb-16">
           <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-[var(--text-secondary)] block mb-3">

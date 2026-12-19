@@ -171,7 +171,7 @@ export default function LoungeQuizzesPage() {
     <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
       <AppHeader />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8">
         {/* Breadcrumbs */}
         <div className="flex items-center gap-2 pb-4 text-xs text-[var(--text-secondary)]">
           <Link href="/lounges" className="hover:text-[var(--text-primary)] transition-colors">

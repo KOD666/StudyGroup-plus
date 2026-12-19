@@ -164,7 +164,7 @@ export function TestimonialSection() {
       id="study-modes"
       className="py-20 sm:py-28 bg-[var(--bg-inset)] border-y border-[var(--border-hairline)] relative"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-12">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <motion.div

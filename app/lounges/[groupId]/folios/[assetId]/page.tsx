@@ -848,7 +848,7 @@ export default function FolioReaderPage() {
     return (
       <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)]">
         <AppHeader />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-10 space-y-6">
           <div className="h-6 w-1/4 rounded-[var(--radius-button)] skeleton-shimmer" />
           <div className="h-10 w-2/3 rounded-[var(--radius-button)] skeleton-shimmer" />
           <div className="h-[70vh] rounded-[var(--radius-card)] skeleton-shimmer" />

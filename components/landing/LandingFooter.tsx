@@ -7,7 +7,7 @@ import { StudyGroupLogo } from "@/components/icons/StudyGroupLogo";
 export function LandingFooter() {
   return (
     <footer className="bg-[var(--bg-inset)] text-[var(--text-secondary)] border-t border-[var(--border-hairline)] font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-12 py-14 sm:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-[var(--border-hairline)]">
           {/* Brand Atelier Column */}
           <div className="lg:col-span-6 space-y-3">

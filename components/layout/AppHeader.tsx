@@ -314,7 +314,7 @@ export function AppHeader({}: AppHeaderProps) {
   return (
     <>
       <header className="w-full sticky top-0 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-md border-b border-[var(--border-hairline)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 md:gap-4">
+        <div className="w-full px-6 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
           {/* Left: Brand Logo */}
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/lounges" className="flex items-center gap-2 group">
@@ -354,7 +354,7 @@ export function AppHeader({}: AppHeaderProps) {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Debounced, Server-Scoped Search Bar */}
             <div
-              className="relative hidden sm:block w-40 md:w-52 lg:w-64"
+              className="relative hidden sm:block w-44 md:w-56 lg:w-64 xl:w-72 2xl:w-80"
               ref={searchContainerRef}
             >
               <div className="relative flex items-center">

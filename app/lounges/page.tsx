@@ -214,9 +214,9 @@ export default function LoungesDashboardPage() {
     <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] min-h-screen">
       <AppHeader activeLoungesCount={groups.length} />
 
-      <div className="flex-1 w-full max-w-[1536px] mx-auto flex">
+      <div className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10 flex gap-8 xl:gap-10 items-start">
         {/* Left Sidebar Navigation (Stitched to real application routes) */}
-        <aside className="hidden xl:flex flex-col w-60 shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-primary)] p-5 space-y-7 min-h-[calc(100vh-4rem)]">
+        <aside className="hidden xl:flex flex-col w-60 2xl:w-64 shrink-0 pr-6 xl:pr-8 border-r border-[var(--border-hairline)] bg-[var(--bg-primary)] space-y-7 sticky top-24 min-h-[calc(100vh-8rem)]">
           {/* Workspace Title */}
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -345,7 +345,7 @@ export default function LoungesDashboardPage() {
         {/* Main Content Area */}
         <main
           data-inertia-scroll
-          className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8"
+          className="flex-1 min-w-0 space-y-8"
         >
           {/* Compact Section Switcher on < xl screens where sidebar is collapsed */}
           <div className="xl:hidden flex items-center gap-1 p-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] w-fit font-mono text-xs">
@@ -480,7 +480,7 @@ export default function LoungesDashboardPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex xl:hidden items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -508,7 +508,7 @@ export default function LoungesDashboardPage() {
 
               {isLoading ? (
                 /* Skeleton Loading Shimmer */
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   {[1, 2].map((i) => (
                     <div
                       key={i}
@@ -560,7 +560,7 @@ export default function LoungesDashboardPage() {
                 </div>
               ) : (
                 /* Only real user-created groups */
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   {groups.map((group, idx) => (
                     <motion.div
                       key={group.id}
@@ -677,14 +677,14 @@ export default function LoungesDashboardPage() {
             >
               {/* Upcoming Sessions Card (Fed by real scheduled sessions) */}
               <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)] mb-4">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-[#d97706]" />
-                    <span className="font-sans text-sm font-semibold text-[var(--text-primary)]">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)] mb-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Calendar className="w-3.5 h-3.5 text-[#d97706] shrink-0" />
+                    <span className="font-sans text-sm font-semibold text-[var(--text-primary)] truncate">
                       Upcoming Sessions
                     </span>
                   </div>
-                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
                     {upcomingSessions.length} Scheduled
                   </span>
                 </div>
@@ -733,14 +733,14 @@ export default function LoungesDashboardPage() {
 
               {/* Recent Notes & Transcripts (Wired to Real Assets) */}
               <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)] mb-4">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                    <span className="font-sans text-sm font-semibold text-[var(--text-primary)]">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)] mb-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                    <span className="font-sans text-sm font-semibold text-[var(--text-primary)] truncate">
                       Recent Notes &amp; Transcripts
                     </span>
                   </div>
-                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
                     {recentAssets.length} Files
                   </span>
                 </div>
@@ -793,8 +793,8 @@ export default function LoungesDashboardPage() {
       </div>
 
       {/* Footer (Clean Grounded Editorial Footer) */}
-      <footer className="w-full border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] py-6 px-4 sm:px-8 text-xs font-mono text-[var(--text-secondary)] mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="w-full border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] py-6 px-6 sm:px-8 lg:px-10 xl:px-12 text-xs font-mono text-[var(--text-secondary)] mt-auto">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© 2026 StudyGroup+ • Collaborative Study Workspace</p>
           <div className="flex items-center gap-4">
             <Link
