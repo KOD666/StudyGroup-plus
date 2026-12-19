@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Bell,
@@ -63,7 +63,6 @@ function formatRelativeTime(dateStr: string) {
 
 export function AppHeader({}: AppHeaderProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const { user } = useUser();
 
   // Search state
@@ -284,11 +283,6 @@ export function AppHeader({}: AppHeaderProps) {
     router.push(item.link);
   };
 
-  const navItems = [
-    { label: "Study Groups", href: "/lounges" },
-    { label: "Profile & Settings", href: "/profile" },
-  ];
-
   const getResultIcon = (type: SearchResultItem["type"]) => {
     switch (type) {
       case "lounge":
@@ -327,28 +321,6 @@ export function AppHeader({}: AppHeaderProps) {
               </span>
             </Link>
           </div>
-
-          {/* Center: Navigation Tabs */}
-          <nav className="hidden lg:flex items-center space-x-6 text-sm font-sans shrink-0">
-            {navItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href === "/lounges" && pathname === "/lounges");
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`py-1.5 font-medium transition-colors duration-[var(--dur-fast)] relative whitespace-nowrap ${
-                    isActive
-                      ? "text-[var(--text-primary)] border-b-2 border-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
 
           {/* Right: Search, Notifications, User Profile, Log Out */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">

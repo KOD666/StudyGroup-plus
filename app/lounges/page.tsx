@@ -13,15 +13,14 @@ import {
   FileText,
   CheckCircle2,
   LayoutGrid,
-  Radio,
-  Settings,
-  HelpCircle,
   KeyRound,
   Download,
   Users,
   FolderOpen,
+  User,
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { CreateLoungeModal } from "@/components/lounges/CreateLoungeModal";
 import { SharedFilesDrivePanel } from "@/components/files/SharedFilesDrivePanel";
 import { Button } from "@/components/ui/Button";
@@ -168,6 +167,13 @@ export default function LoungesDashboardPage() {
     fetchUpcomingSessions,
   ]);
 
+  useEffect(() => {
+    const section = new URLSearchParams(window.location.search).get("section");
+    if (section === "files") {
+      setActiveSection("files");
+    }
+  }, []);
+
   const scholarName = user?.firstName || user?.username || "Member";
   const activeLounge = activeLiveGroup;
 
@@ -215,132 +221,21 @@ export default function LoungesDashboardPage() {
       <AppHeader activeLoungesCount={groups.length} />
 
       <div className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10 flex gap-8 xl:gap-10 items-start">
-        {/* Left Sidebar Navigation (Stitched to real application routes) */}
-        <aside className="hidden xl:flex flex-col w-60 2xl:w-64 shrink-0 pr-6 xl:pr-8 border-r border-[var(--border-hairline)] bg-[var(--bg-primary)] space-y-7 sticky top-24 min-h-[calc(100vh-8rem)]">
-          {/* Workspace Title */}
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 bg-[var(--text-primary)] inline-block rounded-[1px]" />
-              <span className="font-mono text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--text-primary)] truncate">
-                Study Workspace
-              </span>
-            </div>
-            <div className="font-mono text-[0.625rem] uppercase tracking-wider text-[var(--text-secondary)] pl-4">
-              Personal Dashboard
-            </div>
-          </div>
-
-          {/* Action Buttons: Create & Join */}
-          <div className="space-y-2">
-            <button
-              type="button"
-              data-magnetic
-              onClick={() => {
-                setModalTab("create");
-                setIsModalOpen(true);
-              }}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-all duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create Group</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalTab("join");
-                setIsModalOpen(true);
-              }}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-              <span>Join with Code</span>
-            </button>
-          </div>
-
-          {/* Navigation Links (Stitched to real pages & workspace views) */}
-          <nav className="space-y-1 font-sans text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveSection("overview")}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-[var(--radius-button)] transition-colors cursor-pointer ${
-                activeSection === "overview"
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Overview</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection("files")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-[var(--radius-button)] transition-colors cursor-pointer ${
-                activeSection === "files"
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-hairline)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent"
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <FolderOpen className="w-3.5 h-3.5" />
-                <span>Shared Files &amp; Drive</span>
-              </span>
-              {recentAssets.length > 0 && (
-                <span className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
-                  {recentAssets.length}
-                </span>
-              )}
-            </button>
-
-            {activeLounge ? (
-              <Link
-                href={`/lounges/${activeLounge.id}/room`}
-                className="flex items-center justify-between px-3 py-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors group"
-                title={`Join live meeting in ${activeLounge.name}`}
-              >
-                <div className="flex items-center gap-3">
-                  <Radio className="w-3.5 h-3.5 text-[#e5484d] animate-pulse" />
-                  <span className="text-[var(--text-primary)] font-medium">
-                    Live Session
-                  </span>
-                </div>
-                <span className="w-2 h-2 rounded-full bg-[#e5484d] animate-live-breathe" />
-              </Link>
-            ) : (
-              <div
-                className="flex items-center justify-between px-3 py-2 rounded-[var(--radius-button)] text-[var(--text-disabled)] cursor-default select-none"
-                title="No live sessions currently in progress"
-              >
-                <div className="flex items-center gap-3">
-                  <Radio className="w-3.5 h-3.5 text-[var(--text-disabled)]" />
-                  <span>Live Sessions</span>
-                </div>
-                <span className="font-mono text-[0.625rem] text-[var(--text-disabled)]">
-                  Idle
-                </span>
-              </div>
-            )}
-          </nav>
-
-          {/* Bottom Settings & Docs */}
-          <div className="pt-6 border-t border-[var(--border-hairline)] space-y-1 font-sans text-xs text-[var(--text-secondary)] mt-auto">
-            <Link
-              href="/profile"
-              className="flex items-center gap-2.5 px-3 py-1.5 rounded-[var(--radius-button)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>Settings</span>
-            </Link>
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 px-3 py-1.5 rounded-[var(--radius-button)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Documentation</span>
-            </Link>
-          </div>
-        </aside>
+        {/* Left Sidebar Navigation (Primary Workspace + Nav Items) */}
+        <WorkspaceSidebar
+          activeView={activeSection}
+          onSelectView={setActiveSection}
+          onCreateGroup={() => {
+            setModalTab("create");
+            setIsModalOpen(true);
+          }}
+          onJoinGroup={() => {
+            setModalTab("join");
+            setIsModalOpen(true);
+          }}
+          recentFilesCount={recentAssets.length}
+          activeLiveLounge={activeLounge}
+        />
 
         {/* Main Content Area */}
         <main
@@ -373,6 +268,13 @@ export default function LoungesDashboardPage() {
               <FolderOpen className="w-3.5 h-3.5" />
               <span>Shared Files &amp; Drive</span>
             </button>
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Profile &amp; Settings</span>
+            </Link>
           </div>
 
           {activeSection === "files" ? (

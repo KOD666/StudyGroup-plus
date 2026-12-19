@@ -16,6 +16,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -68,7 +69,9 @@ export default function ProfilePage() {
     <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
       <AppHeader activeLoungesCount={groups.length} />
 
-      <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10">
+      <div className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10 flex gap-8 xl:gap-10 items-start">
+        <WorkspaceSidebar activeView="profile" />
+        <main className="flex-1 min-w-0">
         {/* Top Breadcrumb & Status */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-hairline)] mb-6 text-xs text-[var(--text-secondary)] font-mono">
           <div className="flex items-center gap-2">
@@ -364,7 +367,8 @@ export default function ProfilePage() {
             />
           </div>
         </div>
-      </main>
+        </main>
+      </div>
     </RouteTransition>
   );
 }
