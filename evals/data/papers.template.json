@@ -1,0 +1,42 @@
+[
+  {
+    "paperId": "example-paper-2023",
+    "subject": "Example Subject",
+    "year": 2023,
+    "synthetic": true,
+    "questions": [
+      {
+        "questionId": "Q1",
+        "text": "Define the primary concept from Topic Alpha and give a brief example.",
+        "marks": 5,
+        "topic": "Topic Alpha"
+      },
+      {
+        "questionId": "Q2",
+        "text": "Derive the standard bound for Topic Beta under idealized conditions.",
+        "marks": 10,
+        "topic": "Topic Beta"
+      }
+    ]
+  },
+  {
+    "paperId": "example-paper-2024",
+    "subject": "Example Subject",
+    "year": 2024,
+    "synthetic": true,
+    "questions": [
+      {
+        "questionId": "Q1",
+        "text": "Compare two classic approaches within Topic Alpha.",
+        "marks": 8,
+        "topic": "Topic Alpha"
+      },
+      {
+        "questionId": "Q2",
+        "text": "Analyze the failure case in Topic Gamma.",
+        "marks": 7,
+        "topic": "Topic Gamma"
+      }
+    ]
+  }
+]

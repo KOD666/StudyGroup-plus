@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ret-example-01",
+    "subject": "Example Subject",
+    "question": "Explain the core mechanism covered in the first lecture example.",
+    "relevantTargets": [
+      {
+        "assetTitle": "Lecture_01.pdf",
+        "page": 3
+      },
+      {
+        "assetTitle": "Lecture_01.pdf",
+        "page": 4
+      }
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "ret-example-02",
+    "subject": "Example Subject",
+    "question": "Contrast method A with method B as summarized in the second module.",
+    "relevantTargets": [
+      {
+        "assetTitle": "Lecture_02_Notes.pdf",
+        "assetId": "optional-asset-id-placeholder",
+        "page": 7
+      }
+    ],
+    "synthetic": true
+  }
+]

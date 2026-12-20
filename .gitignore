@@ -61,3 +61,7 @@ GUIDE.md
 /scratch/
 /scripts/
 /tests/
+
+# Eval gold data & past papers (never commit copyrighted material)
+/evals/data/*
+!/evals/data/*.template.json

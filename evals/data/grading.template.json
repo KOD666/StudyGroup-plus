@@ -1,0 +1,56 @@
+[
+  {
+    "id": "grade-example-01",
+    "subject": "Example Subject",
+    "question": "List and explain three key properties of an example system.",
+    "maxMarks": 6,
+    "studentBullets": [
+      "Property one holds because inputs are bounded.",
+      "Property two ensures deterministic output for identical state."
+    ],
+    "humanScore": 4,
+    "points": [
+      {
+        "pointId": "p1",
+        "text": "States property one with bounded-input justification.",
+        "hit": true
+      },
+      {
+        "pointId": "p2",
+        "text": "States property two regarding deterministic output.",
+        "hit": true
+      },
+      {
+        "pointId": "p3",
+        "text": "States property three regarding fault recovery.",
+        "hit": false
+      }
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "grade-example-junk-01",
+    "subject": "Example Subject",
+    "question": "Explain the trade-off between latency and throughput.",
+    "maxMarks": 5,
+    "studentBullets": [
+      "asdf qwerty unrelated filler text",
+      "lorem ipsum placeholder response"
+    ],
+    "humanScore": 0,
+    "points": [
+      {
+        "pointId": "p1",
+        "text": "Defines latency as per-item delay.",
+        "hit": false
+      },
+      {
+        "pointId": "p2",
+        "text": "Defines throughput as items completed per unit time.",
+        "hit": false
+      }
+    ],
+    "isJunk": true,
+    "synthetic": true
+  }
+]

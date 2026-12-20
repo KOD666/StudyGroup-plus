@@ -1,0 +1,22 @@
+[
+  {
+    "id": "acr-example-01",
+    "acronym": "EXA",
+    "expansion": "Example Acronym Alpha",
+    "assetTitle": "Lecture_01.pdf",
+    "page": 2,
+    "correct": true,
+    "traceable": true,
+    "synthetic": true
+  },
+  {
+    "id": "acr-example-02",
+    "acronym": "EXB",
+    "expansion": "Incorrect Placeholder Expansion",
+    "assetTitle": "Lecture_02_Notes.pdf",
+    "page": 5,
+    "correct": false,
+    "traceable": true,
+    "synthetic": true
+  }
+]
