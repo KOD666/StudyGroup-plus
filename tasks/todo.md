@@ -18,7 +18,7 @@
 
 ## Phase 3: Bullet Game & Rubric Grader + Grader Eval
 - [x] **Commit 7**: `models/ExamGrader.ts` + migration, `lib/exam-prep/grader/*`, rubrics & bullet-game API routes, tests
-- [ ] **Commit 8**: `components/exam-prep/bullet-game/*`, tab-switch tracking, grader eval (Spearman, MAE, 3-rerun stability, junk set), tests
+- [x] **Commit 8**: `components/exam-prep/bullet-game/*`, tab-switch tracking, grader eval (Spearman, MAE, 3-rerun stability, junk set), tests
 
 ## Phase 4: Acronym Game
 - [ ] **Commit 9**: `models/ExamAcronym.ts` + migration, `lib/exam-prep/acronyms/*`, acronym API + 45s game UI + 100-pair eval runner, tests

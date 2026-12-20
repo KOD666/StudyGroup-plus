@@ -200,7 +200,7 @@ _Note: LiveKit and Coturn run on your external VPS. Only the connection paramete
 <!-- EVAL_RESULTS_START -->
 ## Measured Evaluation Results
 
-Source: `evals/results/2026-12-20-0a5307e.json` · Commit: `0a5307e` · Branch: `main` · Generated (UTC): `2026-12-20T07:52:24.410Z`
+Source: `evals/results/2026-12-20-c560d19.json` · Commit: `c560d19` · Branch: `main` · Generated (UTC): `2026-12-20T08:05:26.725Z`
 
 | Dataset | Status / Note | Sample Size (n) | Small Sample | Measured Metrics | Baselines |
 | --- | --- | --- | --- | --- | --- |
