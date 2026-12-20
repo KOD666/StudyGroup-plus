@@ -27,12 +27,15 @@ Build an evidence-measured exam-prep suite on top of the StudyGroup+ v2 workspac
 - **Vercel Serverless Limits** (verified via `vercel.com` docs):
   - **Timeout (`maxDuration`)**: Default 300s on Hobby & Pro (Fluid Compute); Hobby max 300s; Pro max 800s (1,800s beta). Exam-prep API routes set explicit `maxDuration` (e.g., `60`) and keep heavy PDF/OCR parsing client-side or chunked.
   - **Payload Body Limit**: 4.5 MB default request/response limit across functions and Edge Middleware (20 MiB opt-in beta on Pro with 4GB memory + `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1`). Keep the existing 5 MB file upload cap + client-side PDF-to-Markdown / chunked upload flow so server payloads stay well under 4.5 MB.
-- **Groq API Limits** (verified via `console.groq.com/docs/models` & `rate-limits`):
-  - **Text reasoning (`llama-3.3-70b-versatile`)**: 131,072-token context window (~280 tok/s). Free plan base limits: ~30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD (check `x-ratelimit-*` headers live; Developer plan scales higher).
-  - **Vision / OCR (`qwen/qwen3.8-27b`, successor to deprecated `qwen/qwen3.6-27b`)**: 131,072 context window, 16,384 max output tokens, max 3 images/request, 20 MB max image URL, 2,048 input tokens/image. On Free plan (8,000 TPM), vision calls are strictly paced/batched and paired with local OCR fallback.
+- **Groq & Gemini Dual AI Router (`lib/ai/router.ts`)**:
+  - **Groq (`GROQ_API_KEY`)**: Text reasoning (`llama-3.3-70b-versatile`, 131,072 ctx, ~280 tok/s; Free plan ~30 RPM / 1,000 RPD / 8,000 TPM / 200,000 TPD) and Vision (`qwen/qwen3.8-27b`, 131,072 ctx, max 3 images/req, 2,048 input tokens/image).
+  - **Gemini (`GEMINI_API_KEY`)**: Multimodal PDF/image OCR & fallback JSON reasoning (`gemini-3.5-flash-lite`, 1,048,576-token ctx; note `gemini-2.5-flash` is deprecated and auto-routes to `gemini-3.5-flash-lite`).
+  - **Eval transparency**: Every `evals/results/*.json` run records the exact `provider` + `model` used, and fallback shares the same per-lounge daily AI cap.
 - **OCR Strategy (Phone Photos, Screenshots, Scanned PDFs)**:
   - Image uploads (`.png`, `.jpg`, `.jpeg`, `.webp`) and image-only PDFs (pages yielding `< 50` selectable characters in `pdfjs-dist`) pass through `lib/ocr/` before chunking/PYQ parsing.
-  - Dual path: (1) **Local Tesseract OCR** (`tesseract.js`) for zero-rate-limit, offline/testable extraction and multi-page scanned PDFs rendered via `pdfjs-dist`, and (2) **Optional Groq Vision OCR** (`qwen/qwen3.8-27b`) via rate-limited `/api/ocr` (<= 3 images/call, <= 4 MB payload) for skewed phone photos when `GROQ_API_KEY` is present, with automatic fallback on 429/errors.
+  - Cascade: **Gemini multimodal (`GEMINI_API_KEY`) → Groq Vision (`qwen/qwen3.8-27b`, max 3 images/req) → Local `tesseract.js`** (`eng`, zero API cost, offline/CI testable).
+- **Domain-Agnostic Subject Scope**:
+  - Per-lounge isolation (`groupId`), structural chunking, dynamic corpus BM25, and editable presets avoid hardcoded subject rules; initial evaluation starts with Computer Science subjects (`CC`, `CTI`, `DSS`) using gitignored `/assets/Notes/`.
 
 ---
 

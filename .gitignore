@@ -65,3 +65,4 @@ GUIDE.md
 # Eval gold data & past papers (never commit copyrighted material)
 /evals/data/*
 !/evals/data/*.template.json
+/assets/

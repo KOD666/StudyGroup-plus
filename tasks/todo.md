@@ -6,11 +6,11 @@
 - [x] Write `tasks/spec.md`, `tasks/plan.md`, `tasks/todo.md`
 - [x] **Commit 1**: `.gitignore` for `evals/data/`, dataset templates (`*.template.json`), `evals/lib/stats.ts`, `evals/lib/baselines.ts`, and `tests/evals-stats.test.ts`
 - [x] **Commit 2**: `evals/runners/*`, `evals/run.ts`, `evals/generate-readme.ts`, `package.json` scripts, initial `evals/results/*.json`, `README.md` accuracy section, and `tests/evals-runner.test.ts`
-- [ ] **STOP GATE**: Ask user for subjects, PYQ files, and 355-page notes + confirm spec/OCR dependency before Phase 1
+- [x] **STOP GATE**: User approved Dual AI routing (Gemini + Groq + `tesseract.js`), CS subjects (`CC`, `CTI`, `DSS`), and provided `/assets/Notes/` (gitignored)
 
 ## Phase 1: Chunking, OCR & Retrieval
-- [ ] **Commit 3**: `lib/ocr/` (image + scanned PDF OCR), `app/api/ocr/route.ts`, `lib/rag/chunker.ts`, unit tests
-- [ ] **Commit 4**: `models/AssetChunk.ts` + migration, `lib/rag/{bm25,indexer,retriever}.ts`, 355-page benchmark + retrieval eval, tests
+- [x] **Commit 3**: `lib/ai/` (Gemini + Groq dual router), `lib/ocr/` (image + scanned PDF OCR), `app/api/ocr/route.ts`, `lib/rag/chunker.ts`, unit tests
+- [ ] **Commit 4**: `models/AssetChunk.ts` + migration, `lib/rag/{bm25,indexer,retriever}.ts`, 334-page/299-page/115-page benchmark + retrieval eval, tests
 
 ## Phase 2: Pass Blueprint + Backtest
 - [ ] **Commit 5**: `models/ExamBlueprint.ts` + migration, `lib/exam-prep/blueprint/*`, blueprint API route, tests
