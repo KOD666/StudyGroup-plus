@@ -8,14 +8,14 @@ import { getAccessibleAssetIds } from "@/lib/rag/retriever";
 import { assetChunks, examAcronyms } from "@/models";
 import { extractAcronymCandidates, type AcronymCandidate } from "@/lib/exam-prep/acronyms/extractor";
 import { filterAndVerifyCandidates } from "@/lib/exam-prep/acronyms/verifier";
+import { consumeLoungeAiDailyQuota, dailyCapExceededResponse } from "@/lib/exam-prep/challenges/daily-cap";
 import { jsonError, parseJsonObject, trimNonEmpty } from "../_shared";
 
 type RouteContext = { params: Promise<{ groupId: string }> };
 
-async function authorizeGroupMember(params: RouteContext["params"]): Promise<
-  | { ok: true; userId: string; groupId: string }
-  | { ok: false; response: NextResponse }
-> {
+async function authorizeGroupMember(
+  params: RouteContext["params"]
+): Promise<{ ok: true; userId: string; groupId: string } | { ok: false; response: NextResponse }> {
   const authResult = await requireAuth();
   if (!authResult.success) return { ok: false, response: authResult.response };
   const { groupId } = await params;
@@ -66,11 +66,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return jsonError("Forbidden: You do not have access to this asset", 403);
     }
 
-    const chunks = await db
-      .select()
-      .from(assetChunks)
-      .where(and(eq(assetChunks.assetId, assetId), eq(assetChunks.groupId, authz.groupId)));
-
+    const chunks = await db.select().from(assetChunks).where(and(eq(assetChunks.assetId, assetId), eq(assetChunks.groupId, authz.groupId)));
     if (chunks.length === 0) return jsonError("Document has not been indexed yet", 400);
 
     const sorted = [...chunks].sort((a, b) => a.chunkIndex - b.chunkIndex);
@@ -88,6 +84,11 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       }
     }
 
+    if (useAi) {
+      const quota = await consumeLoungeAiDailyQuota(authz.groupId);
+      if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
+    }
+
     const verified = await filterAndVerifyCandidates(rawCandidates, documentText, { useAi });
     const existing = await db.select().from(examAcronyms).where(eq(examAcronyms.groupId, authz.groupId));
     const existingKeys = new Set(existing.map((e) => `${e.acronym.toUpperCase()}::${e.expansion.toLowerCase()}`));
@@ -97,18 +98,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
 
     const pairs = await db
       .insert(examAcronyms)
-      .values(
-        toInsert.map((c) => ({
-          groupId: authz.groupId,
-          assetId,
-          creatorId: authz.userId,
-          acronym: c.acronym.slice(0, 32),
-          expansion: c.expansion,
-          sentence: c.sentence,
-          assetTitle,
-          sourcePage: c.page,
-        }))
-      )
+      .values(toInsert.map((c) => ({ groupId: authz.groupId, assetId, creatorId: authz.userId, acronym: c.acronym.slice(0, 32), expansion: c.expansion, sentence: c.sentence, assetTitle, sourcePage: c.page })))
       .returning();
 
     return NextResponse.json({ added: pairs.length, pairs }, { status: 201 });
@@ -126,12 +116,7 @@ export async function DELETE(req: NextRequest, { params }: RouteContext) {
     const acronymId = trimNonEmpty(req.nextUrl.searchParams.get("acronymId"), 128);
     if (!acronymId) return jsonError("Validation Error: acronymId query parameter is required", 400);
 
-    const [row] = await db
-      .select()
-      .from(examAcronyms)
-      .where(and(eq(examAcronyms.id, acronymId), eq(examAcronyms.groupId, authz.groupId)))
-      .limit(1);
-
+    const [row] = await db.select().from(examAcronyms).where(and(eq(examAcronyms.id, acronymId), eq(examAcronyms.groupId, authz.groupId))).limit(1);
     if (!row) return jsonError("Not Found: Acronym not found", 404);
 
     const creator = await isGroupCreator(authz.userId, authz.groupId);

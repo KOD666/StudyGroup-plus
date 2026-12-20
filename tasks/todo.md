@@ -24,7 +24,7 @@
 - [x] **Commit 9**: `models/ExamAcronym.ts` + migration, `lib/exam-prep/acronyms/*`, acronym API + 45s game UI + 100-pair eval runner, tests
 
 ## Phase 5: Peer Challenges
-- [ ] **Commit 10**: `models/ExamChallenge.ts` + migration, `lib/exam-prep/challenges/*`, challenges API + daily AI cap, tests
+- [x] **Commit 10**: `models/ExamChallenge.ts` + migration, `lib/exam-prep/challenges/*`, challenges API + daily AI cap, tests
 - [ ] **Commit 11**: `components/exam-prep/challenges/*`, `app/lounges/[groupId]/exam-prep/page.tsx`, `LoungeSubNav.tsx` tab, tests
 
 ## Phase 6: Security Pass & Final Verification

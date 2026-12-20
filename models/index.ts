@@ -27,6 +27,11 @@ import {
   examBulletAttempts,
 } from "./ExamGrader";
 import { examAcronyms } from "./ExamAcronym";
+import {
+  examChallenges,
+  examChallengeAttempts,
+  loungeAiDailyUsage,
+} from "./ExamChallenge";
 
 export * from "./User";
 export * from "./Group";
@@ -42,6 +47,7 @@ export * from "./Quiz";
 export * from "./ExamBlueprint";
 export * from "./ExamGrader";
 export * from "./ExamAcronym";
+export * from "./ExamChallenge";
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
@@ -344,3 +350,54 @@ export const examAcronymsRelations = relations(examAcronyms, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const examChallengesRelations = relations(
+  examChallenges,
+  ({ one, many }) => ({
+    group: one(groups, {
+      fields: [examChallenges.groupId],
+      references: [groups.id],
+    }),
+    rubric: one(examRubrics, {
+      fields: [examChallenges.rubricId],
+      references: [examRubrics.id],
+    }),
+    creator: one(users, {
+      fields: [examChallenges.creatorId],
+      references: [users.id],
+    }),
+    attempts: many(examChallengeAttempts),
+  })
+);
+
+export const examChallengeAttemptsRelations = relations(
+  examChallengeAttempts,
+  ({ one }) => ({
+    challenge: one(examChallenges, {
+      fields: [examChallengeAttempts.challengeId],
+      references: [examChallenges.id],
+    }),
+    group: one(groups, {
+      fields: [examChallengeAttempts.groupId],
+      references: [groups.id],
+    }),
+    user: one(users, {
+      fields: [examChallengeAttempts.userId],
+      references: [users.id],
+    }),
+    rubric: one(examRubrics, {
+      fields: [examChallengeAttempts.rubricId],
+      references: [examRubrics.id],
+    }),
+  })
+);
+
+export const loungeAiDailyUsageRelations = relations(
+  loungeAiDailyUsage,
+  ({ one }) => ({
+    group: one(groups, {
+      fields: [loungeAiDailyUsage.groupId],
+      references: [groups.id],
+    }),
+  })
+);

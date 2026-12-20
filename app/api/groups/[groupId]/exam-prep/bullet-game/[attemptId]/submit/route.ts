@@ -13,6 +13,10 @@ import {
   type BulletGameMode,
 } from "@/lib/exam-prep/grader/constants";
 import { gradeBulletAnswer } from "@/lib/exam-prep/grader/strict-grader";
+import {
+  consumeLoungeAiDailyQuota,
+  dailyCapExceededResponse,
+} from "@/lib/exam-prep/challenges/daily-cap";
 import { AiRouterError } from "@/lib/ai/types";
 import { examBulletAttempts, examRubrics, examUniversityPresets } from "@/models";
 import { jsonError, parseJsonObject } from "../../../_shared";
@@ -23,9 +27,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const authResult = await requireAuth();
   if (!authResult.success) return authResult.response;
   const { groupId, attemptId } = await params;
-  if (!groupId || !attemptId) {
-    return jsonError("Bad Request: Missing route parameters", 400);
-  }
+  if (!groupId || !attemptId) return jsonError("Bad Request: Missing route parameters", 400);
 
   const userId = authResult.context.userId;
 
@@ -34,10 +36,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return jsonError("Forbidden: You are not a member of this study group", 403);
     }
 
-    const rateLimit = checkRateLimit(`bullet_grade:${userId}`, {
-      windowMs: 60_000,
-      maxRequests: 15,
-    });
+    const rateLimit = checkRateLimit(`bullet_grade:${userId}`, { windowMs: 60_000, maxRequests: 15 });
     if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
 
     const parsed = await parseJsonObject(req);
@@ -46,20 +45,12 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     const [attempt] = await db
       .select()
       .from(examBulletAttempts)
-      .where(
-        and(
-          eq(examBulletAttempts.id, attemptId),
-          eq(examBulletAttempts.groupId, groupId),
-          eq(examBulletAttempts.userId, userId)
-        )
-      )
+      .where(and(eq(examBulletAttempts.id, attemptId), eq(examBulletAttempts.groupId, groupId), eq(examBulletAttempts.userId, userId)))
       .limit(1);
     if (!attempt) return jsonError("Not Found: Attempt not found", 404);
-
     if (attempt.submittedAt !== null && attempt.submittedAt !== undefined) {
       return jsonError("Attempt has already been submitted.", 409);
     }
-
     if (Date.now() > new Date(attempt.deadlineAt).getTime() + DEADLINE_GRACE_MS) {
       return jsonError("Time limit expired on server.", 409);
     }
@@ -69,32 +60,21 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
 
     const rawBullets = parsed.body.bullets;
     if (!Array.isArray(rawBullets) || rawBullets.length !== modeCfg.bulletCount) {
-      return jsonError(
-        `Validation Error: Expected exactly ${modeCfg.bulletCount} bullets`,
-        400
-      );
+      return jsonError(`Validation Error: Expected exactly ${modeCfg.bulletCount} bullets`, 400);
     }
 
     const trimmedBullets: string[] = [];
     for (const item of rawBullets) {
-      if (typeof item !== "string") {
-        return jsonError("Validation Error: Each bullet must be a string", 400);
-      }
+      if (typeof item !== "string") return jsonError("Validation Error: Each bullet must be a string", 400);
       const b = item.trim();
       if (b.length < MIN_BULLET_LENGTH || b.length > MAX_BULLET_LENGTH) {
-        return jsonError(
-          `Validation Error: Each bullet must be ${MIN_BULLET_LENGTH}..${MAX_BULLET_LENGTH} characters`,
-          400
-        );
+        return jsonError(`Validation Error: Each bullet must be ${MIN_BULLET_LENGTH}..${MAX_BULLET_LENGTH} characters`, 400);
       }
       trimmedBullets.push(b);
     }
 
     const rawSwitches = parsed.body.tabSwitchCount;
-    const tabSwitchCount =
-      typeof rawSwitches === "number" && Number.isFinite(rawSwitches)
-        ? Math.max(0, Math.floor(rawSwitches))
-        : 0;
+    const tabSwitchCount = typeof rawSwitches === "number" && Number.isFinite(rawSwitches) ? Math.max(0, Math.floor(rawSwitches)) : 0;
 
     const [rubric] = await db
       .select()
@@ -108,15 +88,13 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       const [preset] = await db
         .select()
         .from(examUniversityPresets)
-        .where(
-          and(
-            eq(examUniversityPresets.id, rubric.presetId),
-            eq(examUniversityPresets.groupId, groupId)
-          )
-        )
+        .where(and(eq(examUniversityPresets.id, rubric.presetId), eq(examUniversityPresets.groupId, groupId)))
         .limit(1);
       universityPresetText = preset?.instructions;
     }
+
+    const quota = await consumeLoungeAiDailyQuota(groupId);
+    if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
 
     const graded = await gradeBulletAnswer({
       questionText: rubric.questionText,
@@ -137,13 +115,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
         gradingModel: graded.model,
         submittedAt,
       })
-      .where(
-        and(
-          eq(examBulletAttempts.id, attemptId),
-          eq(examBulletAttempts.groupId, groupId),
-          eq(examBulletAttempts.userId, userId)
-        )
-      );
+      .where(and(eq(examBulletAttempts.id, attemptId), eq(examBulletAttempts.groupId, groupId), eq(examBulletAttempts.userId, userId)));
 
     return NextResponse.json({
       attemptId: attempt.id,
@@ -157,9 +129,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       model: graded.model,
     });
   } catch (err) {
-    if (err instanceof AiRouterError && err.code === "RATE_LIMITED") {
-      return jsonError(err.message, 429);
-    }
+    if (err instanceof AiRouterError && err.code === "RATE_LIMITED") return jsonError(err.message, 429);
     console.error("Failed to submit bullet game attempt:", err);
     return jsonError("Internal Server Error: Failed to grade attempt", 500);
   }

@@ -4,12 +4,8 @@ import { db } from "@/lib/db";
 import { parsePyqText } from "@/lib/exam-prep/blueprint/pyq-parser";
 import { proposeTopicLabels } from "@/lib/exam-prep/blueprint/topic-grouper";
 import type { ParsedExamPaper } from "@/lib/exam-prep/blueprint/types";
-import {
-  examBlueprints,
-  examPaperQuestions,
-  examPapers,
-  type ExamBlueprint,
-} from "@/models";
+import { consumeLoungeAiDailyQuota, dailyCapExceededResponse } from "@/lib/exam-prep/challenges/daily-cap";
+import { examBlueprints, examPaperQuestions, examPapers, type ExamBlueprint } from "@/models";
 import {
   DEFAULT_PASS_MARK,
   buildBlueprintAnalysis,
@@ -52,8 +48,7 @@ export function validateCreateBody(
     return { ok: false, response: jsonError("Validation Error: passMark must be a non-negative integer", 400) };
   }
 
-  const blueprintId =
-    typeof body.blueprintId === "string" && body.blueprintId.trim() ? body.blueprintId.trim() : null;
+  const blueprintId = typeof body.blueprintId === "string" && body.blueprintId.trim() ? body.blueprintId.trim() : null;
   let subject = "";
   let title = "";
   if (!blueprintId) {
@@ -61,22 +56,12 @@ export function validateCreateBody(
       return { ok: false, response: jsonError("Validation Error: subject is required", 400) };
     }
     subject = body.subject.trim().slice(0, 120);
-    title =
-      typeof body.title === "string" && body.title.trim()
-        ? body.title.trim().slice(0, 255)
-        : `${subject} Pass Blueprint`.slice(0, 255);
+    title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 255) : `${subject} Pass Blueprint`.slice(0, 255);
   }
 
   return {
     ok: true,
-    data: {
-      blueprintId,
-      subject,
-      title,
-      passMark: typeof body.passMark === "number" ? body.passMark : null,
-      papers: body.papers as PaperInput[],
-      useAi: body.useAi === true,
-    },
+    data: { blueprintId, subject, title, passMark: typeof body.passMark === "number" ? body.passMark : null, papers: body.papers as PaperInput[], useAi: body.useAi === true },
   };
 }
 
@@ -87,11 +72,7 @@ export async function ingestBlueprintPapers(
 ): Promise<NextResponse> {
   let existing: ExamBlueprint | undefined;
   if (input.blueprintId) {
-    const [found] = await db
-      .select()
-      .from(examBlueprints)
-      .where(and(eq(examBlueprints.id, input.blueprintId), eq(examBlueprints.groupId, groupId)))
-      .limit(1);
+    const [found] = await db.select().from(examBlueprints).where(and(eq(examBlueprints.id, input.blueprintId), eq(examBlueprints.groupId, groupId))).limit(1);
     if (!found) return jsonError("Not Found: Blueprint not found", 404);
     existing = found;
   }
@@ -105,10 +86,13 @@ export async function ingestBlueprintPapers(
       year: resolved.paper.year,
       defaultMarks: resolved.paper.defaultMarks,
     });
-    if (parsed.questions.length === 0) {
-      return jsonError("Validation Error: No parseable questions found in paper", 400);
-    }
+    if (parsed.questions.length === 0) return jsonError("Validation Error: No parseable questions found in paper", 400);
     parsedEntries.push({ sourceAssetId: resolved.paper.sourceAssetId, parsed });
+  }
+
+  if (input.useAi) {
+    const quota = await consumeLoungeAiDailyQuota(groupId);
+    if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
   }
 
   const noteChunks = await getAccessibleNoteChunks(userId, groupId);
@@ -116,17 +100,11 @@ export async function ingestBlueprintPapers(
 
   let blueprint = existing;
   if (!blueprint) {
-    const [created] = await db
-      .insert(examBlueprints)
-      .values({ groupId, creatorId: userId, subject: input.subject, title: input.title, passMark: input.passMark })
-      .returning();
+    const [created] = await db.insert(examBlueprints).values({ groupId, creatorId: userId, subject: input.subject, title: input.title, passMark: input.passMark }).returning();
     if (!created) throw new Error("Failed to insert exam blueprint");
     blueprint = created;
   } else if (input.passMark !== null) {
-    await db
-      .update(examBlueprints)
-      .set({ passMark: input.passMark, updatedAt: new Date() })
-      .where(and(eq(examBlueprints.id, blueprint.id), eq(examBlueprints.groupId, groupId)));
+    await db.update(examBlueprints).set({ passMark: input.passMark, updatedAt: new Date() }).where(and(eq(examBlueprints.id, blueprint.id), eq(examBlueprints.groupId, groupId)));
     blueprint = { ...blueprint, passMark: input.passMark };
   }
 
@@ -135,29 +113,13 @@ export async function ingestBlueprintPapers(
     const totalMarks = parsed.questions.reduce((sum, q) => sum + q.marks, 0);
     const [insertedPaper] = await db
       .insert(examPapers)
-      .values({
-        blueprintId: blueprint.id,
-        groupId,
-        sourceAssetId,
-        paperTitle: parsed.paperTitle.slice(0, 255),
-        year: parsed.year,
-        totalMarks,
-      })
+      .values({ blueprintId: blueprint.id, groupId, sourceAssetId, paperTitle: parsed.paperTitle.slice(0, 255), year: parsed.year, totalMarks })
       .returning();
     if (!insertedPaper) throw new Error("Failed to insert exam paper");
 
     await db
       .insert(examPaperQuestions)
-      .values(
-        parsed.questions.map((q, idx) => ({
-          paperId: insertedPaper.id,
-          blueprintId: blueprint.id,
-          orderNum: q.orderNum,
-          questionText: q.questionText,
-          marks: q.marks,
-          topic: (labels[idx] || q.topic || "General").slice(0, 180),
-        }))
-      )
+      .values(parsed.questions.map((q, idx) => ({ paperId: insertedPaper.id, blueprintId: blueprint.id, orderNum: q.orderNum, questionText: q.questionText, marks: q.marks, topic: (labels[idx] || q.topic || "General").slice(0, 180) })))
       .returning();
   }
 
@@ -167,8 +129,5 @@ export async function ingestBlueprintPapers(
   ]);
   const analysis = buildBlueprintAnalysis(allPapers, allQuestions, noteChunks, blueprint.passMark ?? DEFAULT_PASS_MARK);
 
-  return NextResponse.json(
-    { blueprint: { ...blueprint, paperCount: allPapers.length, papers: allPapers }, ...analysis },
-    { status: 201 }
-  );
+  return NextResponse.json({ blueprint: { ...blueprint, paperCount: allPapers.length, papers: allPapers }, ...analysis }, { status: 201 });
 }
