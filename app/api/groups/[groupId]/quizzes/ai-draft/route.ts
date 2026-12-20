@@ -6,6 +6,10 @@ import { assets, quizQuestionSets, quizQuestions } from "@/models";
 import { getGroupMembership, canAccessAsset } from "@/lib/permissions";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { getGroqConfig } from "@/lib/groq";
+import {
+  consumeLoungeAiDailyQuota,
+  dailyCapExceededResponse,
+} from "@/lib/exam-prep/challenges/daily-cap";
 import { getR2Blob } from "@/lib/r2";
 import {
   validateQuestion,
@@ -16,24 +20,14 @@ const MAX_INPUT_CHARS = 40000;
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const loadingTask = pdfjsLib.getDocument({
-    data: new Uint8Array(buffer),
-    disableFontFace: true,
-  });
-  const doc = await loadingTask.promise;
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), disableFontFace: true }).promise;
   let fullText = "";
-
   const maxPages = Math.min(doc.numPages, 15);
   for (let i = 1; i <= maxPages; i++) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
-    const pageText = content.items
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((item: any) => item.str || "")
-      .join(" ");
-    fullText += pageText + "\n";
+    const content = await (await doc.getPage(i)).getTextContent();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    fullText += content.items.map((item: any) => item.str || "").join(" ") + "\n";
   }
-
   return fullText.trim();
 }
 
@@ -72,6 +66,10 @@ export async function POST(
     });
     if (!rateLimit.success) {
       return rateLimitExceededResponse(rateLimit);
+    }
+    const dailyQuota = await consumeLoungeAiDailyQuota(groupId);
+    if (!dailyQuota.allowed) {
+      return dailyCapExceededResponse(dailyQuota.limit);
     }
 
     const body = await req.json().catch(() => null);

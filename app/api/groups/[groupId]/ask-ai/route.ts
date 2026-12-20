@@ -3,6 +3,10 @@ import { requireAuth } from "@/lib/auth";
 import { isGroupMember } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { streamGroqCompletion, ChatMessagePayload } from "@/lib/groq";
+import {
+  consumeLoungeAiDailyQuota,
+  dailyCapExceededResponse,
+} from "@/lib/exam-prep/challenges/daily-cap";
 
 // Maximum duration for Vercel Serverless Function
 export const maxDuration = 30;
@@ -97,6 +101,11 @@ export async function POST(
       { error: "Validation Error: At least one user message is required" },
       { status: 400 }
     );
+  }
+
+  const dailyQuota = await consumeLoungeAiDailyQuota(groupId);
+  if (!dailyQuota.allowed) {
+    return dailyCapExceededResponse(dailyQuota.limit);
   }
 
   try {

@@ -28,4 +28,4 @@
 - [x] **Commit 11**: `components/exam-prep/challenges/*`, `app/lounges/[groupId]/exam-prep/page.tsx`, `LoungeSubNav.tsx` tab, tests
 
 ## Phase 6: Security Pass & Final Verification
-- [ ] **Commit 12**: Cross-account security tests, 2-browser live verification, `npm audit`, line-count audit, `npm run eval && npm run eval:readme`, update `BACKEND_PROGRESS.md` & `FRONTEND_PROGRESS.md`
+- [x] **Commit 12**: Cross-account security tests, `npm audit` (13 high / 6 critical reported), line-count audit, `npm run eval && npm run eval:readme`, update `BACKEND_PROGRESS.md` & `FRONTEND_PROGRESS.md` (pending live 2-account browser login & user-labeled eval gold sets)

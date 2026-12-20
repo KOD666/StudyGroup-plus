@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 import { canAccessAsset, isGroupCreator, isGroupMember } from "@/lib/permissions";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { retrieveAccessibleChunks } from "@/lib/rag/retriever";
 import { buildRubricDraftPoints } from "@/lib/exam-prep/grader/rubric";
 import {
@@ -59,6 +60,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!(await isGroupCreator(userId, groupId))) {
       return jsonError("Forbidden: Only the lounge creator can create rubrics", 403);
     }
+    const rateLimit = checkRateLimit(`rubric_create:${userId}`, { windowMs: 60_000, maxRequests: 20 });
+    if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
 
     const body = parsed.body;
     const questionText = trimNonEmpty(body.questionText, 4000);

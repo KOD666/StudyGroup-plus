@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 import { isGroupCreator, isGroupMember } from "@/lib/permissions";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { examUniversityPresets } from "@/models";
 import { jsonError, parseJsonObject, trimNonEmpty } from "../_shared";
 
@@ -43,6 +44,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!(await isGroupCreator(userId, groupId))) {
       return jsonError("Forbidden: Only the lounge creator can manage presets", 403);
     }
+    const rateLimit = checkRateLimit(`preset_create:${userId}`, { windowMs: 60_000, maxRequests: 30 });
+    if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
     const name = trimNonEmpty(parsed.body.name, 120);
     const instructions = trimNonEmpty(parsed.body.instructions, 8000);
     if (!name || !instructions) {
