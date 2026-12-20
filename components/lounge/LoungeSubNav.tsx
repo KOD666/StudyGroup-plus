@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { LayoutDashboard, FolderArchive, HelpCircle } from "lucide-react";
+import { LayoutDashboard, FolderArchive, HelpCircle, GraduationCap } from "lucide-react";
 
 export const MIN_MEMBERS_FOR_FILES = 2;
 
@@ -14,7 +14,7 @@ export interface LoungeSubNavProps {
 }
 
 interface NavTab {
-  key: "overview" | "files" | "quizzes";
+  key: "overview" | "files" | "quizzes" | "exam-prep";
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -49,16 +49,24 @@ export function LoungeSubNav({ groupId, memberCount }: LoungeSubNavProps) {
       href: `/lounges/${groupId}/quizzes`,
       icon: HelpCircle,
     },
+    {
+      key: "exam-prep",
+      label: "Exam Prep",
+      href: `/lounges/${groupId}/exam-prep`,
+      icon: GraduationCap,
+    },
   ];
 
   // Determine active tab based on pathname
   const isFilesActive = pathname.startsWith(`/lounges/${groupId}/files`);
   const isQuizzesActive = pathname.startsWith(`/lounges/${groupId}/quizzes`);
-  const isOverviewActive = !isFilesActive && !isQuizzesActive;
+  const isExamPrepActive = pathname.startsWith(`/lounges/${groupId}/exam-prep`);
+  const isOverviewActive = !isFilesActive && !isQuizzesActive && !isExamPrepActive;
 
   const getIsActive = (key: NavTab["key"]) => {
     if (key === "files") return isFilesActive;
     if (key === "quizzes") return isQuizzesActive;
+    if (key === "exam-prep") return isExamPrepActive;
     return isOverviewActive;
   };
 

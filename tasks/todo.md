@@ -25,7 +25,7 @@
 
 ## Phase 5: Peer Challenges
 - [x] **Commit 10**: `models/ExamChallenge.ts` + migration, `lib/exam-prep/challenges/*`, challenges API + daily AI cap, tests
-- [ ] **Commit 11**: `components/exam-prep/challenges/*`, `app/lounges/[groupId]/exam-prep/page.tsx`, `LoungeSubNav.tsx` tab, tests
+- [x] **Commit 11**: `components/exam-prep/challenges/*`, `app/lounges/[groupId]/exam-prep/page.tsx`, `LoungeSubNav.tsx` tab, tests
 
 ## Phase 6: Security Pass & Final Verification
 - [ ] **Commit 12**: Cross-account security tests, 2-browser live verification, `npm audit`, line-count audit, `npm run eval && npm run eval:readme`, update `BACKEND_PROGRESS.md` & `FRONTEND_PROGRESS.md`
