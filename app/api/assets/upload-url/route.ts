@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { isGroupMember } from "@/lib/permissions";
-import { generateRandomR2Key, getPresignedUploadUrl } from "@/lib/r2";
+import {
+  generateRandomR2Key,
+  getPresignedUploadUrl,
+  signUploadRegistrationToken,
+} from "@/lib/r2";
 import { SupportedFileType } from "@/models";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 
@@ -117,8 +121,18 @@ export async function POST(req: NextRequest) {
     // 5. Generate unguessable random R2 key
     const r2Key = generateRandomR2Key("assets", matchedExt);
 
-    // 6. Issue presigned PUT URL
+    // 6. Issue presigned PUT URL & signed upload registration token
     const uploadUrl = await getPresignedUploadUrl(r2Key, fileConfig.mime, 3600);
+    const uploadToken = signUploadRegistrationToken(
+      {
+        r2Key,
+        groupId,
+        userId: currentUserId,
+        fileType: fileConfig.type,
+        sizeBytes,
+      },
+      3600
+    );
 
     return NextResponse.json(
       {
@@ -127,6 +141,7 @@ export async function POST(req: NextRequest) {
         fileType: fileConfig.type,
         mimeType: fileConfig.mime,
         sizeBytes,
+        uploadToken,
         expiresIn: 3600,
       },
       { status: 200 }

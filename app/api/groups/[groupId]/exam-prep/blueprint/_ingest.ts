@@ -4,7 +4,11 @@ import { db } from "@/lib/db";
 import { parsePyqText } from "@/lib/exam-prep/blueprint/pyq-parser";
 import { proposeTopicLabels } from "@/lib/exam-prep/blueprint/topic-grouper";
 import type { ParsedExamPaper } from "@/lib/exam-prep/blueprint/types";
-import { consumeLoungeAiDailyQuota, dailyCapExceededResponse } from "@/lib/exam-prep/challenges/daily-cap";
+import {
+  LOUNGE_DAILY_AI_CAP,
+  consumeLoungeAiDailyQuota,
+  dailyCapExceededResponse,
+} from "@/lib/exam-prep/challenges/daily-cap";
 import { examBlueprints, examPaperQuestions, examPapers, type ExamBlueprint } from "@/models";
 import {
   DEFAULT_PASS_MARK,
@@ -91,7 +95,12 @@ export async function ingestBlueprintPapers(
   }
 
   if (input.useAi) {
-    const quota = await consumeLoungeAiDailyQuota(groupId);
+    const quota = await consumeLoungeAiDailyQuota(
+      groupId,
+      LOUNGE_DAILY_AI_CAP,
+      undefined,
+      input.papers.length
+    );
     if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
   }
 

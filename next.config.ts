@@ -5,19 +5,60 @@ import type { NextConfig } from "next";
 // - font-src: https://esm.sh (Excalidraw default font/asset fallback CDN)
 // - connect-src: https://accounts.google.com, https://www.googleapis.com, https://oauth2.googleapis.com, https://*.googleusercontent.com, https://esm.sh
 // - frame-src: https://accounts.google.com, https://docs.google.com, https://drive.google.com
+function getLiveKitConnectSources(): string[] {
+  const sources = new Set<string>([
+    "https://*.livekit.cloud",
+    "wss://*.livekit.cloud",
+  ]);
+
+  if (process.env.NODE_ENV !== "production") {
+    sources.add("ws://127.0.0.1:7880");
+    sources.add("wss://127.0.0.1:7880");
+    sources.add("http://127.0.0.1:7880");
+    sources.add("ws://localhost:7880");
+    sources.add("wss://localhost:7880");
+    sources.add("http://localhost:7880");
+  }
+
+  const livekitUrl = process.env.LIVEKIT_URL?.trim();
+  if (livekitUrl) {
+    try {
+      const parsed = new URL(livekitUrl);
+      if (parsed.host) {
+        sources.add(`${parsed.protocol}//${parsed.host}`);
+        if (parsed.protocol === "wss:") {
+          sources.add(`https://${parsed.host}`);
+        } else if (parsed.protocol === "https:") {
+          sources.add(`wss://${parsed.host}`);
+        } else if (parsed.protocol === "ws:") {
+          sources.add(`http://${parsed.host}`);
+        } else if (parsed.protocol === "http:") {
+          sources.add(`ws://${parsed.host}`);
+        }
+      }
+    } catch {
+      // Ignore malformed LIVEKIT_URL
+    }
+  }
+
+  return Array.from(sources);
+}
+
+const liveKitConnectSources = getLiveKitConnectSources().join(" ");
+
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://apis.google.com https://www.gstatic.com;
+  script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://apis.google.com https://www.gstatic.com;
   worker-src 'self' blob: https://cdn.jsdelivr.net https://challenges.cloudflare.com;
   child-src 'self' blob: https://challenges.cloudflare.com https://*.protect.clerk.com https://*.clerk.accounts.dev https://*.clerk.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   img-src 'self' blob: data: https: https://*.clerk.accounts.dev https://*.clerk.com https://img.clerk.com https://images.clerk.dev https://*.youtube.com https://i.ytimg.com;
   font-src 'self' data: https://fonts.gstatic.com https://esm.sh;
-  connect-src 'self' ws: wss: ws://127.0.0.1:7880 wss://127.0.0.1:7880 http://127.0.0.1:7880 https://cdn.jsdelivr.net https://storage.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com https://*.protect.clerk.com:* https://clerk-telemetry.com https://challenges.cloudflare.com https://*.backblazeb2.com https://*.r2.cloudflarestorage.com https://*.amazonaws.com https://accounts.google.com https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://esm.sh;
+  connect-src 'self' ${liveKitConnectSources} https://cdn.jsdelivr.net https://storage.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com https://*.protect.clerk.com:* https://clerk-telemetry.com https://challenges.cloudflare.com https://*.backblazeb2.com https://*.r2.cloudflarestorage.com https://*.amazonaws.com https://accounts.google.com https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://esm.sh;
   media-src 'self' blob: data: https:;
-  frame-src 'self' blob: data: https://*.backblazeb2.com https://*.r2.cloudflarestorage.com https://*.amazonaws.com https://www.youtube.com https://*.youtube.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://docs.google.com https://drive.google.com;
+  frame-src 'self' blob: https://*.backblazeb2.com https://*.r2.cloudflarestorage.com https://*.amazonaws.com https://www.youtube.com https://*.youtube.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://docs.google.com https://drive.google.com;
   frame-ancestors 'self';
-  object-src 'self' blob: data:;
+  object-src 'none';
   base-uri 'self';
   form-action 'self' https://*.clerk.accounts.dev https://*.clerk.com;
 `
@@ -43,6 +84,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
           {
             key: "Content-Security-Policy",
             value: cspHeader,

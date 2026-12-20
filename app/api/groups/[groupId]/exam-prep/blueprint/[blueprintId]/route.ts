@@ -7,7 +7,8 @@ import { examBlueprints, examPaperQuestions, examPapers } from "@/models";
 import {
   DEFAULT_PASS_MARK,
   buildBlueprintAnalysis,
-  getAccessibleNoteChunks,
+  loadAccessibleNoteContext,
+  redactBlueprintPapers,
   jsonError,
 } from "../_helpers";
 
@@ -50,7 +51,7 @@ export async function GET(
       effectivePassMark = parsed;
     }
 
-    const [papers, questions, noteChunks] = await Promise.all([
+    const [papers, questions, noteContext] = await Promise.all([
       db
         .select()
         .from(examPapers)
@@ -59,10 +60,16 @@ export async function GET(
         .select()
         .from(examPaperQuestions)
         .where(eq(examPaperQuestions.blueprintId, blueprintId)),
-      getAccessibleNoteChunks(userId, groupId),
+      loadAccessibleNoteContext(userId, groupId),
     ]);
 
-    const analysis = buildBlueprintAnalysis(papers, questions, noteChunks, effectivePassMark);
+    const redactedPapers = redactBlueprintPapers(papers, noteContext.accessibleSet);
+    const analysis = buildBlueprintAnalysis(
+      redactedPapers,
+      questions,
+      noteContext.noteChunks,
+      effectivePassMark
+    );
 
     return NextResponse.json({
       blueprint: {
@@ -70,8 +77,8 @@ export async function GET(
         subject: blueprint.subject,
         title: blueprint.title,
         passMark: blueprint.passMark,
-        paperCount: papers.length,
-        papers,
+        paperCount: redactedPapers.length,
+        papers: redactedPapers,
       },
       ...analysis,
     });

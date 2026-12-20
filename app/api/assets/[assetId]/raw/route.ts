@@ -6,6 +6,13 @@ import { assets } from "@/models";
 import { canAccessAsset } from "@/lib/permissions";
 import { getR2Blob } from "@/lib/r2";
 
+const CONTENT_TYPE_ALLOWLIST: Record<string, string> = {
+  pdf: "application/pdf",
+  md: "text/markdown; charset=utf-8",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  transcript: "text/plain; charset=utf-8",
+};
+
 // GET /api/assets/[assetId]/raw - Stream raw asset content from storage (server proxy)
 export async function GET(
   _req: NextRequest,
@@ -60,17 +67,16 @@ export async function GET(
     }
 
     const contentType =
-      asset.mimeType ||
-      blobResult.contentType ||
-      (asset.fileType === "pdf"
-        ? "application/pdf"
-        : asset.fileType === "md"
-          ? "text/markdown; charset=utf-8"
-          : "application/octet-stream");
+      CONTENT_TYPE_ALLOWLIST[asset.fileType] ?? "application/octet-stream";
 
     const { searchParams } = new URL(_req.url);
     const isDownload = searchParams.get("download") === "true";
-    const dispositionType = isDownload ? "attachment" : "inline";
+    const canInline =
+      asset.fileType === "pdf" ||
+      asset.fileType === "md" ||
+      asset.fileType === "transcript";
+    const dispositionType =
+      isDownload || !canInline ? "attachment" : "inline";
 
     return new NextResponse(new Uint8Array(blobResult.buffer), {
       status: 200,
@@ -81,7 +87,8 @@ export async function GET(
         "Cache-Control": "private, max-age=3600",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "SAMEORIGIN",
-        "Content-Security-Policy": "frame-ancestors 'self'",
+        "Content-Security-Policy":
+          "default-src 'none'; sandbox; frame-ancestors 'self'",
       },
     });
   } catch (error) {

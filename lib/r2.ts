@@ -9,23 +9,29 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import {
+  assertNotSymlink,
+  getLocalStorageDir,
+  resolveSafeLocalPath,
+  signLocalStorageToken,
+  verifyLocalStorageToken,
+  signUploadRegistrationToken,
+  verifyUploadRegistrationToken,
+  type UploadRegistrationPayload,
+} from "./storage-security";
+
+export {
+  getLocalStorageDir,
+  resolveSafeLocalPath,
+  signLocalStorageToken,
+  verifyLocalStorageToken,
+  signUploadRegistrationToken,
+  verifyUploadRegistrationToken,
+  type UploadRegistrationPayload,
+};
 
 let _r2Client: S3Client | null = null;
 let _corsEnsured = false;
-
-/**
- * Returns the storage base directory for local disk fallback.
- * Uses /tmp/.storage on Vercel/serverless environments to avoid read-only filesystem errors.
- */
-export function getLocalStorageDir(): string {
-  if (process.env.STORAGE_LOCAL_DIR) {
-    return process.env.STORAGE_LOCAL_DIR;
-  }
-  if (process.env.VERCEL) {
-    return path.join("/tmp", ".storage");
-  }
-  return path.join(process.cwd(), ".storage");
-}
 
 /**
  * Checks whether the application should use local disk storage fallback.
@@ -51,9 +57,7 @@ export function isLocalStorage(): boolean {
       ? `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
       : undefined);
 
-  if (!endpoint || !accessKeyId || !secretAccessKey) {
-    return true;
-  }
+  if (!endpoint || !accessKeyId || !secretAccessKey) return true;
 
   // Placeholder credentials that are known to be unentitled
   if (
@@ -76,7 +80,6 @@ export function getR2Client(): S3Client {
     (process.env.R2_ACCOUNT_ID
       ? `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
       : undefined);
-
   const accessKeyId =
     process.env.R2_ACCESS_KEY_ID || process.env.STORAGE_ACCESS_KEY_ID;
   const secretAccessKey =
@@ -92,12 +95,8 @@ export function getR2Client(): S3Client {
   _r2Client = new S3Client({
     region,
     endpoint,
-    credentials: {
-      accessKeyId,
-      secretAccessKey,
-    },
+    credentials: { accessKeyId, secretAccessKey },
   });
-
   return _r2Client;
 }
 
@@ -133,6 +132,9 @@ export async function ensureBucketCors(): Promise<void> {
   try {
     const client = getR2Client();
     const bucket = getR2BucketName();
+    const allowedOrigins = process.env.NEXT_PUBLIC_APP_URL
+      ? [process.env.NEXT_PUBLIC_APP_URL]
+      : ["*"];
     await client.send(
       new PutBucketCorsCommand({
         Bucket: bucket,
@@ -141,7 +143,7 @@ export async function ensureBucketCors(): Promise<void> {
             {
               AllowedHeaders: ["*"],
               AllowedMethods: ["HEAD", "POST", "GET", "PUT"],
-              AllowedOrigins: ["*"],
+              AllowedOrigins: allowedOrigins,
               ExposeHeaders: ["ETag"],
               MaxAgeSeconds: 3600,
             },
@@ -170,24 +172,19 @@ export async function getPresignedUploadUrl(
   expiresIn = 3600
 ): Promise<string> {
   if (isLocalStorage()) {
-    return `/api/storage/upload?key=${encodeURIComponent(key)}`;
+    const { exp, sig } = signLocalStorageToken("upload", key, expiresIn);
+    return `/api/storage/upload?key=${encodeURIComponent(key)}&exp=${exp}&sig=${encodeURIComponent(sig)}`;
   }
 
   // Ensure bucket has CORS configured for browser uploads (runs at most once)
-  if (!_corsEnsured) {
-    await ensureBucketCors();
-  }
-
-  const client = getR2Client();
-  const bucket = getR2BucketName();
+  if (!_corsEnsured) await ensureBucketCors();
 
   const command = new PutObjectCommand({
-    Bucket: bucket,
+    Bucket: getR2BucketName(),
     Key: key,
     ContentType: contentType,
   });
-
-  return getSignedUrl(client, command, { expiresIn });
+  return getSignedUrl(getR2Client(), command, { expiresIn });
 }
 
 /**
@@ -200,19 +197,16 @@ export async function getPresignedDownloadUrl(
   filename?: string
 ): Promise<string> {
   if (isLocalStorage()) {
+    const { exp, sig } = signLocalStorageToken("download", key, expiresIn);
     const fnParam = filename ? `&filename=${encodeURIComponent(filename)}` : "";
-    return `/api/storage/download?key=${encodeURIComponent(key)}${fnParam}`;
+    return `/api/storage/download?key=${encodeURIComponent(key)}${fnParam}&exp=${exp}&sig=${encodeURIComponent(sig)}`;
   }
 
-  const client = getR2Client();
-  const bucket = getR2BucketName();
-
   const command = new GetObjectCommand({
-    Bucket: bucket,
+    Bucket: getR2BucketName(),
     Key: key,
   });
-
-  return getSignedUrl(client, command, { expiresIn });
+  return getSignedUrl(getR2Client(), command, { expiresIn });
 }
 
 /**
@@ -220,25 +214,19 @@ export async function getPresignedDownloadUrl(
  */
 export async function deleteR2Object(key: string): Promise<void> {
   if (isLocalStorage()) {
-    const cleanKey = key.replace(/^\/+/, "");
-    const filePath = path.join(getLocalStorageDir(), cleanKey);
-    try {
-      await fs.promises.unlink(filePath);
-    } catch {
-      // Ignore if file doesn't exist
+    const filePath = resolveSafeLocalPath(key);
+    const exists = await assertNotSymlink(filePath);
+    if (exists) {
+      await fs.promises.unlink(filePath).catch((err: NodeJS.ErrnoException) => {
+        if (err?.code !== "ENOENT") throw err;
+      });
     }
     return;
   }
 
-  const client = getR2Client();
-  const bucket = getR2BucketName();
-
-  const command = new DeleteObjectCommand({
-    Bucket: bucket,
-    Key: key,
-  });
-
-  await client.send(command);
+  await getR2Client().send(
+    new DeleteObjectCommand({ Bucket: getR2BucketName(), Key: key })
+  );
 }
 
 /**
@@ -250,24 +238,21 @@ export async function putR2Blob(
   contentType = "text/plain; charset=utf-8"
 ): Promise<void> {
   if (isLocalStorage()) {
-    const cleanKey = key.replace(/^\/+/, "");
-    const filePath = path.join(getLocalStorageDir(), cleanKey);
+    const filePath = resolveSafeLocalPath(key);
+    await assertNotSymlink(filePath);
     await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
     await fs.promises.writeFile(filePath, Buffer.from(body));
     return;
   }
 
-  const client = getR2Client();
-  const bucket = getR2BucketName();
-
-  const command = new PutObjectCommand({
-    Bucket: bucket,
-    Key: key,
-    Body: body,
-    ContentType: contentType,
-  });
-
-  await client.send(command);
+  await getR2Client().send(
+    new PutObjectCommand({
+      Bucket: getR2BucketName(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    })
+  );
 }
 
 /**
@@ -277,27 +262,22 @@ export async function getR2Blob(
   key: string
 ): Promise<{ buffer: Buffer; contentType?: string } | null> {
   if (isLocalStorage()) {
-    const cleanKey = key.replace(/^\/+/, "");
-    const filePath = path.join(getLocalStorageDir(), cleanKey);
+    const filePath = resolveSafeLocalPath(key);
+    const exists = await assertNotSymlink(filePath);
+    if (!exists) return null;
     try {
       const buffer = await fs.promises.readFile(filePath);
       return { buffer };
-    } catch {
-      return null;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return null;
+      throw err;
     }
   }
 
-  const client = getR2Client();
-  const bucket = getR2BucketName();
-
   try {
-    const res = await client.send(
-      new GetObjectCommand({
-        Bucket: bucket,
-        Key: key,
-      })
+    const res = await getR2Client().send(
+      new GetObjectCommand({ Bucket: getR2BucketName(), Key: key })
     );
-
     if (!res.Body) return null;
     const byteArray = await res.Body.transformToByteArray();
     return { buffer: Buffer.from(byteArray), contentType: res.ContentType };

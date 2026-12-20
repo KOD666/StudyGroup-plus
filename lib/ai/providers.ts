@@ -21,6 +21,7 @@ async function postJson(
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
     });
   } catch {
     throw new AiRouterError(`Provider ${provider} request failed.`, "PROVIDER_ERROR", 502);
@@ -95,11 +96,11 @@ export async function callGeminiGenerate(params: {
   jsonMode?: boolean;
   fetchImpl: typeof fetch;
 }): Promise<ProviderCallResult> {
-  const url = `${GEMINI_BASE_URL}/${params.model}:generateContent?key=${params.apiKey}`;
+  const url = `${GEMINI_BASE_URL}/${params.model}:generateContent`;
   const payload = await postJson(
     params.fetchImpl,
     url,
-    {},
+    { "x-goog-api-key": params.apiKey },
     {
       ...(params.systemInstruction
         ? { systemInstruction: { parts: [{ text: params.systemInstruction }] } }

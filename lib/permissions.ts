@@ -9,10 +9,22 @@ export async function getGroupMembership(
 ): Promise<Membership | null> {
   const d = database ?? db;
   const [membership] = await d
-    .select()
+    .select({
+      id: memberships.id,
+      userId: memberships.userId,
+      groupId: memberships.groupId,
+      role: memberships.role,
+      assetAccess: memberships.assetAccess,
+      joinedAt: memberships.joinedAt,
+    })
     .from(memberships)
+    .innerJoin(groups, eq(memberships.groupId, groups.id))
     .where(
-      and(eq(memberships.userId, userId), eq(memberships.groupId, groupId))
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.groupId, groupId),
+        isNull(groups.deletedAt)
+      )
     )
     .limit(1);
 
@@ -61,28 +73,23 @@ export async function canAccessAsset(
     return false;
   }
 
-  // 2. Asset uploader always has access
-  if (asset.uploaderId === userId) {
-    return true;
-  }
-
-  // 3. Group creator always has access
+  // 2. Group creator always has access (also validates group is not soft-deleted)
   const isCreator = await isGroupCreator(userId, asset.groupId, d);
   if (isCreator) {
     return true;
   }
 
-  // 4. Check user membership in the asset's group
+  // 3. Require active membership in an active (non-deleted) group, even for the uploader
   const membership = await getGroupMembership(userId, asset.groupId, d);
   if (!membership) {
     return false;
   }
 
-  if (membership.role === "creator") {
+  if (membership.role === "creator" || asset.uploaderId === userId) {
     return true;
   }
 
-  // 5. Check if assetId is explicitly delegated in member's assetAccess
+  // 4. Check if assetId is explicitly delegated in member's assetAccess
   return membership.assetAccess.includes(assetId);
 }
 

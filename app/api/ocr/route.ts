@@ -4,6 +4,7 @@ import { isGroupMember } from "@/lib/permissions";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { getConfiguredProviders } from "@/lib/ai/router";
 import {
+  LOUNGE_DAILY_AI_CAP,
   consumeLoungeAiDailyQuota,
   dailyCapExceededResponse,
 } from "@/lib/exam-prep/challenges/daily-cap";
@@ -86,7 +87,12 @@ export async function POST(req: NextRequest) {
   const mode = formData.get("mode") === "local-only" ? "local-only" : "auto";
   const providers = getConfiguredProviders();
   if (mode !== "local-only" && (providers.gemini || providers.groq)) {
-    const quota = await consumeLoungeAiDailyQuota(trimmedGroupId);
+    const quota = await consumeLoungeAiDailyQuota(
+      trimmedGroupId,
+      LOUNGE_DAILY_AI_CAP,
+      undefined,
+      decodedImages.length
+    );
     if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
   }
 

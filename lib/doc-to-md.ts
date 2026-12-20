@@ -10,6 +10,8 @@ import {
 } from "./ooxml-xml";
 
 export const MAX_DOC_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+export const MAX_ZIP_ENTRIES = 1000;
+export const MAX_ZIP_UNCOMPRESSED_BYTES = 25 * 1024 * 1024; // 25MB
 
 export type SupportedDocFormat = "pdf" | "pptx" | "docx";
 
@@ -93,18 +95,90 @@ export function validateDocumentInput(
   return ext.slice(1) as SupportedDocFormat;
 }
 
+function isSafeMarkdownUrl(rawUrl: string): boolean {
+  const cleaned = rawUrl
+    .trim()
+    .replace(/^<|>$/g, "")
+    .replace(/&#0*58;?|&#x0*3a;?|&colon;/gi, ":")
+    .replace(/[\u0000-\u0020]+/g, "");
+  if (!cleaned) return false;
+  return !/^(?:javascript|vbscript|data):/i.test(cleaned);
+}
+
+function sanitizeMarkdownLinks(markdown: string): string {
+  let result = "";
+  let i = 0;
+
+  while (i < markdown.length) {
+    const isImage = markdown[i] === "!" && markdown[i + 1] === "[";
+    const bracketStart = isImage ? i + 1 : i;
+
+    if (markdown[bracketStart] === "[") {
+      let closeBracket = bracketStart + 1;
+      while (closeBracket < markdown.length) {
+        if (markdown[closeBracket] === "\\") {
+          closeBracket += 2;
+          continue;
+        }
+        if (markdown[closeBracket] === "]" || markdown[closeBracket] === "\n") {
+          break;
+        }
+        closeBracket++;
+      }
+
+      if (
+        closeBracket < markdown.length &&
+        markdown[closeBracket] === "]" &&
+        markdown[closeBracket + 1] === "("
+      ) {
+        let depth = 1;
+        let cursor = closeBracket + 2;
+        while (cursor < markdown.length && depth > 0) {
+          const ch = markdown[cursor];
+          if (ch === "\\") {
+            cursor += 2;
+            continue;
+          }
+          if (ch === "\n") {
+            break;
+          }
+          if (ch === "(") depth++;
+          else if (ch === ")") depth--;
+          if (depth > 0) cursor++;
+        }
+
+        if (depth === 0) {
+          const linkText = markdown.slice(bracketStart + 1, closeBracket);
+          const linkUrl = markdown.slice(closeBracket + 2, cursor);
+          result += isSafeMarkdownUrl(linkUrl)
+            ? markdown.slice(i, cursor + 1)
+            : linkText;
+          i = cursor + 1;
+          continue;
+        }
+      }
+    }
+
+    result += markdown[i];
+    i++;
+  }
+
+  return result;
+}
+
 /**
  * Strips or neutralizes HTML/script sequences that direct-upload rejects
  * (`<script`, `<html`, `<!doctype html`, `<svg`, `javascript:`) while keeping
  * readable Markdown intact.
  */
 export function sanitizeMarkdownOutput(markdown: string): string {
-  return markdown
+  return sanitizeMarkdownLinks(markdown)
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "")
     .replace(/<!doctype\s+html[^>]*>/gi, "")
     .replace(/<\/?(?:script|html|svg|iframe|object|embed)\b[^>]*>/gi, "")
     .replace(/javascript\s*:/gi, "")
+    .replace(/vbscript\s*:/gi, "")
     .replace(/<script/gi, "&lt;script")
     .replace(/<html/gi, "&lt;html")
     .replace(/<!doctype\s+html/gi, "&lt;!doctype html")
@@ -307,10 +381,21 @@ export async function extractPdfToMarkdown(
   }
 }
 
+interface ZipArchiveContext {
+  zip: JSZip;
+  readBytes: number;
+}
+
+function getZipEntryDeclaredSize(entry: JSZip.JSZipObject): number {
+  const rawData = (entry as unknown as { _data?: { uncompressedSize?: number } })._data;
+  const size = rawData?.uncompressedSize;
+  return typeof size === "number" && Number.isFinite(size) ? size : 0;
+}
+
 async function loadZipArchive(
   buffer: ArrayBuffer,
   formatLabel: string
-): Promise<JSZip> {
+): Promise<ZipArchiveContext> {
   const bytes = new Uint8Array(buffer);
   const hasZipHeader =
     bytes.length >= 4 &&
@@ -326,14 +411,74 @@ async function loadZipArchive(
     );
   }
 
+  let zip: JSZip;
   try {
-    return await JSZip.loadAsync(buffer);
+    zip = await JSZip.loadAsync(buffer);
   } catch {
     throw new DocConversionError(
       `Could not open this ${formatLabel} file. The archive may be corrupted or encrypted.`,
       "CORRUPT_FILE"
     );
   }
+
+  const entries = Object.values(zip.files);
+  if (entries.length > MAX_ZIP_ENTRIES) {
+    throw new DocConversionError(
+      "Archive exceeds safe uncompressed size limits.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  let totalDeclaredBytes = 0;
+  for (const entry of entries) {
+    const size = getZipEntryDeclaredSize(entry);
+    if (size < 0 || size > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new DocConversionError(
+        "Archive exceeds safe uncompressed size limits.",
+        "CORRUPT_FILE"
+      );
+    }
+    totalDeclaredBytes += size;
+    if (totalDeclaredBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new DocConversionError(
+        "Archive exceeds safe uncompressed size limits.",
+        "CORRUPT_FILE"
+      );
+    }
+  }
+
+  return { zip, readBytes: 0 };
+}
+
+async function readZipText(
+  ctx: ZipArchiveContext,
+  path: string
+): Promise<string | null> {
+  const file = ctx.zip.file(path);
+  if (!file) return null;
+
+  const declaredSize = getZipEntryDeclaredSize(file);
+  if (
+    declaredSize < 0 ||
+    ctx.readBytes + declaredSize > MAX_ZIP_UNCOMPRESSED_BYTES
+  ) {
+    throw new DocConversionError(
+      "Archive exceeds safe uncompressed size limits.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  const text = await file.async("string");
+  const byteLength = new TextEncoder().encode(text).byteLength;
+  ctx.readBytes += byteLength;
+  if (ctx.readBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+    throw new DocConversionError(
+      "Archive exceeds safe uncompressed size limits.",
+      "CORRUPT_FILE"
+    );
+  }
+
+  return text;
 }
 
 function renderGfmTable(rows: string[][]): string {
@@ -389,14 +534,12 @@ interface RelationshipMap {
 }
 
 async function readRelationships(
-  zip: JSZip,
+  ctx: ZipArchiveContext,
   relsPath: string
 ): Promise<RelationshipMap> {
   const byId: Record<string, { type: string; target: string }> = {};
-  const file = zip.file(relsPath);
-  if (!file) return { byId };
-
-  const xml = await file.async("string");
+  const xml = await readZipText(ctx, relsPath);
+  if (!xml) return { byId };
   const root = parseXml(xml);
   if (!root) return { byId };
 
@@ -442,7 +585,7 @@ function extractDrawingParagraphText(
       const hlink = rPr ? findChild(rPr, "hlinkClick") : undefined;
       const rId = hlink?.attrs["r:id"];
       const target = rId && rels ? rels.byId[rId]?.target : undefined;
-      if (target && formatted.trim()) {
+      if (target && formatted.trim() && isSafeMarkdownUrl(target)) {
         out += `[${formatted.trim()}](${target})`;
       } else {
         out += formatted;
@@ -519,9 +662,9 @@ function getPlaceholderType(spNode: XmlNode): string | undefined {
 }
 
 export async function extractPptxToMarkdown(buffer: ArrayBuffer): Promise<string> {
-  const zip = await loadZipArchive(buffer, "PPTX");
+  const ctx = await loadZipArchive(buffer, "PPTX");
 
-  const slideEntries = Object.keys(zip.files)
+  const slideEntries = Object.keys(ctx.zip.files)
     .map((path) => {
       const match = path.match(/^ppt\/slides\/slide(\d+)\.xml$/i);
       return match ? { path, num: Number.parseInt(match[1]!, 10) } : null;
@@ -539,15 +682,14 @@ export async function extractPptxToMarkdown(buffer: ArrayBuffer): Promise<string
   const slideSections: string[] = [];
 
   for (const entry of slideEntries) {
-    const slideFile = zip.file(entry.path);
-    if (!slideFile) continue;
+    const slideXml = await readZipText(ctx, entry.path);
+    if (!slideXml) continue;
 
-    const slideXml = await slideFile.async("string");
     const root = parseXml(slideXml);
     if (!root) continue;
 
     const rels = await readRelationships(
-      zip,
+      ctx,
       `ppt/slides/_rels/slide${entry.num}.xml.rels`
     );
 
@@ -599,9 +741,8 @@ export async function extractPptxToMarkdown(buffer: ArrayBuffer): Promise<string
       notesPath = `ppt/notesSlides/notesSlide${entry.num}.xml`;
     }
 
-    const notesFile = zip.file(notesPath);
-    if (notesFile) {
-      const notesXml = await notesFile.async("string");
+    const notesXml = await readZipText(ctx, notesPath);
+    if (notesXml) {
       const notesRoot = parseXml(notesXml);
       if (notesRoot) {
         const notesLines: string[] = [];
@@ -642,11 +783,9 @@ const MONOSPACE_FONT_PATTERN = /(courier|consolas|monaco|menlo|jetbrains|fira\s*
 
 type DocxNumberingMap = Record<string, Record<number, "ordered" | "bullet">>;
 
-async function readDocxNumbering(zip: JSZip): Promise<DocxNumberingMap> {
-  const numberingFile = zip.file("word/numbering.xml");
-  if (!numberingFile) return {};
-
-  const xml = await numberingFile.async("string");
+async function readDocxNumbering(ctx: ZipArchiveContext): Promise<DocxNumberingMap> {
+  const xml = await readZipText(ctx, "word/numbering.xml");
+  if (!xml) return {};
   const root = parseXml(xml);
   if (!root) return {};
 
@@ -736,7 +875,7 @@ function extractDocxParagraphInline(
       const rId = child.attrs["r:id"];
       const anchor = child.attrs["w:anchor"];
       const target = (rId && rels.byId[rId]?.target) || (anchor ? `#${anchor}` : "");
-      if (trimmedLinkText && target) {
+      if (trimmedLinkText && target && isSafeMarkdownUrl(target)) {
         const lead = linkText.match(/^\s*/)?.[0] ?? "";
         const trail = linkText.match(/\s*$/)?.[0] ?? "";
         out += `${lead}[${trimmedLinkText}](${target})${trail}`;
@@ -823,16 +962,15 @@ function extractDocxTable(tblNode: XmlNode, rels: RelationshipMap): string {
 }
 
 export async function extractDocxToMarkdown(buffer: ArrayBuffer): Promise<string> {
-  const zip = await loadZipArchive(buffer, "DOCX");
-  const docFile = zip.file("word/document.xml");
-  if (!docFile) {
+  const ctx = await loadZipArchive(buffer, "DOCX");
+  const docXml = await readZipText(ctx, "word/document.xml");
+  if (!docXml) {
     throw new DocConversionError(
       "Could not find word/document.xml inside this DOCX archive.",
       "CORRUPT_FILE"
     );
   }
 
-  const docXml = await docFile.async("string");
   const root = parseXml(docXml);
   const body = root ? findChild(root, "body") : undefined;
   if (!body) {
@@ -843,8 +981,8 @@ export async function extractDocxToMarkdown(buffer: ArrayBuffer): Promise<string
   }
 
   const [rels, numbering] = await Promise.all([
-    readRelationships(zip, "word/_rels/document.xml.rels"),
-    readDocxNumbering(zip),
+    readRelationships(ctx, "word/_rels/document.xml.rels"),
+    readDocxNumbering(ctx),
   ]);
 
   const blocks: DocxBlock[] = [];

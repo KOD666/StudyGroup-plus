@@ -820,7 +820,7 @@ export default function LoungeWorkspacePage() {
                             {/* Actions */}
                             <div className="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between gap-4">
                               <div className="font-mono text-[0.6875rem] text-[var(--text-secondary)] truncate max-w-xs">
-                                Key: {asset.r2Key.substring(0, 20)}...
+                                Key: {(asset.r2Key || "").substring(0, 20)}...
                               </div>
 
                               <div className="flex items-center gap-2">

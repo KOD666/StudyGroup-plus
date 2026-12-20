@@ -38,14 +38,15 @@ export function jsonError(error: string, status: number): NextResponse {
   return NextResponse.json({ error }, { status });
 }
 
-export async function getAccessibleNoteChunks(
+export async function loadAccessibleNoteContext(
   userId: string,
   groupId: string
-): Promise<RetrievedChunk[]> {
+): Promise<{ accessibleSet: Set<string>; noteChunks: RetrievedChunk[] }> {
   const accessibleIds = await getAccessibleAssetIds(userId, groupId);
-  if (accessibleIds.length === 0) return [];
+  const accessibleSet = new Set(accessibleIds);
+  if (accessibleIds.length === 0) return { accessibleSet, noteChunks: [] };
 
-  return db
+  const noteChunks = await db
     .select({
       id: assetChunks.id,
       assetId: assetChunks.assetId,
@@ -65,6 +66,29 @@ export async function getAccessibleNoteChunks(
         eq(assetChunks.groupId, groupId)
       )
     );
+
+  return { accessibleSet, noteChunks };
+}
+
+export async function getAccessibleNoteChunks(
+  userId: string,
+  groupId: string
+): Promise<RetrievedChunk[]> {
+  const { noteChunks } = await loadAccessibleNoteContext(userId, groupId);
+  return noteChunks;
+}
+
+export function redactBlueprintPapers(
+  papers: ExamPaper[],
+  accessibleSet: Set<string>
+): ExamPaper[] {
+  return papers.map((p) => ({
+    ...p,
+    sourceAssetId:
+      p.sourceAssetId && accessibleSet.has(p.sourceAssetId)
+        ? p.sourceAssetId
+        : null,
+  }));
 }
 
 export function buildBlueprintAnalysis(

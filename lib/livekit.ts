@@ -10,8 +10,17 @@ export interface GenerateLiveKitTokenParams {
 
 export function getLiveKitConfig() {
   const url = process.env.LIVEKIT_URL || "http://localhost:7880";
-  const apiKey = process.env.LIVEKIT_API_KEY || "devkey";
-  const apiSecret = process.env.LIVEKIT_API_SECRET || "secret";
+  const envApiKey = process.env.LIVEKIT_API_KEY?.trim();
+  const envApiSecret = process.env.LIVEKIT_API_SECRET?.trim();
+
+  if (process.env.NODE_ENV === "production" && (!envApiKey || !envApiSecret)) {
+    throw new Error(
+      "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be configured in production"
+    );
+  }
+
+  const apiKey = envApiKey || "devkey";
+  const apiSecret = envApiSecret || "secret";
 
   return { url, apiKey, apiSecret };
 }

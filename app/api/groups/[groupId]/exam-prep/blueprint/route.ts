@@ -8,7 +8,8 @@ import { examBlueprints, examPaperQuestions, examPapers } from "@/models";
 import {
   DEFAULT_PASS_MARK,
   buildBlueprintAnalysis,
-  getAccessibleNoteChunks,
+  loadAccessibleNoteContext,
+  redactBlueprintPapers,
   jsonError,
 } from "./_helpers";
 import { ingestBlueprintPapers, validateCreateBody } from "./_ingest";
@@ -39,19 +40,20 @@ export async function GET(
     }
 
     const bpIds = blueprints.map((b) => b.id);
-    const [papers, questions, noteChunks] = await Promise.all([
+    const [papers, questions, noteContext] = await Promise.all([
       db.select().from(examPapers).where(eq(examPapers.groupId, groupId)),
       db.select().from(examPaperQuestions).where(inArray(examPaperQuestions.blueprintId, bpIds)),
-      getAccessibleNoteChunks(userId, groupId),
+      loadAccessibleNoteContext(userId, groupId),
     ]);
 
+    const redactedPapers = redactBlueprintPapers(papers, noteContext.accessibleSet);
     const result = blueprints.map((bp) => {
-      const bpPapers = papers.filter((p) => p.blueprintId === bp.id);
+      const bpPapers = redactedPapers.filter((p) => p.blueprintId === bp.id);
       const bpQuestions = questions.filter((q) => q.blueprintId === bp.id);
       const analysis = buildBlueprintAnalysis(
         bpPapers,
         bpQuestions,
-        noteChunks,
+        noteContext.noteChunks,
         bp.passMark ?? DEFAULT_PASS_MARK
       );
       return {

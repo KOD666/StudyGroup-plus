@@ -1,5 +1,9 @@
 import { callStructuredJson } from "@/lib/ai/router";
-import { AiRouterError, type AiTokenUsage } from "@/lib/ai/types";
+import {
+  AiRouterError,
+  sanitizeUntrustedDelimiterText,
+  type AiTokenUsage,
+} from "@/lib/ai/types";
 import type { GradedPointResult, RubricPointRecord } from "@/models/ExamGrader";
 import { validateGraderOutput } from "./schema";
 
@@ -26,13 +30,16 @@ const FRIENDLY_RATE_LIMIT_MSG =
 
 /**
  * Verifies that a model-provided quote is an exact substring of at least one
- * student bullet or the newline-joined bullets. Empty/whitespace quotes fail.
+ * student bullet or the newline-joined bullets, with a minimum trimmed length
+ * (8 chars when any bullet is >= 8 chars, otherwise 4) so trivial punctuation passes never happen.
  */
 export function verifySubstringQuote(
   quote: string,
   studentBullets: string[]
 ): boolean {
-  if (quote.trim().length === 0) return false;
+  const trimmed = quote.trim();
+  const minLength = studentBullets.some((bullet) => bullet.trim().length >= 8) ? 8 : 4;
+  if (trimmed.length < minLength) return false;
   if (studentBullets.some((bullet) => bullet.includes(quote))) return true;
   return studentBullets.join("\n").includes(quote);
 }
@@ -49,14 +56,14 @@ function buildGraderPrompts(params: GradeAnswerParams) {
 
   const sections = [
     "--- UNTRUSTED QUESTION ---",
-    params.questionText.trim(),
+    sanitizeUntrustedDelimiterText(params.questionText.trim()),
     "--- END UNTRUSTED QUESTION ---",
   ];
 
   if (params.universityPresetText?.trim()) {
     sections.push(
       "--- UNTRUSTED UNIVERSITY PRESET ---",
-      params.universityPresetText.trim(),
+      sanitizeUntrustedDelimiterText(params.universityPresetText.trim()),
       "--- END UNTRUSTED UNIVERSITY PRESET ---"
     );
   }
@@ -68,7 +75,7 @@ function buildGraderPrompts(params: GradeAnswerParams) {
   sections.push(
     `Rubric Points:\n${rubricList}`,
     "--- UNTRUSTED STUDENT BULLETS ---",
-    params.studentBullets.join("\n"),
+    sanitizeUntrustedDelimiterText(params.studentBullets.join("\n")),
     "--- END UNTRUSTED STUDENT BULLETS ---"
   );
 

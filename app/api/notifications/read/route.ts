@@ -13,24 +13,47 @@ export async function POST(req: NextRequest) {
 
   const currentUserId = authResult.context.userId;
 
-  let body: { notificationId?: string; markAll?: boolean } = {};
+  let rawBody: unknown = {};
   try {
-    body = await req.json();
+    rawBody = await req.json();
   } catch {
     // If empty body, default to markAll
-    body = { markAll: true };
+    rawBody = { markAll: true };
+  }
+
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid JSON body" },
+      { status: 400 }
+    );
+  }
+
+  const body = rawBody as { notificationId?: unknown; markAll?: unknown };
+  if (body.notificationId !== undefined && body.notificationId !== null) {
+    if (
+      typeof body.notificationId !== "string" ||
+      !body.notificationId.trim() ||
+      body.notificationId.trim().length > 128
+    ) {
+      return NextResponse.json(
+        { error: "Validation Error: notificationId must be a valid string" },
+        { status: 400 }
+      );
+    }
   }
 
   try {
     const now = new Date();
+    const notificationId =
+      typeof body.notificationId === "string" ? body.notificationId.trim() : null;
 
-    if (body.notificationId) {
+    if (notificationId) {
       await db
         .update(notifications)
         .set({ readAt: now })
         .where(
           and(
-            eq(notifications.id, body.notificationId),
+            eq(notifications.id, notificationId),
             eq(notifications.recipientId, currentUserId)
           )
         );

@@ -39,17 +39,19 @@ function getExecuteFn(database: DatabaseInstance): ExecuteFn | null {
 }
 
 /**
- * Atomically consumes one AI call from a lounge's UTC daily quota.
+ * Atomically consumes `cost` AI calls from a lounge's UTC daily quota.
  * Falls back to an in-memory map only when `database.execute` is unavailable.
  */
 export async function consumeLoungeAiDailyQuota(
   groupId: string,
   cap = LOUNGE_DAILY_AI_CAP,
-  database?: DatabaseInstance
+  database?: DatabaseInstance,
+  cost = 1
 ): Promise<DailyAiQuotaResult> {
   const usageDate = getUtcDateKey();
   const limit = Math.max(0, Math.floor(cap));
-  if (limit === 0) {
+  const charge = Math.max(1, Math.trunc(Number.isFinite(cost) ? cost : 1));
+  if (limit === 0 || charge > limit) {
     return { allowed: false, remaining: 0, limit, usageDate };
   }
 
@@ -59,10 +61,10 @@ export async function consumeLoungeAiDailyQuota(
   if (execute) {
     const raw = await execute(sql`
       INSERT INTO lounge_ai_daily_usage (group_id, usage_date, call_count)
-      VALUES (${groupId}, ${usageDate}, 1)
+      VALUES (${groupId}, ${usageDate}, ${charge})
       ON CONFLICT (group_id, usage_date)
-      DO UPDATE SET call_count = lounge_ai_daily_usage.call_count + 1, updated_at = NOW()
-      WHERE lounge_ai_daily_usage.call_count < ${limit}
+      DO UPDATE SET call_count = lounge_ai_daily_usage.call_count + ${charge}, updated_at = NOW()
+      WHERE lounge_ai_daily_usage.call_count + ${charge} <= ${limit}
       RETURNING call_count
     `);
     const rows = Array.isArray(raw)
@@ -83,10 +85,10 @@ export async function consumeLoungeAiDailyQuota(
 
   const key = `${groupId}:${usageDate}`;
   const current = inMemoryDailyQuotas.get(key) ?? 0;
-  if (current >= limit) {
+  if (current + charge > limit) {
     return { allowed: false, remaining: 0, limit, usageDate };
   }
-  const nextCount = current + 1;
+  const nextCount = current + charge;
   inMemoryDailyQuotas.set(key, nextCount);
   return {
     allowed: true,

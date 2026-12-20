@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { groups, memberships } from "@/models";
 import { generateGroupCode } from "@/lib/utils";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 
 // POST /api/groups - Create a new study group
 export async function POST(req: NextRequest) {
@@ -12,9 +13,18 @@ export async function POST(req: NextRequest) {
     return authResult.response;
   }
 
-  let body: { name?: string; description?: string };
+  const currentUserId = authResult.context.userId;
+  const rateLimit = checkRateLimit(`create_group:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 10,
+  });
+  if (!rateLimit.success) {
+    return rateLimitExceededResponse(rateLimit);
+  }
+
+  let rawBody: unknown;
   try {
-    body = await req.json();
+    rawBody = await req.json();
   } catch {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
@@ -22,7 +32,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { name, description } = body;
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid JSON body" },
+      { status: 400 }
+    );
+  }
+
+  const { name, description } = rawBody as Record<string, unknown>;
   if (!name || typeof name !== "string" || name.trim().length === 0) {
     return NextResponse.json(
       { error: "Validation Error: Group name is required" },
@@ -31,8 +48,28 @@ export async function POST(req: NextRequest) {
   }
 
   const trimmedName = name.trim();
-  const trimmedDesc = description?.trim() || null;
-  const currentUserId = authResult.context.userId;
+  if (trimmedName.length > 120) {
+    return NextResponse.json(
+      { error: "Validation Error: Group name must be 120 characters or fewer" },
+      { status: 400 }
+    );
+  }
+
+  if (
+    description !== undefined &&
+    description !== null &&
+    typeof description !== "string"
+  ) {
+    return NextResponse.json(
+      { error: "Validation Error: Description must be a string" },
+      { status: 400 }
+    );
+  }
+
+  const trimmedDesc =
+    typeof description === "string"
+      ? description.trim().slice(0, 1000) || null
+      : null;
 
   try {
     // Generate code and insert group with retry for collision

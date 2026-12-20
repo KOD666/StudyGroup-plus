@@ -55,3 +55,11 @@ export class AiRouterError extends Error {
     this.status = status;
   }
 }
+
+/**
+ * Neutralizes embedded untrusted fence markers (`--- UNTRUSTED` / `--- END UNTRUSTED`)
+ * inside external text before wrapping it in prompt delimiters.
+ */
+export function sanitizeUntrustedDelimiterText(text: string): string {
+  return text.replace(/-{2,}\s*(?:END\s+)?UNTRUSTED\b/gi, "[filtered-delimiter]");
+}

@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { getLocalStorageDir } from "@/lib/r2";
+import {
+  isLocalStorage,
+  resolveSafeLocalPath,
+  verifyLocalStorageToken,
+} from "@/lib/r2";
 import fs from "fs";
-import path from "path";
 
 // GET /api/storage/download?key=[key]&filename=[filename]&inline=[true|false]
 export async function GET(req: NextRequest) {
@@ -11,8 +14,17 @@ export async function GET(req: NextRequest) {
     return authResult.response;
   }
 
+  if (!isLocalStorage()) {
+    return NextResponse.json(
+      { error: "Forbidden: Local storage disabled" },
+      { status: 403 }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const key = searchParams.get("key");
+  const exp = searchParams.get("exp") ?? "";
+  const sig = searchParams.get("sig") ?? "";
   const filename = searchParams.get("filename") || "document";
   const isInline = searchParams.get("inline") === "true";
 
@@ -23,23 +35,36 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Security check: prevent directory traversal
-  if (key.includes("..") || path.isAbsolute(key)) {
+  if (!verifyLocalStorageToken("download", key, exp, sig)) {
+    return NextResponse.json(
+      { error: "Forbidden: Invalid or expired storage signature" },
+      { status: 403 }
+    );
+  }
+
+  let filePath: string;
+  try {
+    filePath = resolveSafeLocalPath(key);
+  } catch {
     return NextResponse.json(
       { error: "Forbidden: Invalid storage key path" },
       { status: 403 }
     );
   }
 
-  const normalized = path.normalize(key).replace(/^\/+/, "");
-
-  const filePath = path.join(getLocalStorageDir(), normalized);
-
   try {
+    const stat = await fs.promises.lstat(filePath);
+    if (stat.isSymbolicLink()) {
+      return NextResponse.json(
+        { error: "Forbidden: Symlinks are not permitted in storage" },
+        { status: 403 }
+      );
+    }
+
     const fileBuffer = await fs.promises.readFile(filePath);
 
     // Determine appropriate Content-Type
-    const lowerKey = normalized.toLowerCase();
+    const lowerKey = key.toLowerCase();
     let contentType = "application/octet-stream";
     if (lowerKey.endsWith(".pdf")) {
       contentType = "application/pdf";
@@ -50,6 +75,8 @@ export async function GET(req: NextRequest) {
         "application/vnd.openxmlformats-officedocument.presentationml.presentation";
     } else if (lowerKey.endsWith(".txt")) {
       contentType = "text/plain; charset=utf-8";
+    } else if (lowerKey.endsWith(".json")) {
+      contentType = "application/json; charset=utf-8";
     }
 
     const safeFilename = filename.replace(/["\r\n]/g, "");
@@ -65,6 +92,8 @@ export async function GET(req: NextRequest) {
         "Content-Length": fileBuffer.length.toString(),
         "Cache-Control": "private, max-age=3600",
         "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy":
+          "default-src 'none'; sandbox; frame-ancestors 'self'",
       },
     });
   } catch (err: unknown) {

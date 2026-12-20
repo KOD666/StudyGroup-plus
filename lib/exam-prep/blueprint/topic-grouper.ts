@@ -1,4 +1,5 @@
 import { callStructuredJson, getConfiguredProviders } from "@/lib/ai/router";
+import { sanitizeUntrustedDelimiterText } from "@/lib/ai/types";
 import { rankChunksWithBm25 } from "@/lib/rag/bm25";
 import type { ParsedPaperQuestion } from "./types";
 
@@ -102,11 +103,11 @@ export async function proposeTopicLabels(
   if (!providers.groq && !providers.gemini) return fallbacks;
 
   const sectionHint = options.availableSections?.length
-    ? `Available note sections (align with these when relevant): ${options.availableSections.join(", ")}\n\n`
+    ? `Available note sections (align with these when relevant): ${sanitizeUntrustedDelimiterText(options.availableSections.join(", "))}\n\n`
     : "";
-  const numbered = questions
-    .map((q, idx) => `${idx}: ${q.questionText}`)
-    .join("\n");
+  const numbered = sanitizeUntrustedDelimiterText(
+    questions.map((q, idx) => `${idx}: ${q.questionText}`).join("\n")
+  );
 
   const systemPrompt =
     "You assign concise 2-5 word academic topic labels to exam questions. " +

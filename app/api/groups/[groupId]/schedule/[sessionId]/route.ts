@@ -37,7 +37,15 @@ export async function PATCH(
       );
     }
 
-    const body = await req.json();
+    const rawBody = await req.json().catch(() => null);
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      return NextResponse.json(
+        { error: "Bad Request: Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+    const body = rawBody as Record<string, unknown>;
+
     const updateData: Partial<{
       title: string;
       description: string | null;
@@ -55,16 +63,38 @@ export async function PATCH(
           { status: 400 }
         );
       }
+      if (body.title.trim().length > 200) {
+        return NextResponse.json(
+          { error: "Validation Error: Title must be 200 characters or fewer" },
+          { status: 400 }
+        );
+      }
       updateData.title = body.title.trim();
     }
 
     if (body.description !== undefined) {
-      updateData.description = body.description
-        ? body.description.trim()
-        : null;
+      if (body.description !== null && typeof body.description !== "string") {
+        return NextResponse.json(
+          { error: "Validation Error: Description must be a string" },
+          { status: 400 }
+        );
+      }
+      updateData.description =
+        typeof body.description === "string"
+          ? body.description.trim().slice(0, 2000) || null
+          : null;
     }
 
     if (body.scheduledAt !== undefined) {
+      if (
+        typeof body.scheduledAt !== "string" &&
+        typeof body.scheduledAt !== "number"
+      ) {
+        return NextResponse.json(
+          { error: "Validation Error: Invalid date format" },
+          { status: 400 }
+        );
+      }
       const scheduledDate = new Date(body.scheduledAt);
       if (isNaN(scheduledDate.getTime())) {
         return NextResponse.json(
@@ -82,7 +112,10 @@ export async function PATCH(
     }
 
     if (body.status !== undefined) {
-      if (!["scheduled", "cancelled", "completed"].includes(body.status)) {
+      if (
+        typeof body.status !== "string" ||
+        !["scheduled", "cancelled", "completed"].includes(body.status)
+      ) {
         return NextResponse.json(
           { error: "Validation Error: Invalid status" },
           { status: 400 }

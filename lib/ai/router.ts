@@ -7,6 +7,7 @@ import {
   VisionOcrOptions,
   VisionOcrResult,
 } from "./types";
+export { sanitizeUntrustedDelimiterText } from "./types";
 
 export const DEFAULT_GROQ_TEXT_MODEL = "llama-3.3-70b-versatile";
 export const DEFAULT_GROQ_VISION_MODEL = "qwen/qwen3.8-27b";

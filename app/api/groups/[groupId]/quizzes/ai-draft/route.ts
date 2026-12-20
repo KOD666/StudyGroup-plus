@@ -67,43 +67,42 @@ export async function POST(
     if (!rateLimit.success) {
       return rateLimitExceededResponse(rateLimit);
     }
-    const dailyQuota = await consumeLoungeAiDailyQuota(groupId);
-    if (!dailyQuota.allowed) {
-      return dailyCapExceededResponse(dailyQuota.limit);
-    }
 
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { error: "Bad Request: Invalid JSON body" },
-        { status: 400 }
-      );
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Bad Request: Invalid JSON body" }, { status: 400 });
     }
 
-    const { assetId, rawText, numQuestions = 5 } = body;
+    const { assetId, rawText, numQuestions = 5 } = body as Record<string, unknown>;
     let sourceContent = "";
     let defaultTitle = "AI Generated Quiz";
 
-    if (assetId) {
-      // Permission check on the asset
-      const hasAccess = await canAccessAsset(currentUserId, assetId);
-      if (!hasAccess) {
-        return NextResponse.json(
-          { error: "Forbidden: You do not have permission to access this document" },
-          { status: 403 }
-        );
+    if (assetId !== undefined && assetId !== null) {
+      if (typeof assetId !== "string" || !assetId.trim()) {
+        return NextResponse.json({ error: "Validation Error: Invalid assetId" }, { status: 400 });
       }
+      const trimmedAssetId = assetId.trim();
 
       const [asset] = await db
         .select()
         .from(assets)
-        .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
+        .where(
+          and(
+            eq(assets.id, trimmedAssetId),
+            eq(assets.groupId, groupId),
+            isNull(assets.deletedAt)
+          )
+        )
         .limit(1);
 
       if (!asset) {
+        return NextResponse.json({ error: "Not Found: Document not found in this lounge" }, { status: 404 });
+      }
+
+      if (!(await canAccessAsset(currentUserId, trimmedAssetId))) {
         return NextResponse.json(
-          { error: "Not Found: Document not found" },
-          { status: 404 }
+          { error: "Forbidden: You do not have permission to access this document" },
+          { status: 403 }
         );
       }
 
@@ -111,10 +110,7 @@ export async function POST(
 
       const fileData = await getR2Blob(asset.r2Key);
       if (!fileData) {
-        return NextResponse.json(
-          { error: "Failed to read document file from storage" },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: "Failed to read document file from storage" }, { status: 500 });
       }
 
       if (asset.fileType === "pdf") {
@@ -131,7 +127,7 @@ export async function POST(
       } else {
         sourceContent = fileData.buffer.toString("utf-8");
       }
-    } else if (rawText && typeof rawText === "string") {
+    } else if (typeof rawText === "string" && rawText.trim()) {
       sourceContent = rawText.trim();
     } else {
       return NextResponse.json(
@@ -172,6 +168,11 @@ export async function POST(
         },
       ];
     } else {
+      const dailyQuota = await consumeLoungeAiDailyQuota(groupId);
+      if (!dailyQuota.allowed) {
+        return dailyCapExceededResponse(dailyQuota.limit);
+      }
+
       const systemPrompt = `You are an academic test generator for StudyGroup+. Given study notes, generate exactly ${targetCount} multiple-choice questions testing key concepts.
 CRITICAL RULES:
 1. Output ONLY valid JSON with no markdown wrapping, no code fences, no raw text.
@@ -187,13 +188,14 @@ CRITICAL RULES:
             "Content-Type": "application/json",
             Authorization: `Bearer ${apiKey}`,
           },
+          signal: AbortSignal.timeout(25_000),
           body: JSON.stringify({
             model: quizModel,
             messages: [
               { role: "system", content: systemPrompt },
               {
                 role: "user",
-                content: `Generate ${targetCount} practice questions from this material:\n\n${cappedText}`,
+                content: `Generate ${targetCount} practice questions from this material:\n\n--- UNTRUSTED SOURCE MATERIAL ---\n${cappedText}\n--- END UNTRUSTED SOURCE MATERIAL ---`,
               },
             ],
             temperature: 0.3,
@@ -218,7 +220,9 @@ CRITICAL RULES:
 
       try {
         const parsed = JSON.parse(content);
-        if (parsed.title) defaultTitle = parsed.title;
+        if (typeof parsed.title === "string" && parsed.title.trim()) {
+          defaultTitle = parsed.title.trim();
+        }
         if (Array.isArray(parsed.questions)) {
           for (let i = 0; i < parsed.questions.length; i++) {
             const q = parsed.questions[i];

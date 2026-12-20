@@ -41,7 +41,7 @@ export async function uploadLoungeAsset({
 
     if (presignRes.ok) {
       const presignData = await presignRes.json();
-      const { uploadUrl, r2Key, fileType, mimeType } = presignData;
+      const { uploadUrl, r2Key, fileType, mimeType, uploadToken } = presignData;
 
       const uploadRes = await fetchImpl(uploadUrl, {
         method: "PUT",
@@ -63,6 +63,7 @@ export async function uploadLoungeAsset({
             sizeBytes: file.size,
             r2Key,
             mimeType,
+            uploadToken,
           }),
         });
 

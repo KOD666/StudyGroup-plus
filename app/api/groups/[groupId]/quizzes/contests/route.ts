@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
 import { notifyContestCreated } from "@/lib/notifications";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 
 export async function GET(
   _req: NextRequest,
@@ -123,6 +124,13 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
+  const rateLimit = checkRateLimit(`quiz_contest_create:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 15,
+  });
+  if (!rateLimit.success) {
+    return rateLimitExceededResponse(rateLimit);
+  }
 
   try {
     const membership = await getGroupMembership(currentUserId, groupId);
@@ -134,16 +142,16 @@ export async function POST(
     }
 
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         { error: "Bad Request: Invalid JSON body" },
         { status: 400 }
       );
     }
 
-    const { setId, title, startTime, durationMinutes } = body;
+    const { setId, title, startTime, durationMinutes } = body as Record<string, unknown>;
 
-    if (!setId || typeof setId !== "string") {
+    if (!setId || typeof setId !== "string" || !setId.trim() || setId.trim().length > 128) {
       return NextResponse.json(
         { error: "Validation Error: setId is required" },
         { status: 400 }
@@ -153,6 +161,13 @@ export async function POST(
     if (!title || typeof title !== "string" || !title.trim()) {
       return NextResponse.json(
         { error: "Validation Error: Contest title is required" },
+        { status: 400 }
+      );
+    }
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length > 255) {
+      return NextResponse.json(
+        { error: "Validation Error: Contest title must be 255 characters or fewer" },
         { status: 400 }
       );
     }
@@ -180,8 +195,13 @@ export async function POST(
       );
     }
 
-    const duration = parseInt(durationMinutes, 10);
-    if (isNaN(duration) || duration < 5 || duration > 180) {
+    const duration =
+      typeof durationMinutes === "number"
+        ? durationMinutes
+        : typeof durationMinutes === "string"
+        ? Number(durationMinutes)
+        : NaN;
+    if (!Number.isInteger(duration) || duration < 5 || duration > 180) {
       return NextResponse.json(
         { error: "Validation Error: durationMinutes must be between 5 and 180 minutes" },
         { status: 400 }
@@ -189,13 +209,15 @@ export async function POST(
     }
 
     // Verify set exists and is published in this group
+    const trimmedSetId = setId.trim();
     const [set] = await db
       .select()
       .from(quizQuestionSets)
       .where(
         and(
-          eq(quizQuestionSets.id, setId),
-          eq(quizQuestionSets.groupId, groupId)
+          eq(quizQuestionSets.id, trimmedSetId),
+          eq(quizQuestionSets.groupId, groupId),
+          isNull(quizQuestionSets.deletedAt)
         )
       )
       .limit(1);
@@ -219,9 +241,9 @@ export async function POST(
       .insert(quizContests)
       .values({
         groupId,
-        setId,
+        setId: trimmedSetId,
         creatorId: currentUserId,
-        title: title.trim(),
+        title: trimmedTitle,
         startTime: startDate,
         durationMinutes: duration,
       })

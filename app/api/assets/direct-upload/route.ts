@@ -139,17 +139,18 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
 
     // Deep content inspection: check magic bytes and reject embedded script/HTML/SVG
-    const headerSnippet = buffer
-      .subarray(0, 512)
-      .toString("utf-8")
-      .toLowerCase();
+    const textToInspect = lowerFilename.endsWith(".md")
+      ? buffer.toString("utf-8").toLowerCase()
+      : buffer.subarray(0, 512).toString("utf-8").toLowerCase();
 
     if (
-      headerSnippet.includes("<script") ||
-      headerSnippet.includes("<html") ||
-      headerSnippet.includes("<!doctype html") ||
-      headerSnippet.includes("<svg") ||
-      headerSnippet.includes("javascript:")
+      textToInspect.includes("<script") ||
+      textToInspect.includes("<html") ||
+      textToInspect.includes("<!doctype html") ||
+      textToInspect.includes("<svg") ||
+      textToInspect.includes("javascript:") ||
+      textToInspect.includes("onerror=") ||
+      textToInspect.includes("onload=")
     ) {
       return NextResponse.json(
         { error: "Validation Error: Malicious or executable content detected" },
@@ -200,8 +201,9 @@ export async function POST(req: NextRequest) {
     await putR2Blob(r2Key, buffer, fileConfig.mime);
 
     // 8. Register asset record in database
-    const documentTitle =
-      typeof title === "string" && title.trim() ? title.trim() : filename;
+    const documentTitle = (
+      typeof title === "string" && title.trim() ? title.trim() : filename
+    ).slice(0, 255);
 
     const [newAsset] = await db
       .insert(assets)

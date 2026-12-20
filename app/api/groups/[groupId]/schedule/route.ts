@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, and, gte, asc } from "drizzle-orm";
+import { eq, and, gte, asc, isNull } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { scheduledSessions, groups } from "@/models";
 import { isGroupCreator, isGroupMember } from "@/lib/permissions";
 import { notifySessionScheduled } from "@/lib/notifications";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 
 // GET /api/groups/[groupId]/schedule - Fetch active scheduled sessions for this group
 export async function GET(
@@ -76,6 +77,13 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
+  const rateLimit = checkRateLimit(`schedule_create:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  if (!rateLimit.success) {
+    return rateLimitExceededResponse(rateLimit);
+  }
 
   try {
     // Only group owner can schedule
@@ -87,8 +95,15 @@ export async function POST(
       );
     }
 
-    const body = await req.json();
-    const { title, scheduledAt, description } = body;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Bad Request: Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const { title, scheduledAt, description } = body as Record<string, unknown>;
 
     if (!title || typeof title !== "string" || !title.trim()) {
       return NextResponse.json(
@@ -96,8 +111,30 @@ export async function POST(
         { status: 400 }
       );
     }
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length > 200) {
+      return NextResponse.json(
+        { error: "Validation Error: Title must be 200 characters or fewer" },
+        { status: 400 }
+      );
+    }
 
-    if (!scheduledAt) {
+    if (
+      description !== undefined &&
+      description !== null &&
+      typeof description !== "string"
+    ) {
+      return NextResponse.json(
+        { error: "Validation Error: Description must be a string" },
+        { status: 400 }
+      );
+    }
+    const trimmedDescription =
+      typeof description === "string"
+        ? description.trim().slice(0, 2000) || null
+        : null;
+
+    if (typeof scheduledAt !== "string" && typeof scheduledAt !== "number") {
       return NextResponse.json(
         { error: "Validation Error: Scheduled date/time is required" },
         { status: 400 }
@@ -124,7 +161,7 @@ export async function POST(
     const [group] = await db
       .select({ id: groups.id })
       .from(groups)
-      .where(eq(groups.id, groupId))
+      .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
       .limit(1);
 
     if (!group) {
@@ -139,8 +176,8 @@ export async function POST(
       .values({
         groupId,
         creatorId: currentUserId,
-        title: title.trim(),
-        description: description ? description.trim() : null,
+        title: trimmedTitle,
+        description: trimmedDescription,
         scheduledAt: scheduledDate,
         status: "scheduled",
       })

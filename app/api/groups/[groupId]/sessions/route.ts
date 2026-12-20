@@ -5,6 +5,11 @@ import { db } from "@/lib/db";
 import { sessions, assets, groups } from "@/models";
 import { isGroupMember } from "@/lib/permissions";
 import { generateRandomR2Key, putR2Blob } from "@/lib/r2";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
+
+const MAX_TRANSCRIPT_CHARS = 2_000_000;
+const MAX_CHAT_MESSAGES = 2000;
+const SAFE_SESSION_KEY_RE = /^(chat|transcripts)\/[a-zA-Z0-9._-]+$/;
 
 interface CreateSessionRequest {
   roomName?: string;
@@ -16,6 +21,53 @@ interface CreateSessionRequest {
   transcriptText?: string;
   transcriptR2Key?: string;
   summary?: string;
+  assetId?: string;
+}
+
+const errRes = (error: string, status: number) =>
+  NextResponse.json({ error }, { status });
+
+function isSafeSessionKey(key: unknown): key is string {
+  return (
+    typeof key === "string" &&
+    !key.includes("..") &&
+    !key.includes("\\") &&
+    SAFE_SESSION_KEY_RE.test(key)
+  );
+}
+
+type SessionValidationResult =
+  | { error: NextResponse; ok: false }
+  | { ok: true; startedAt: Date; endedAt: Date; trimmedKey: string };
+
+function validateSessionBody(body: CreateSessionRequest): SessionValidationResult {
+  if (body.idempotencyKey !== undefined && typeof body.idempotencyKey !== "string") {
+    return { ok: false, error: errRes("Validation Error: idempotencyKey must be a string", 400) };
+  }
+
+  const startedAt = body.startedAt ? new Date(body.startedAt) : new Date();
+  const endedAt = body.endedAt ? new Date(body.endedAt) : new Date();
+  if (isNaN(startedAt.getTime()) || isNaN(endedAt.getTime())) {
+    return { ok: false, error: errRes("Validation Error: Invalid startedAt or endedAt date", 400) };
+  }
+
+  if (body.transcriptText !== undefined && (typeof body.transcriptText !== "string" || body.transcriptText.length > MAX_TRANSCRIPT_CHARS)) {
+    return { ok: false, error: errRes(`Validation Error: transcriptText exceeds ${MAX_TRANSCRIPT_CHARS} characters`, 400) };
+  }
+
+  if (body.chatMessages !== undefined && (!Array.isArray(body.chatMessages) || body.chatMessages.length > MAX_CHAT_MESSAGES)) {
+    return { ok: false, error: errRes(`Validation Error: chatMessages must be an array of at most ${MAX_CHAT_MESSAGES} items`, 400) };
+  }
+
+  if (body.chatR2Key != null && !isSafeSessionKey(body.chatR2Key)) {
+    return { ok: false, error: errRes("Validation Error: Invalid chatR2Key", 400) };
+  }
+  if (body.transcriptR2Key != null && !isSafeSessionKey(body.transcriptR2Key)) {
+    return { ok: false, error: errRes("Validation Error: Invalid transcriptR2Key", 400) };
+  }
+
+  const trimmedKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+  return { ok: true, startedAt, endedAt, trimmedKey };
 }
 
 // GET /api/groups/[groupId]/sessions - List meeting sessions for a group
@@ -24,17 +76,10 @@ export async function GET(
   { params }: { params: Promise<{ groupId: string }> }
 ) {
   const authResult = await requireAuth();
-  if (!authResult.success) {
-    return authResult.response;
-  }
+  if (!authResult.success) return authResult.response;
 
   const { groupId } = await params;
-  if (!groupId) {
-    return NextResponse.json(
-      { error: "Bad Request: Missing groupId parameter" },
-      { status: 400 }
-    );
-  }
+  if (!groupId) return errRes("Bad Request: Missing groupId parameter", 400);
 
   const currentUserId = authResult.context.userId;
 
@@ -42,10 +87,7 @@ export async function GET(
     // 1. Permission check: Caller must be a member of the group
     const isMember = await isGroupMember(currentUserId, groupId);
     if (!isMember) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a member of this study group" },
-        { status: 403 }
-      );
+      return errRes("Forbidden: You are not a member of this study group", 403);
     }
 
     // 2. Fetch sessions
@@ -58,10 +100,7 @@ export async function GET(
     return NextResponse.json({ sessions: sessionList }, { status: 200 });
   } catch (error) {
     console.error("Failed to fetch sessions:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error: Could not fetch sessions" },
-      { status: 500 }
-    );
+    return errRes("Internal Server Error: Could not fetch sessions", 500);
   }
 }
 
@@ -71,38 +110,34 @@ export async function POST(
   { params }: { params: Promise<{ groupId: string }> }
 ) {
   const authResult = await requireAuth();
-  if (!authResult.success) {
-    return authResult.response;
-  }
+  if (!authResult.success) return authResult.response;
+
+  const currentUserId = authResult.context.userId;
+  const rateLimitResult = checkRateLimit(`session_save:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  if (!rateLimitResult.success) return rateLimitExceededResponse(rateLimitResult);
 
   const { groupId } = await params;
-  if (!groupId) {
-    return NextResponse.json(
-      { error: "Bad Request: Missing groupId parameter" },
-      { status: 400 }
-    );
-  }
+  if (!groupId) return errRes("Bad Request: Missing groupId parameter", 400);
 
   let body: CreateSessionRequest;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Bad Request: Invalid JSON body" },
-      { status: 400 }
-    );
+    return errRes("Bad Request: Invalid JSON body", 400);
   }
 
-  const currentUserId = authResult.context.userId;
+  const validated = validateSessionBody(body);
+  if (!validated.ok) return validated.error;
+  const { startedAt, endedAt, trimmedKey } = validated;
 
   try {
     // 1. Permission check: Caller must be a member of the group
     const isMember = await isGroupMember(currentUserId, groupId);
     if (!isMember) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a member of this study group" },
-        { status: 403 }
-      );
+      return errRes("Forbidden: You are not a member of this study group", 403);
     }
 
     // 2. Verify group exists and is not soft-deleted
@@ -112,19 +147,19 @@ export async function POST(
       .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
       .limit(1);
 
-    if (!group) {
-      return NextResponse.json(
-        { error: "Not Found: Study group not found" },
-        { status: 404 }
-      );
-    }
+    if (!group) return errRes("Not Found: Study group not found", 404);
 
-    // 3. Idempotency check: If an idempotencyKey was supplied, check if already recorded
-    if (body.idempotencyKey && body.idempotencyKey.trim()) {
+    // 3. Idempotency check: If an idempotencyKey was supplied, check if already recorded in this group
+    if (trimmedKey) {
       const [existing] = await db
         .select()
         .from(sessions)
-        .where(eq(sessions.idempotencyKey, body.idempotencyKey.trim()))
+        .where(
+          and(
+            eq(sessions.groupId, groupId),
+            eq(sessions.idempotencyKey, trimmedKey)
+          )
+        )
         .limit(1);
 
       if (existing) {
@@ -139,18 +174,47 @@ export async function POST(
       }
     }
 
-    // 4. Handle Chat Log Blob Storage
-    let chatKey = body.chatR2Key || null;
-    if (!chatKey && body.chatMessages && Array.isArray(body.chatMessages)) {
-      chatKey = generateRandomR2Key("chat", ".json");
-      const chatBody = JSON.stringify(body.chatMessages, null, 2);
-      await putR2Blob(chatKey, chatBody, "application/json");
+    // Verify client-supplied assetId belongs to this group if provided
+    let providedAssetId: string | null = null;
+    if (body.assetId !== undefined && body.assetId !== null) {
+      if (typeof body.assetId !== "string" || !body.assetId.trim()) {
+        return errRes("Validation Error: Invalid assetId", 400);
+      }
+      const [ownedAsset] = await db
+        .select({ id: assets.id })
+        .from(assets)
+        .where(
+          and(
+            eq(assets.id, body.assetId.trim()),
+            eq(assets.groupId, groupId),
+            isNull(assets.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (!ownedAsset) {
+        return errRes("Not Found: Asset does not belong to this study group", 404);
+      }
+      providedAssetId = ownedAsset.id;
     }
 
-    // 5. Handle Transcript Blob Storage
-    let transcriptKey = body.transcriptR2Key || null;
+    // 4. Handle Chat Log Blob Storage (prefer server-generated key when saving payload)
+    let chatKey: string | null = null;
+    if (body.chatMessages && Array.isArray(body.chatMessages)) {
+      chatKey = generateRandomR2Key("chat", ".json");
+      await putR2Blob(
+        chatKey,
+        JSON.stringify(body.chatMessages, null, 2),
+        "application/json"
+      );
+    } else if (body.chatR2Key) {
+      chatKey = body.chatR2Key;
+    }
+
+    // 5. Handle Transcript Blob Storage (prefer server-generated key when saving payload)
+    let transcriptKey: string | null = null;
     let transcriptSizeBytes = 0;
-    if (!transcriptKey && body.transcriptText) {
+    if (body.transcriptText) {
       transcriptKey = generateRandomR2Key("transcripts", ".txt");
       transcriptSizeBytes = Buffer.byteLength(body.transcriptText, "utf-8");
       await putR2Blob(
@@ -158,10 +222,12 @@ export async function POST(
         body.transcriptText,
         "text/plain; charset=utf-8"
       );
+    } else if (body.transcriptR2Key) {
+      transcriptKey = body.transcriptR2Key;
     }
 
     // 6. Automatically register an Asset record in the group for the meeting notes / transcript
-    let linkedAssetId: string | null = null;
+    let linkedAssetId: string | null = providedAssetId;
     if (transcriptKey || chatKey) {
       const primaryKey = transcriptKey || chatKey!;
       const title = `Meeting Session Notes (${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })})`;
@@ -181,13 +247,10 @@ export async function POST(
         })
         .returning({ id: assets.id });
 
-      linkedAssetId = newAsset?.id ?? null;
+      linkedAssetId = newAsset?.id ?? providedAssetId;
     }
 
     // 7. Insert session record
-    const startedAt = body.startedAt ? new Date(body.startedAt) : new Date();
-    const endedAt = body.endedAt ? new Date(body.endedAt) : new Date();
-
     const [sessionRecord] = await db
       .insert(sessions)
       .values({
@@ -199,16 +262,13 @@ export async function POST(
         transcriptR2Key: transcriptKey,
         summary: body.summary || null,
         assetId: linkedAssetId,
-        idempotencyKey: body.idempotencyKey?.trim() || null,
+        idempotencyKey: trimmedKey || null,
       })
       .returning();
 
     return NextResponse.json({ session: sessionRecord }, { status: 201 });
   } catch (error) {
     console.error("Failed to record session:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error: Could not save session record" },
-      { status: 500 }
-    );
+    return errRes("Internal Server Error: Could not save session record", 500);
   }
 }

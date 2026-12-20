@@ -3,141 +3,16 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { quizQuestionSets, quizQuestions } from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import {
   MAX_QUESTIONS_PER_SET,
+  parseCsvQuestions,
   validateQuestion,
   RawQuestionInput,
   QuestionValidationError,
 } from "@/lib/quizzes";
 
-function parseCsvLine(line: string): string[] {
-  const values: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (char === "," && !inQuotes) {
-      values.push(current.trim());
-      current = "";
-    } else {
-      current += char;
-    }
-  }
-  values.push(current.trim());
-  return values;
-}
-
-function parseCsv(content: string): {
-  questions: RawQuestionInput[];
-  errors: QuestionValidationError[];
-} {
-  const lines = content
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  if (lines.length < 2) {
-    return {
-      questions: [],
-      errors: [{ message: "CSV file must contain a header row and at least one data row" }],
-    };
-  }
-
-  // Parse header
-  const headerLine = lines[0] ?? "";
-  const header = parseCsvLine(headerLine).map((h) => h.toLowerCase());
-  const promptIdx = header.indexOf("prompt");
-  const correctIdx =
-    header.indexOf("correctanswer") !== -1
-      ? header.indexOf("correctanswer")
-      : header.indexOf("correct_option");
-  const explanationIdx = header.indexOf("explanation");
-
-  if (promptIdx === -1 || correctIdx === -1) {
-    return {
-      questions: [],
-      errors: [
-        {
-          message:
-            "CSV header must contain 'prompt' and 'correctAnswer' (or 'correct_option')",
-        },
-      ],
-    };
-  }
-
-  const optionIndices: number[] = [];
-  // Find option columns (optionA, optionB, ... or option1, option2, ...)
-  header.forEach((col, idx) => {
-    if (
-      col.startsWith("option") &&
-      idx !== correctIdx &&
-      idx !== promptIdx &&
-      idx !== explanationIdx
-    ) {
-      optionIndices.push(idx);
-    }
-  });
-
-  if (optionIndices.length < 2) {
-    return {
-      questions: [],
-      errors: [{ message: "CSV header must contain at least 2 option columns (e.g. optionA, optionB)" }],
-    };
-  }
-
-  const questions: RawQuestionInput[] = [];
-  const errors: QuestionValidationError[] = [];
-
-  for (let rowIdx = 1; rowIdx < lines.length; rowIdx++) {
-    const rawLine = lines[rowIdx] ?? "";
-    const cols = parseCsvLine(rawLine);
-    const prompt = cols[promptIdx] || "";
-    const rawCorrect = (cols[correctIdx] || "").trim().toUpperCase();
-    const explanation = explanationIdx !== -1 ? cols[explanationIdx] || "" : "";
-
-    const options: string[] = [];
-    for (const optIdx of optionIndices) {
-      const val = cols[optIdx];
-      if (val !== undefined && val.trim()) {
-        options.push(val.trim());
-      }
-    }
-
-    // Parse correct answer: letter ('A'..'F') or number ('0'..'5' or '1'..'6')
-    let correctOption = -1;
-    if (/^[A-F]$/.test(rawCorrect)) {
-      correctOption = rawCorrect.charCodeAt(0) - 65;
-    } else if (/^\d+$/.test(rawCorrect)) {
-      const num = parseInt(rawCorrect, 10);
-      // Support 1-based (1..options.length) or 0-based
-      correctOption = num >= 1 && num <= options.length ? num - 1 : num;
-    }
-
-    const questionInput: RawQuestionInput = {
-      prompt,
-      options,
-      correctOption,
-      explanation: explanation || null,
-    };
-
-    const err = validateQuestion(questionInput, rowIdx);
-    if (err) {
-      errors.push(err);
-    } else {
-      questions.push(questionInput);
-    }
-  }
-
-  return { questions, errors };
-}
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export async function POST(
   req: NextRequest,
@@ -157,6 +32,13 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
+  const rateLimit = checkRateLimit(`quiz_set_import:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 15,
+  });
+  if (!rateLimit.success) {
+    return rateLimitExceededResponse(rateLimit);
+  }
 
   try {
     const membership = await getGroupMembership(currentUserId, groupId);
@@ -167,6 +49,22 @@ export async function POST(
       );
     }
 
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_IMPORT_BYTES) {
+      return NextResponse.json(
+        { error: "Payload Too Large: Import body must be 2 MB or smaller" },
+        { status: 413 }
+      );
+    }
+
+    const rawBodyText = await req.text();
+    if (Buffer.byteLength(rawBodyText, "utf8") > MAX_IMPORT_BYTES) {
+      return NextResponse.json(
+        { error: "Payload Too Large: Import body must be 2 MB or smaller" },
+        { status: 413 }
+      );
+    }
+
     const contentType = req.headers.get("content-type") || "";
     let title = "Imported Question Set";
     let description: string | null = null;
@@ -174,32 +72,57 @@ export async function POST(
     const rowErrors: QuestionValidationError[] = [];
 
     if (contentType.includes("application/json")) {
-      const body = await req.json().catch(() => null);
-      if (!body) {
-        return NextResponse.json(
-          { error: "Bad Request: Invalid JSON" },
-          { status: 400 }
-        );
+      let body: unknown = null;
+      try {
+        body = JSON.parse(rawBodyText);
+      } catch {
+        return NextResponse.json({ error: "Bad Request: Invalid JSON" }, { status: 400 });
       }
-      title = body.title?.trim() || "Imported Question Set";
-      description = body.description?.trim() || null;
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return NextResponse.json({ error: "Bad Request: Invalid JSON" }, { status: 400 });
+      }
+      const parsedBody = body as Record<string, unknown>;
+      if (parsedBody.title !== undefined && parsedBody.title !== null && typeof parsedBody.title !== "string") {
+        return NextResponse.json({ error: "Validation Error: title must be a string" }, { status: 400 });
+      }
+      if (parsedBody.description !== undefined && parsedBody.description !== null && typeof parsedBody.description !== "string") {
+        return NextResponse.json({ error: "Validation Error: description must be a string" }, { status: 400 });
+      }
+      title =
+        typeof parsedBody.title === "string" && parsedBody.title.trim()
+          ? parsedBody.title.trim().slice(0, 255)
+          : "Imported Question Set";
+      description =
+        typeof parsedBody.description === "string"
+          ? parsedBody.description.trim().slice(0, 2000) || null
+          : null;
 
-      if (!Array.isArray(body.questions) || body.questions.length === 0) {
+      if (!Array.isArray(parsedBody.questions) || parsedBody.questions.length === 0) {
         return NextResponse.json(
           { error: "Validation Error: JSON must contain a non-empty 'questions' array" },
           { status: 400 }
         );
       }
 
-      body.questions.forEach((q: RawQuestionInput, idx: number) => {
-        const err = validateQuestion(q, idx);
+      parsedBody.questions.forEach((q: unknown, idx: number) => {
+        if (
+          !q ||
+          typeof q !== "object" ||
+          Array.isArray(q) ||
+          ((q as Record<string, unknown>).explanation !== undefined &&
+            (q as Record<string, unknown>).explanation !== null &&
+            typeof (q as Record<string, unknown>).explanation !== "string")
+        ) {
+          rowErrors.push({ row: idx + 1, message: "Invalid question object" });
+          return;
+        }
+        const typedQ = q as RawQuestionInput;
+        const err = validateQuestion(typedQ, idx);
         if (err) rowErrors.push(err);
-        else questions.push(q);
+        else questions.push(typedQ);
       });
     } else {
-      // Text or CSV payload
-      const textContent = await req.text();
-      const parsed = parseCsv(textContent);
+      const parsed = parseCsvQuestions(rawBodyText);
       questions = parsed.questions;
       rowErrors.push(...parsed.errors);
     }

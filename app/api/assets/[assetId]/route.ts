@@ -3,7 +3,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { assets } from "@/models";
-import { canAccessAsset, isGroupCreator } from "@/lib/permissions";
+import { canAccessAsset, isGroupCreator, isGroupMember } from "@/lib/permissions";
 import { deleteAssetChunksSafe } from "@/lib/rag/indexer";
 
 // GET /api/assets/[assetId] - Get asset metadata (strictly gated by canAccessAsset)
@@ -95,11 +95,13 @@ export async function DELETE(
       );
     }
 
-    // 2. Permission check: Only asset uploader or group creator can delete
+    // 2. Permission check: Only active group creator or active-member uploader can delete
     const isCreator = await isGroupCreator(currentUserId, asset.groupId);
-    const isUploader = asset.uploaderId === currentUserId;
+    const isActiveUploader =
+      asset.uploaderId === currentUserId &&
+      (await isGroupMember(currentUserId, asset.groupId));
 
-    if (!isCreator && !isUploader) {
+    if (!isCreator && !isActiveUploader) {
       return NextResponse.json(
         {
           error:

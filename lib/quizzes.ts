@@ -89,3 +89,123 @@ export function validateQuestion(
 
   return null;
 }
+
+function parseCsvLine(line: string): string[] {
+  const values: string[] = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === "," && !inQuotes) {
+      values.push(current.trim());
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  values.push(current.trim());
+  return values;
+}
+
+export function parseCsvQuestions(content: string): {
+  questions: RawQuestionInput[];
+  errors: QuestionValidationError[];
+} {
+  const lines = content
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) {
+    return {
+      questions: [],
+      errors: [{ message: "CSV file must contain a header row and at least one data row" }],
+    };
+  }
+
+  const header = parseCsvLine(lines[0] ?? "").map((h) => h.toLowerCase());
+  const promptIdx = header.indexOf("prompt");
+  const correctIdx =
+    header.indexOf("correctanswer") !== -1
+      ? header.indexOf("correctanswer")
+      : header.indexOf("correct_option");
+  const explanationIdx = header.indexOf("explanation");
+
+  if (promptIdx === -1 || correctIdx === -1) {
+    return {
+      questions: [],
+      errors: [
+        {
+          message:
+            "CSV header must contain 'prompt' and 'correctAnswer' (or 'correct_option')",
+        },
+      ],
+    };
+  }
+
+  const optionIndices: number[] = [];
+  header.forEach((col, idx) => {
+    if (
+      col.startsWith("option") &&
+      idx !== correctIdx &&
+      idx !== promptIdx &&
+      idx !== explanationIdx
+    ) {
+      optionIndices.push(idx);
+    }
+  });
+
+  if (optionIndices.length < 2) {
+    return {
+      questions: [],
+      errors: [{ message: "CSV header must contain at least 2 option columns (e.g. optionA, optionB)" }],
+    };
+  }
+
+  const questions: RawQuestionInput[] = [];
+  const errors: QuestionValidationError[] = [];
+
+  for (let rowIdx = 1; rowIdx < lines.length; rowIdx++) {
+    const cols = parseCsvLine(lines[rowIdx] ?? "");
+    const prompt = cols[promptIdx] || "";
+    const rawCorrect = (cols[correctIdx] || "").trim().toUpperCase();
+    const explanation = explanationIdx !== -1 ? cols[explanationIdx] || "" : "";
+
+    const options: string[] = [];
+    for (const optIdx of optionIndices) {
+      const val = cols[optIdx];
+      if (val !== undefined && val.trim()) {
+        options.push(val.trim());
+      }
+    }
+
+    let correctOption = -1;
+    if (/^[A-F]$/.test(rawCorrect)) {
+      correctOption = rawCorrect.charCodeAt(0) - 65;
+    } else if (/^\d+$/.test(rawCorrect)) {
+      const num = parseInt(rawCorrect, 10);
+      correctOption = num >= 1 && num <= options.length ? num - 1 : num;
+    }
+
+    const questionInput: RawQuestionInput = {
+      prompt,
+      options,
+      correctOption,
+      explanation: explanation || null,
+    };
+
+    const err = validateQuestion(questionInput, rowIdx);
+    if (err) errors.push(err);
+    else questions.push(questionInput);
+  }
+
+  return { questions, errors };
+}

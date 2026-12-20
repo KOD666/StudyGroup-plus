@@ -8,6 +8,7 @@ import {
   users,
 } from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import {
   MAX_QUESTIONS_PER_SET,
   validateQuestion,
@@ -103,6 +104,13 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
+  const rateLimit = checkRateLimit(`quiz_set_create:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  if (!rateLimit.success) {
+    return rateLimitExceededResponse(rateLimit);
+  }
 
   try {
     const membership = await getGroupMembership(currentUserId, groupId);
@@ -114,7 +122,7 @@ export async function POST(
     }
 
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         { error: "Bad Request: Invalid JSON payload" },
         { status: 400 }
@@ -127,7 +135,7 @@ export async function POST(
       source = "manual",
       status = "published",
       questions,
-    } = body;
+    } = body as Record<string, unknown>;
 
     if (!title || typeof title !== "string" || !title.trim()) {
       return NextResponse.json(
@@ -142,6 +150,21 @@ export async function POST(
         { status: 400 }
       );
     }
+
+    if (
+      description !== undefined &&
+      description !== null &&
+      typeof description !== "string"
+    ) {
+      return NextResponse.json(
+        { error: "Validation Error: Description must be a string" },
+        { status: 400 }
+      );
+    }
+    const cleanDescription =
+      typeof description === "string"
+        ? description.trim().slice(0, 2000) || null
+        : null;
 
     if (!Array.isArray(questions) || questions.length === 0) {
       return NextResponse.json(
@@ -161,7 +184,21 @@ export async function POST(
 
     // Validate each question
     for (let i = 0; i < questions.length; i++) {
-      const err = validateQuestion(questions[i] as RawQuestionInput, i);
+      const q = questions[i];
+      if (
+        !q ||
+        typeof q !== "object" ||
+        Array.isArray(q) ||
+        (q.explanation !== undefined &&
+          q.explanation !== null &&
+          typeof q.explanation !== "string")
+      ) {
+        return NextResponse.json(
+          { error: `Validation Error (Question ${i + 1}): Invalid question object` },
+          { status: 400 }
+        );
+      }
+      const err = validateQuestion(q as RawQuestionInput, i);
       if (err) {
         return NextResponse.json(
           { error: `Validation Error (Question ${err.row}): ${err.message}` },
@@ -177,8 +214,11 @@ export async function POST(
         groupId,
         creatorId: currentUserId,
         title: title.trim(),
-        description: description?.trim() || null,
-        source: ["manual", "import", "ai"].includes(source) ? source : "manual",
+        description: cleanDescription,
+        source:
+          typeof source === "string" && ["manual", "import", "ai"].includes(source)
+            ? source
+            : "manual",
         status: status === "draft" ? "draft" : "published",
       })
       .returning();

@@ -6,6 +6,7 @@ import {
   quizQuestionSets,
   quizQuestions,
   quizAttempts,
+  quizContests,
 } from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
 
@@ -60,6 +61,34 @@ export async function POST(
       return NextResponse.json(
         { error: "Not Found: Question set is not published" },
         { status: 404 }
+      );
+    }
+
+    const contests = await db
+      .select({
+        id: quizContests.id,
+        startTime: quizContests.startTime,
+        durationMinutes: quizContests.durationMinutes,
+      })
+      .from(quizContests)
+      .where(
+        and(
+          eq(quizContests.setId, setId),
+          eq(quizContests.groupId, groupId)
+        )
+      );
+
+    const nowMs = Date.now();
+    const hasActiveOrUpcomingContest = contests.some(
+      (c) => nowMs < new Date(c.startTime).getTime() + c.durationMinutes * 60_000
+    );
+    if (hasActiveOrUpcomingContest) {
+      return NextResponse.json(
+        {
+          error:
+            "Solo practice is paused while a timed contest on this set is scheduled or active.",
+        },
+        { status: 409 }
       );
     }
 

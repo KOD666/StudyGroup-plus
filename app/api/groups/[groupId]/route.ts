@@ -66,12 +66,17 @@ export async function GET(
       .innerJoin(users, eq(memberships.userId, users.id))
       .where(eq(memberships.groupId, groupId));
 
+    const sanitizedMembers = membersList.map((m) => ({
+      ...m,
+      email: callerMembership.role === "creator" ? m.email : undefined,
+    }));
+
     return NextResponse.json(
       {
         group,
         callerRole: callerMembership.role,
         callerAssetAccess: callerMembership.assetAccess,
-        members: membersList,
+        members: sanitizedMembers,
       },
       { status: 200 }
     );

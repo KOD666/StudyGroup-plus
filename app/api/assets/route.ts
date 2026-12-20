@@ -3,9 +3,15 @@ import { eq, and, isNull, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { assets, groups, memberships, SupportedFileType } from "@/models";
-import { getGroupMembership, isGroupMember } from "@/lib/permissions";
+import {
+  canAccessAsset,
+  getGroupMembership,
+  isGroupMember,
+} from "@/lib/permissions";
 import { notifyAssetUploaded } from "@/lib/notifications";
 import { indexAssetSafe } from "@/lib/rag/indexer";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
+import { verifyUploadRegistrationToken } from "@/lib/r2";
 
 const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "pdf",
@@ -14,6 +20,15 @@ const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "transcript",
 ];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_TITLE_LENGTH = 255;
+const SAFE_KEY_REGEX = /^(assets|chat|transcripts)\/[a-zA-Z0-9._-]+$/;
+
+const FILE_TYPE_MIME_MAP: Record<SupportedFileType, string> = {
+  pdf: "application/pdf",
+  md: "text/markdown; charset=utf-8",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  transcript: "text/plain; charset=utf-8",
+};
 
 interface CreateAssetRequest {
   groupId?: string;
@@ -22,24 +37,22 @@ interface CreateAssetRequest {
   sizeBytes?: number;
   r2Key?: string;
   mimeType?: string;
+  uploadToken?: string;
 }
+
+const errRes = (error: string, status: number) =>
+  NextResponse.json({ error }, { status });
 
 // GET /api/assets?groupId=[groupId] or GET /api/assets?recent=true
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth();
-  if (!authResult.success) {
-    return authResult.response;
-  }
+  if (!authResult.success) return authResult.response;
 
   const { searchParams } = new URL(req.url);
   const groupId = searchParams.get("groupId");
   const isRecent = searchParams.get("recent") === "true";
-
   if (!groupId && !isRecent) {
-    return NextResponse.json(
-      { error: "Bad Request: groupId query parameter is required" },
-      { status: 400 }
-    );
+    return errRes("Bad Request: groupId query parameter is required", 400);
   }
 
   const currentUserId = authResult.context.userId;
@@ -57,8 +70,7 @@ export async function GET(req: NextRequest) {
       }
 
       const memberGroupIds = userMemberships.map((m) => m.groupId);
-
-      const recentAssets = await db
+      const candidates = await db
         .select({
           id: assets.id,
           groupId: assets.groupId,
@@ -67,7 +79,6 @@ export async function GET(req: NextRequest) {
           title: assets.title,
           fileType: assets.fileType,
           sizeBytes: assets.sizeBytes,
-          r2Key: assets.r2Key,
           mimeType: assets.mimeType,
           createdAt: assets.createdAt,
         })
@@ -81,25 +92,26 @@ export async function GET(req: NextRequest) {
           )
         )
         .orderBy(desc(assets.createdAt))
-        .limit(8);
+        .limit(24);
+
+      const accessFlags = await Promise.all(
+        candidates.map((a) => canAccessAsset(currentUserId, a.id))
+      );
+      const recentAssets = candidates
+        .filter((_, idx) => accessFlags[idx])
+        .slice(0, 8);
 
       return NextResponse.json({ assets: recentAssets }, { status: 200 });
     }
 
     if (!groupId) {
-      return NextResponse.json(
-        { error: "Bad Request: groupId query parameter is required" },
-        { status: 400 }
-      );
+      return errRes("Bad Request: groupId query parameter is required", 400);
     }
 
     // 1. Verify membership
     const membership = await getGroupMembership(currentUserId, groupId);
     if (!membership) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a member of this study group" },
-        { status: 403 }
-      );
+      return errRes("Forbidden: You are not a member of this study group", 403);
     }
 
     // 2. Verify group exists and is not deleted
@@ -109,12 +121,7 @@ export async function GET(req: NextRequest) {
       .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
       .limit(1);
 
-    if (!group) {
-      return NextResponse.json(
-        { error: "Not Found: Study group not found" },
-        { status: 404 }
-      );
-    }
+    if (!group) return errRes("Not Found: Study group not found", 404);
 
     // 3. Fetch all active assets for this group
     const groupAssets = await db
@@ -126,102 +133,106 @@ export async function GET(req: NextRequest) {
     const isCreator =
       membership.role === "creator" || group.creatorId === currentUserId;
 
-    // 4. Attach canAccess flag for each asset
+    // 4. Attach canAccess flag for each asset and redact r2Key when unauthorized
     const results = groupAssets.map((asset) => {
       const hasAccess =
         isCreator ||
         asset.uploaderId === currentUserId ||
         membership.assetAccess.includes(asset.id);
-
-      return {
-        ...asset,
-        canAccess: hasAccess,
-      };
+      return { ...asset, r2Key: hasAccess ? asset.r2Key : "", canAccess: hasAccess };
     });
 
     return NextResponse.json({ assets: results }, { status: 200 });
   } catch (error) {
     console.error("Failed to list group assets:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error: Could not list assets" },
-      { status: 500 }
-    );
+    return errRes("Internal Server Error: Could not list assets", 500);
   }
 }
 
 // POST /api/assets - Register a new asset record after direct R2 upload
 export async function POST(req: NextRequest) {
   const authResult = await requireAuth();
-  if (!authResult.success) {
-    return authResult.response;
-  }
+  if (!authResult.success) return authResult.response;
+
+  const currentUserId = authResult.context.userId;
+  const rateLimitResult = checkRateLimit(`asset_create:${currentUserId}`, {
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  if (!rateLimitResult.success) return rateLimitExceededResponse(rateLimitResult);
 
   let body: CreateAssetRequest;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Bad Request: Invalid JSON body" },
-      { status: 400 }
-    );
+    return errRes("Bad Request: Invalid JSON body", 400);
   }
 
-  const { groupId, title, fileType, sizeBytes, r2Key, mimeType } = body;
+  const { groupId, title, fileType, sizeBytes, r2Key, uploadToken } = body;
 
   // 1. Validation
   if (!groupId || typeof groupId !== "string") {
-    return NextResponse.json(
-      { error: "Validation Error: groupId is required" },
-      { status: 400 }
+    return errRes("Validation Error: groupId is required", 400);
+  }
+  if (
+    !title ||
+    typeof title !== "string" ||
+    !title.trim() ||
+    title.trim().length > MAX_TITLE_LENGTH
+  ) {
+    return errRes(
+      "Validation Error: title is required, non-empty, and at most 255 characters",
+      400
     );
   }
-
-  if (!title || typeof title !== "string" || !title.trim()) {
-    return NextResponse.json(
-      { error: "Validation Error: title is required and cannot be empty" },
-      { status: 400 }
-    );
-  }
-
   if (!fileType || !VALID_FILE_TYPES.includes(fileType as SupportedFileType)) {
-    return NextResponse.json(
-      {
-        error: `Validation Error: fileType must be one of: ${VALID_FILE_TYPES.join(", ")}`,
-      },
-      { status: 400 }
+    return errRes(
+      `Validation Error: fileType must be one of: ${VALID_FILE_TYPES.join(", ")}`,
+      400
     );
   }
-
   if (
     typeof sizeBytes !== "number" ||
+    !Number.isInteger(sizeBytes) ||
     sizeBytes <= 0 ||
     sizeBytes > MAX_FILE_SIZE_BYTES
   ) {
-    return NextResponse.json(
-      {
-        error: `Validation Error: sizeBytes must be a positive integer <= ${MAX_FILE_SIZE_BYTES} bytes (5MB)`,
-      },
-      { status: 400 }
+    return errRes(
+      `Validation Error: sizeBytes must be a positive integer <= ${MAX_FILE_SIZE_BYTES} bytes (5MB)`,
+      400
     );
   }
 
-  if (!r2Key || typeof r2Key !== "string" || !r2Key.trim()) {
-    return NextResponse.json(
-      { error: "Validation Error: r2Key is required" },
-      { status: 400 }
-    );
+  const trimmedKey = typeof r2Key === "string" ? r2Key.trim() : "";
+  if (
+    !trimmedKey ||
+    trimmedKey.includes("..") ||
+    trimmedKey.includes("\\") ||
+    !SAFE_KEY_REGEX.test(trimmedKey)
+  ) {
+    return errRes("Validation Error: Invalid r2Key format", 400);
   }
 
-  const currentUserId = authResult.context.userId;
+  if (uploadToken !== undefined) {
+    if (
+      typeof uploadToken !== "string" ||
+      !verifyUploadRegistrationToken(uploadToken, {
+        r2Key: trimmedKey,
+        groupId,
+        userId: currentUserId,
+        fileType,
+        sizeBytes,
+      })
+    ) {
+      return errRes("Forbidden: Invalid or expired upload token", 403);
+    }
+  }
 
   try {
     // 2. Permission check: Caller must be a member of the group
     const isMember = await isGroupMember(currentUserId, groupId);
     if (!isMember) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a member of this study group" },
-        { status: 403 }
-      );
+      return errRes("Forbidden: You are not a member of this study group", 403);
     }
 
     // 3. Verify group exists and is active
@@ -231,14 +242,9 @@ export async function POST(req: NextRequest) {
       .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
       .limit(1);
 
-    if (!group) {
-      return NextResponse.json(
-        { error: "Not Found: Study group not found" },
-        { status: 404 }
-      );
-    }
+    if (!group) return errRes("Not Found: Study group not found", 404);
 
-    // 4. Create asset in DB
+    // 4. Create asset in DB (derive mimeType strictly from fileType)
     const [newAsset] = await db
       .insert(assets)
       .values({
@@ -247,16 +253,13 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         fileType: fileType as SupportedFileType,
         sizeBytes,
-        r2Key: r2Key.trim(),
-        mimeType: mimeType || null,
+        r2Key: trimmedKey,
+        mimeType: FILE_TYPE_MIME_MAP[fileType as SupportedFileType],
       })
       .returning();
 
     if (!newAsset) {
-      return NextResponse.json(
-        { error: "Internal Server Error: Failed to create asset record" },
-        { status: 500 }
-      );
+      return errRes("Internal Server Error: Failed to create asset record", 500);
     }
 
     // Trigger notification to eligible group members
@@ -272,9 +275,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ asset: newAsset }, { status: 201 });
   } catch (error) {
     console.error("Failed to register asset:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error: Could not register asset" },
-      { status: 500 }
-    );
+    return errRes("Internal Server Error: Could not register asset", 500);
   }
 }

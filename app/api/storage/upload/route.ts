@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { getLocalStorageDir } from "@/lib/r2";
+import {
+  isLocalStorage,
+  resolveSafeLocalPath,
+  verifyLocalStorageToken,
+} from "@/lib/r2";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import fs from "fs";
 import path from "path";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const ALLOWED_EXTENSIONS = [".pdf", ".md", ".pptx", ".txt", ".json"];
 
 // PUT /api/storage/upload?key=[key] - Local storage upload endpoint with server-side content verification
 export async function PUT(req: NextRequest) {
@@ -13,8 +19,26 @@ export async function PUT(req: NextRequest) {
     return authResult.response;
   }
 
+  if (!isLocalStorage()) {
+    return NextResponse.json(
+      { error: "Forbidden: Local storage disabled" },
+      { status: 403 }
+    );
+  }
+
+  const userId = authResult.context.userId;
+  const rateLimitResult = checkRateLimit(`storage_upload:${userId}`, {
+    windowMs: 60_000,
+    maxRequests: 20,
+  });
+  if (!rateLimitResult.success) {
+    return rateLimitExceededResponse(rateLimitResult);
+  }
+
   const { searchParams } = new URL(req.url);
   const key = searchParams.get("key");
+  const exp = searchParams.get("exp") ?? "";
+  const sig = searchParams.get("sig") ?? "";
 
   if (!key) {
     return NextResponse.json(
@@ -23,29 +47,29 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  // Security check: prevent directory traversal
-  if (key.includes("..") || path.isAbsolute(key)) {
+  if (!verifyLocalStorageToken("upload", key, exp, sig)) {
+    return NextResponse.json(
+      { error: "Forbidden: Invalid or expired storage signature" },
+      { status: 403 }
+    );
+  }
+
+  let filePath: string;
+  try {
+    filePath = resolveSafeLocalPath(key);
+  } catch {
     return NextResponse.json(
       { error: "Forbidden: Invalid storage key path" },
       { status: 403 }
     );
   }
 
-  const normalized = path.normalize(key).replace(/^\/+/, "");
-  const lowerKey = normalized.toLowerCase();
-
-  // Enforce disallowed file extensions (HTML, SVG, executables)
-  if (
-    lowerKey.endsWith(".html") ||
-    lowerKey.endsWith(".htm") ||
-    lowerKey.endsWith(".svg") ||
-    lowerKey.endsWith(".exe") ||
-    lowerKey.endsWith(".sh") ||
-    lowerKey.endsWith(".js")
-  ) {
+  const lowerKey = key.toLowerCase();
+  if (!ALLOWED_EXTENSIONS.some((ext) => lowerKey.endsWith(ext))) {
     return NextResponse.json(
       {
-        error: "Validation Error: HTML, SVG, and script uploads are forbidden",
+        error:
+          "Validation Error: Unsupported file extension. Allowed: .pdf, .md, .pptx, .txt, .json",
       },
       { status: 400 }
     );
@@ -67,22 +91,21 @@ export async function PUT(req: NextRequest) {
 
     const buffer = Buffer.from(arrayBuffer);
 
-    // Deep content inspection: check magic bytes and reject embedded script/HTML/SVG
-    const headerSnippet = buffer
-      .subarray(0, 512)
-      .toString("utf-8")
-      .toLowerCase();
-    if (
-      headerSnippet.includes("<script") ||
-      headerSnippet.includes("<html") ||
-      headerSnippet.includes("<!doctype html") ||
-      headerSnippet.includes("<svg") ||
-      headerSnippet.includes("javascript:")
-    ) {
-      return NextResponse.json(
-        { error: "Validation Error: Malicious or executable content detected" },
-        { status: 400 }
-      );
+    // Deep content inspection on text/markdown uploads (full UTF-8 scan)
+    if (lowerKey.endsWith(".md") || lowerKey.endsWith(".txt")) {
+      const fullText = buffer.toString("utf-8").toLowerCase();
+      if (
+        fullText.includes("<script") ||
+        fullText.includes("<html") ||
+        fullText.includes("<!doctype html") ||
+        fullText.includes("<svg") ||
+        fullText.includes("javascript:")
+      ) {
+        return NextResponse.json(
+          { error: "Validation Error: Malicious or executable content detected" },
+          { status: 400 }
+        );
+      }
     }
 
     // PDF magic bytes check
@@ -121,16 +144,21 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    const filePath = path.join(getLocalStorageDir(), normalized);
-
     await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.promises.writeFile(filePath, buffer);
+    await fs.promises.writeFile(filePath, buffer, { flag: "wx" });
 
+    const normalized = path.posix.normalize(key).replace(/^\/+/, "");
     return NextResponse.json(
       { success: true, key: normalized, sizeBytes },
       { status: 200 }
     );
   } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
+      return NextResponse.json(
+        { error: "Conflict: Storage key already exists" },
+        { status: 409 }
+      );
+    }
     console.error("Failed to write file in local storage:", error);
     return NextResponse.json(
       { error: "Internal Server Error: Could not save file to local storage" },

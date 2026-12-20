@@ -13,7 +13,7 @@ import {
   type BulletGameMode,
   type IntensityLevel,
 } from "@/lib/exam-prep/grader/constants";
-import { examBulletAttempts, examRubrics } from "@/models";
+import { examBulletAttempts, examChallenges, examRubrics } from "@/models";
 import { jsonError, parseJsonObject, trimNonEmpty } from "../../_shared";
 
 type RouteContext = { params: Promise<{ groupId: string }> };
@@ -75,6 +75,32 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       if (!isCreator) {
         return jsonError("Forbidden: This rubric is not published yet", 403);
       }
+    }
+
+    const challenges = await db
+      .select({
+        id: examChallenges.id,
+        startTime: examChallenges.startTime,
+        windowMinutes: examChallenges.windowMinutes,
+      })
+      .from(examChallenges)
+      .where(
+        and(
+          eq(examChallenges.rubricId, rubric.id),
+          eq(examChallenges.groupId, groupId)
+        )
+      );
+
+    const nowMs = Date.now();
+    if (
+      challenges.some(
+        (c) => nowMs < new Date(c.startTime).getTime() + c.windowMinutes * 60_000
+      )
+    ) {
+      return jsonError(
+        "Solo play is paused while a peer challenge on this rubric is scheduled or active.",
+        409
+      );
     }
 
     const startedAt = new Date();

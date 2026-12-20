@@ -68,6 +68,7 @@ export async function streamGroqCompletion(
         temperature: 0.6,
         stream: true,
       }),
+      signal: AbortSignal.timeout(25_000),
     }
   );
 

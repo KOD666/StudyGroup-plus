@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, asc } from "drizzle-orm";
+import { eq, and, isNull, asc } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   quizAttempts,
   quizAnswers,
   quizQuestions,
+  quizQuestionSets,
   quizContests,
 } from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
@@ -47,6 +48,25 @@ export async function POST(
     if (!attempt) {
       return NextResponse.json(
         { error: "Not Found: Attempt not found" },
+        { status: 404 }
+      );
+    }
+
+    const [set] = await db
+      .select({ id: quizQuestionSets.id })
+      .from(quizQuestionSets)
+      .where(
+        and(
+          eq(quizQuestionSets.id, attempt.setId),
+          eq(quizQuestionSets.groupId, groupId),
+          isNull(quizQuestionSets.deletedAt)
+        )
+      )
+      .limit(1);
+
+    if (!set) {
+      return NextResponse.json(
+        { error: "Not Found: Attempt does not belong to an active set in this lounge" },
         { status: 404 }
       );
     }

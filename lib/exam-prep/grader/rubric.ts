@@ -1,4 +1,5 @@
 import { callStructuredJson, getConfiguredProviders } from "@/lib/ai/router";
+import { sanitizeUntrustedDelimiterText } from "@/lib/ai/types";
 import type { RubricPointRecord } from "@/models/ExamGrader";
 
 export interface BuildRubricDraftParams {
@@ -61,24 +62,24 @@ function buildRubricPrompts(params: BuildRubricDraftParams, targetCount: number)
 
   const blocks = [
     "--- UNTRUSTED QUESTION ---",
-    params.questionText.trim(),
+    sanitizeUntrustedDelimiterText(params.questionText.trim()),
     "--- END UNTRUSTED QUESTION ---",
   ];
 
   if (params.universityPresetText?.trim()) {
     blocks.push(
       "--- UNTRUSTED UNIVERSITY PRESET ---",
-      params.universityPresetText.trim(),
+      sanitizeUntrustedDelimiterText(params.universityPresetText.trim()),
       "--- END UNTRUSTED UNIVERSITY PRESET ---"
     );
   }
 
   blocks.push("--- UNTRUSTED SOURCE MATERIAL ---");
   if (params.modelAnswerText?.trim()) {
-    blocks.push(`Model Answer:\n${params.modelAnswerText.trim()}`);
+    blocks.push(`Model Answer:\n${sanitizeUntrustedDelimiterText(params.modelAnswerText.trim())}`);
   }
   if (params.retrievedContext?.trim()) {
-    blocks.push(`Retrieved Context:\n${params.retrievedContext.trim()}`);
+    blocks.push(`Retrieved Context:\n${sanitizeUntrustedDelimiterText(params.retrievedContext.trim())}`);
   }
   blocks.push("--- END UNTRUSTED SOURCE MATERIAL ---");
 
@@ -100,10 +101,11 @@ function validateDraftPayload(
     if (typeof obj.text !== "string") continue;
     const text = cleanText(obj.text);
     if (!text) continue;
-    const weight =
-      typeof obj.weight === "number" && Number.isFinite(obj.weight) && obj.weight >= 1
+    const rawWeight =
+      typeof obj.weight === "number" && Number.isFinite(obj.weight)
         ? Math.round(obj.weight)
         : 1;
+    const weight = Math.min(50, Math.max(1, rawWeight));
     valid.push({ pointId: `p${valid.length + 1}`, text, weight });
     if (valid.length >= maxPoints) break;
   }

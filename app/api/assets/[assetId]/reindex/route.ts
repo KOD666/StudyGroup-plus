@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canAccessAsset, isGroupCreator } from "@/lib/permissions";
 import { indexAssetChunks } from "@/lib/rag/indexer";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { assets } from "@/models";
 
 // POST /api/assets/[assetId]/reindex - Force re-index chunks for an asset
@@ -25,6 +26,13 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
+  const rateLimitResult = checkRateLimit(
+    `asset_reindex:${currentUserId}:${assetId}`,
+    { windowMs: 60_000, maxRequests: 5 }
+  );
+  if (!rateLimitResult.success) {
+    return rateLimitExceededResponse(rateLimitResult);
+  }
 
   try {
     const [asset] = await db

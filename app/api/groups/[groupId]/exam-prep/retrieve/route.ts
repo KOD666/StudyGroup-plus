@@ -58,14 +58,21 @@ function parseBody(raw: unknown): {
   if (body.assetIds !== undefined) {
     if (
       !Array.isArray(body.assetIds) ||
-      !body.assetIds.every((id) => typeof id === "string" && id.trim().length > 0)
+      body.assetIds.length > 50 ||
+      !body.assetIds.every(
+        (id) =>
+          typeof id === "string" &&
+          id.trim().length > 0 &&
+          id.trim().length <= 128
+      )
     ) {
       return {
         valid: false,
-        message: "Validation Error: assetIds must be an array of non-empty strings",
+        message:
+          "Validation Error: assetIds must be an array of up to 50 valid string IDs",
       };
     }
-    assetIds = body.assetIds;
+    assetIds = body.assetIds.map((id) => id.trim());
   }
 
   return { valid: true, query, topK, assetIds };

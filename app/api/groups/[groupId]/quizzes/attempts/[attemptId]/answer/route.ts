@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { quizAttempts, quizAnswers, quizContests } from "@/models";
+import {
+  quizAttempts,
+  quizAnswers,
+  quizContests,
+  quizQuestionSets,
+  quizQuestions,
+} from "@/models";
 import { getGroupMembership } from "@/lib/permissions";
 
 export async function POST(
@@ -42,6 +48,25 @@ export async function POST(
     if (!attempt) {
       return NextResponse.json(
         { error: "Not Found: Attempt not found" },
+        { status: 404 }
+      );
+    }
+
+    const [set] = await db
+      .select({ id: quizQuestionSets.id })
+      .from(quizQuestionSets)
+      .where(
+        and(
+          eq(quizQuestionSets.id, attempt.setId),
+          eq(quizQuestionSets.groupId, groupId),
+          isNull(quizQuestionSets.deletedAt)
+        )
+      )
+      .limit(1);
+
+    if (!set) {
+      return NextResponse.json(
+        { error: "Not Found: Attempt does not belong to an active set in this lounge" },
         { status: 404 }
       );
     }
@@ -106,6 +131,24 @@ export async function POST(
       return NextResponse.json(
         { error: "Validation Error: chosenOption must be an integer between 0 and 5" },
         { status: 400 }
+      );
+    }
+
+    const [question] = await db
+      .select({ id: quizQuestions.id })
+      .from(quizQuestions)
+      .where(
+        and(
+          eq(quizQuestions.id, questionId),
+          eq(quizQuestions.setId, attempt.setId)
+        )
+      )
+      .limit(1);
+
+    if (!question) {
+      return NextResponse.json(
+        { error: "Not Found: Question does not belong to this quiz set" },
+        { status: 404 }
       );
     }
 
