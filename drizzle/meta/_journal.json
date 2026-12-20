@@ -50,6 +50,13 @@
       "when": 1797751484624,
       "tag": "0006_dizzy_the_twelve",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797752640791,
+      "tag": "0007_bitter_kate_bishop",
+      "breakpoints": true
     }
   ]
 }

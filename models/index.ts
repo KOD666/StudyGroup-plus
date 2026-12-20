@@ -16,6 +16,11 @@ import {
   quizAttempts,
   quizAnswers,
 } from "./Quiz";
+import {
+  examBlueprints,
+  examPapers,
+  examPaperQuestions,
+} from "./ExamBlueprint";
 
 export * from "./User";
 export * from "./Group";
@@ -28,6 +33,7 @@ export * from "./Notification";
 export * from "./ScheduledSession";
 export * from "./LiveSessionMessage";
 export * from "./Quiz";
+export * from "./ExamBlueprint";
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
@@ -216,3 +222,49 @@ export const quizAnswersRelations = relations(quizAnswers, ({ one }) => ({
     references: [quizQuestions.id],
   }),
 }));
+
+export const examBlueprintsRelations = relations(
+  examBlueprints,
+  ({ one, many }) => ({
+    group: one(groups, {
+      fields: [examBlueprints.groupId],
+      references: [groups.id],
+    }),
+    creator: one(users, {
+      fields: [examBlueprints.creatorId],
+      references: [users.id],
+    }),
+    papers: many(examPapers),
+    questions: many(examPaperQuestions),
+  })
+);
+
+export const examPapersRelations = relations(examPapers, ({ one, many }) => ({
+  blueprint: one(examBlueprints, {
+    fields: [examPapers.blueprintId],
+    references: [examBlueprints.id],
+  }),
+  group: one(groups, {
+    fields: [examPapers.groupId],
+    references: [groups.id],
+  }),
+  sourceAsset: one(assets, {
+    fields: [examPapers.sourceAssetId],
+    references: [assets.id],
+  }),
+  questions: many(examPaperQuestions),
+}));
+
+export const examPaperQuestionsRelations = relations(
+  examPaperQuestions,
+  ({ one }) => ({
+    paper: one(examPapers, {
+      fields: [examPaperQuestions.paperId],
+      references: [examPapers.id],
+    }),
+    blueprint: one(examBlueprints, {
+      fields: [examPaperQuestions.blueprintId],
+      references: [examBlueprints.id],
+    }),
+  })
+);

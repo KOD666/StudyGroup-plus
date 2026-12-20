@@ -13,7 +13,7 @@
 - [x] **Commit 4**: `models/AssetChunk.ts` + migration, `lib/rag/{bm25,indexer,retriever}.ts`, 334-page real notes benchmark + retrieval eval, tests
 
 ## Phase 2: Pass Blueprint + Backtest
-- [ ] **Commit 5**: `models/ExamBlueprint.ts` + migration, `lib/exam-prep/blueprint/*`, blueprint API route, tests
+- [x] **Commit 5**: `models/ExamBlueprint.ts` + migration, `lib/exam-prep/blueprint/*`, blueprint API route, tests
 - [ ] **Commit 6**: `components/exam-prep/blueprint/*`, leave-one-paper-out backtest eval, tests
 
 ## Phase 3: Bullet Game & Rubric Grader + Grader Eval
