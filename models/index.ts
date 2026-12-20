@@ -21,6 +21,11 @@ import {
   examPapers,
   examPaperQuestions,
 } from "./ExamBlueprint";
+import {
+  examUniversityPresets,
+  examRubrics,
+  examBulletAttempts,
+} from "./ExamGrader";
 
 export * from "./User";
 export * from "./Group";
@@ -34,6 +39,7 @@ export * from "./ScheduledSession";
 export * from "./LiveSessionMessage";
 export * from "./Quiz";
 export * from "./ExamBlueprint";
+export * from "./ExamGrader";
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
@@ -265,6 +271,59 @@ export const examPaperQuestionsRelations = relations(
     blueprint: one(examBlueprints, {
       fields: [examPaperQuestions.blueprintId],
       references: [examBlueprints.id],
+    }),
+  })
+);
+
+export const examUniversityPresetsRelations = relations(
+  examUniversityPresets,
+  ({ one, many }) => ({
+    group: one(groups, {
+      fields: [examUniversityPresets.groupId],
+      references: [groups.id],
+    }),
+    creator: one(users, {
+      fields: [examUniversityPresets.creatorId],
+      references: [users.id],
+    }),
+    rubrics: many(examRubrics),
+  })
+);
+
+export const examRubricsRelations = relations(examRubrics, ({ one, many }) => ({
+  group: one(groups, {
+    fields: [examRubrics.groupId],
+    references: [groups.id],
+  }),
+  creator: one(users, {
+    fields: [examRubrics.creatorId],
+    references: [users.id],
+  }),
+  sourceAsset: one(assets, {
+    fields: [examRubrics.sourceAssetId],
+    references: [assets.id],
+  }),
+  preset: one(examUniversityPresets, {
+    fields: [examRubrics.presetId],
+    references: [examUniversityPresets.id],
+  }),
+  attempts: many(examBulletAttempts),
+}));
+
+export const examBulletAttemptsRelations = relations(
+  examBulletAttempts,
+  ({ one }) => ({
+    group: one(groups, {
+      fields: [examBulletAttempts.groupId],
+      references: [groups.id],
+    }),
+    rubric: one(examRubrics, {
+      fields: [examBulletAttempts.rubricId],
+      references: [examRubrics.id],
+    }),
+    user: one(users, {
+      fields: [examBulletAttempts.userId],
+      references: [users.id],
     }),
   })
 );

@@ -57,6 +57,13 @@
       "when": 1797752640791,
       "tag": "0007_bitter_kate_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797753237592,
+      "tag": "0008_foamy_thunderbolt_ross",
+      "breakpoints": true
     }
   ]
 }

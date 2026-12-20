@@ -17,7 +17,7 @@
 - [x] **Commit 6**: `components/exam-prep/blueprint/*`, leave-one-paper-out backtest eval, tests
 
 ## Phase 3: Bullet Game & Rubric Grader + Grader Eval
-- [ ] **Commit 7**: `models/ExamGrader.ts` + migration, `lib/exam-prep/grader/*`, rubrics & bullet-game API routes, tests
+- [x] **Commit 7**: `models/ExamGrader.ts` + migration, `lib/exam-prep/grader/*`, rubrics & bullet-game API routes, tests
 - [ ] **Commit 8**: `components/exam-prep/bullet-game/*`, tab-switch tracking, grader eval (Spearman, MAE, 3-rerun stability, junk set), tests
 
 ## Phase 4: Acronym Game
