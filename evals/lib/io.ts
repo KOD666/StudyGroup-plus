@@ -95,24 +95,36 @@ export async function readLatestEvalResult(
 
   if (jsonFiles.length === 0) return null;
 
-  const withStats = await Promise.all(
+  const candidates = await Promise.all(
     jsonFiles.map(async (filename) => {
-      const stat = await fs.stat(path.join(resultsDir, filename));
-      return { filename, mtimeMs: stat.mtimeMs };
+      const fullPath = path.join(resultsDir, filename);
+      const [stat, raw] = await Promise.all([
+        fs.stat(fullPath),
+        fs.readFile(fullPath, "utf8"),
+      ]);
+      const result = JSON.parse(raw) as EvalRunResult;
+      const generatedMs = Date.parse(result.generatedAt);
+      return {
+        filename,
+        result,
+        generatedMs: Number.isFinite(generatedMs) ? generatedMs : 0,
+        mtimeMs: stat.mtimeMs,
+      };
     }),
   );
 
-  withStats.sort((a, b) => {
-    if (a.filename !== b.filename) {
-      return a.filename > b.filename ? -1 : 1;
+  candidates.sort((a, b) => {
+    if (a.generatedMs !== b.generatedMs) {
+      return b.generatedMs - a.generatedMs;
     }
-    return b.mtimeMs - a.mtimeMs;
+    if (a.mtimeMs !== b.mtimeMs) {
+      return b.mtimeMs - a.mtimeMs;
+    }
+    return a.filename > b.filename ? -1 : a.filename < b.filename ? 1 : 0;
   });
 
-  const latest = withStats[0];
+  const latest = candidates[0];
   if (!latest) return null;
 
-  const raw = await fs.readFile(path.join(resultsDir, latest.filename), "utf8");
-  const result = JSON.parse(raw) as EvalRunResult;
-  return { filename: latest.filename, result };
+  return { filename: latest.filename, result: latest.result };
 }

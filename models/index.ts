@@ -3,6 +3,7 @@ import { users } from "./User";
 import { groups } from "./Group";
 import { memberships } from "./Membership";
 import { assets } from "./Asset";
+import { assetChunks } from "./AssetChunk";
 import { sessions } from "./Session";
 import { groupMessages } from "./GroupMessage";
 import { notifications } from "./Notification";
@@ -20,6 +21,7 @@ export * from "./User";
 export * from "./Group";
 export * from "./Membership";
 export * from "./Asset";
+export * from "./AssetChunk";
 export * from "./Session";
 export * from "./GroupMessage";
 export * from "./Notification";
@@ -70,7 +72,19 @@ export const assetsRelations = relations(assets, ({ one, many }) => ({
     fields: [assets.uploaderId],
     references: [users.id],
   }),
+  chunks: many(assetChunks),
   sessions: many(sessions),
+}));
+
+export const assetChunksRelations = relations(assetChunks, ({ one }) => ({
+  asset: one(assets, {
+    fields: [assetChunks.assetId],
+    references: [assets.id],
+  }),
+  group: one(groups, {
+    fields: [assetChunks.groupId],
+    references: [groups.id],
+  }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one, many }) => ({

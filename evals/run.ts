@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_DATA_DIR, getGitMetadata, writeEvalResult } from "./lib/io.ts";
@@ -7,6 +8,20 @@ import { runBlueprintEval } from "./runners/blueprint.ts";
 import { runGraderEval } from "./runners/grader.ts";
 import { runRetrievalEval } from "./runners/retrieval.ts";
 
+async function loadMeasuredBenchmarks(
+  dataDir: string
+): Promise<EvalRunResult["benchmarks"]> {
+  try {
+    const raw = await fs.readFile(
+      path.join(dataDir, "benchmark-measured.json"),
+      "utf-8"
+    );
+    return JSON.parse(raw) as EvalRunResult["benchmarks"];
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Runs all evaluation suites, persists the result JSON, and returns the written metadata.
  */
@@ -15,11 +30,12 @@ export async function runAllEvals(options?: {
   resultsDir?: string;
 }): Promise<{ filepath: string; filename: string; result: EvalRunResult }> {
   const dataDir = options?.dataDir ?? DEFAULT_DATA_DIR;
-  const [retrieval, blueprint, grader, acronyms] = await Promise.all([
+  const [retrieval, blueprint, grader, acronyms, benchmarks] = await Promise.all([
     runRetrievalEval(dataDir),
     runBlueprintEval(dataDir),
     runGraderEval(dataDir),
     runAcronymEval(dataDir),
+    loadMeasuredBenchmarks(dataDir),
   ]);
 
   const { commit, branch } = getGitMetadata();
@@ -28,7 +44,7 @@ export async function runAllEvals(options?: {
     commit,
     branch,
     datasets: { retrieval, blueprint, grader, acronyms },
-    benchmarks: null,
+    benchmarks: benchmarks ?? null,
   };
 
   const { filepath, filename } = await writeEvalResult(result, options?.resultsDir);

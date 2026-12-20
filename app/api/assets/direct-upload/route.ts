@@ -7,6 +7,7 @@ import { isGroupMember } from "@/lib/permissions";
 import { generateRandomR2Key, putR2Blob } from "@/lib/r2";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { notifyAssetUploaded } from "@/lib/notifications";
+import { indexAssetSafe } from "@/lib/rag/indexer";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -229,6 +230,8 @@ export async function POST(req: NextRequest) {
       assetTitle: newAsset.title,
       uploaderUserId: currentUserId,
     });
+
+    await indexAssetSafe(newAsset.id);
 
     return NextResponse.json(
       {

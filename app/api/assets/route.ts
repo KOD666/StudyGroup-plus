@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { assets, groups, memberships, SupportedFileType } from "@/models";
 import { getGroupMembership, isGroupMember } from "@/lib/permissions";
 import { notifyAssetUploaded } from "@/lib/notifications";
+import { indexAssetSafe } from "@/lib/rag/indexer";
 
 const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "pdf",
@@ -265,6 +266,8 @@ export async function POST(req: NextRequest) {
       assetTitle: newAsset.title,
       uploaderUserId: currentUserId,
     });
+
+    await indexAssetSafe(newAsset.id);
 
     return NextResponse.json({ asset: newAsset }, { status: 201 });
   } catch (error) {

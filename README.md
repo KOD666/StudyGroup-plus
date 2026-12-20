@@ -200,7 +200,7 @@ _Note: LiveKit and Coturn run on your external VPS. Only the connection paramete
 <!-- EVAL_RESULTS_START -->
 ## Measured Evaluation Results
 
-Source: `evals/results/2026-12-20-8b96597.json` · Commit: `8b96597` · Branch: `main` · Generated (UTC): `2026-12-20T06:59:04.918Z`
+Source: `evals/results/2026-12-20-7284823.json` · Commit: `7284823` · Branch: `main` · Generated (UTC): `2026-12-20T07:40:52.165Z`
 
 | Dataset | Status / Note | Sample Size (n) | Small Sample | Measured Metrics | Baselines |
 | --- | --- | --- | --- | --- | --- |
@@ -208,6 +208,19 @@ Source: `evals/results/2026-12-20-8b96597.json` · Commit: `8b96597` · Branch: 
 | Pass Blueprint | Not yet run (awaiting labeled data) — Awaiting PYQ papers in evals/data/papers.json | 0 | yes | — | — |
 | Bullet Grader | Not yet run (awaiting labeled data) — Awaiting labeled grading data in evals/data/grading.json | 0 | yes | — | — |
 | Acronym Spot-Check | Not yet run (awaiting labeled data) — Awaiting spot-checked acronym pairs in evals/data/acronyms.json | 0 | yes | — | — |
+
+### Measured 355-Page Benchmark
+
+| Metric | Measured Value |
+| --- | --- |
+| sourceAssetTitle | CTI Mid + Endsem IMP.pdf |
+| pageCount | 334 |
+| chunkCount | 348 |
+| indexTimeMs | 6327.71 |
+| searchTimeMsMedian | 26.002 |
+| heapUsedBytes | 84721376 |
+| neonStoredBytes | 481704 |
+| tokensPerGroqCallAvg | 1597 |
 <!-- EVAL_RESULTS_END -->
 
 ## License

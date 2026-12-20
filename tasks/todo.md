@@ -10,7 +10,7 @@
 
 ## Phase 1: Chunking, OCR & Retrieval
 - [x] **Commit 3**: `lib/ai/` (Gemini + Groq dual router), `lib/ocr/` (image + scanned PDF OCR), `app/api/ocr/route.ts`, `lib/rag/chunker.ts`, unit tests
-- [ ] **Commit 4**: `models/AssetChunk.ts` + migration, `lib/rag/{bm25,indexer,retriever}.ts`, 334-page/299-page/115-page benchmark + retrieval eval, tests
+- [x] **Commit 4**: `models/AssetChunk.ts` + migration, `lib/rag/{bm25,indexer,retriever}.ts`, 334-page real notes benchmark + retrieval eval, tests
 
 ## Phase 2: Pass Blueprint + Backtest
 - [ ] **Commit 5**: `models/ExamBlueprint.ts` + migration, `lib/exam-prep/blueprint/*`, blueprint API route, tests

@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { assets } from "@/models";
 import { canAccessAsset, isGroupCreator } from "@/lib/permissions";
+import { deleteAssetChunksSafe } from "@/lib/rag/indexer";
 
 // GET /api/assets/[assetId] - Get asset metadata (strictly gated by canAccessAsset)
 export async function GET(
@@ -113,6 +114,8 @@ export async function DELETE(
       .update(assets)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(eq(assets.id, assetId));
+
+    await deleteAssetChunksSafe(assetId);
 
     return NextResponse.json(
       { message: "Asset deleted successfully" },
