@@ -26,6 +26,7 @@ import {
   examRubrics,
   examBulletAttempts,
 } from "./ExamGrader";
+import { examAcronyms } from "./ExamAcronym";
 
 export * from "./User";
 export * from "./Group";
@@ -40,6 +41,7 @@ export * from "./LiveSessionMessage";
 export * from "./Quiz";
 export * from "./ExamBlueprint";
 export * from "./ExamGrader";
+export * from "./ExamAcronym";
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
@@ -327,3 +329,18 @@ export const examBulletAttemptsRelations = relations(
     }),
   })
 );
+
+export const examAcronymsRelations = relations(examAcronyms, ({ one }) => ({
+  group: one(groups, {
+    fields: [examAcronyms.groupId],
+    references: [groups.id],
+  }),
+  asset: one(assets, {
+    fields: [examAcronyms.assetId],
+    references: [assets.id],
+  }),
+  creator: one(users, {
+    fields: [examAcronyms.creatorId],
+    references: [users.id],
+  }),
+}));

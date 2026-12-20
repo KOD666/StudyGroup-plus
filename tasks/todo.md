@@ -21,7 +21,7 @@
 - [x] **Commit 8**: `components/exam-prep/bullet-game/*`, tab-switch tracking, grader eval (Spearman, MAE, 3-rerun stability, junk set), tests
 
 ## Phase 4: Acronym Game
-- [ ] **Commit 9**: `models/ExamAcronym.ts` + migration, `lib/exam-prep/acronyms/*`, acronym API + 45s game UI + 100-pair eval runner, tests
+- [x] **Commit 9**: `models/ExamAcronym.ts` + migration, `lib/exam-prep/acronyms/*`, acronym API + 45s game UI + 100-pair eval runner, tests
 
 ## Phase 5: Peer Challenges
 - [ ] **Commit 10**: `models/ExamChallenge.ts` + migration, `lib/exam-prep/challenges/*`, challenges API + daily AI cap, tests
