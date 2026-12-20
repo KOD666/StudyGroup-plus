@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-12-20T06:59:04.918Z",
+  "commit": "8b96597",
+  "branch": "main",
+  "datasets": {
+    "retrieval": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "baseline": null,
+      "note": "Awaiting labeled data in evals/data/retrieval.json"
+    },
+    "blueprint": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "baselines": null,
+      "note": "Awaiting PYQ papers in evals/data/papers.json"
+    },
+    "grader": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "junkCheck": null,
+      "note": "Awaiting labeled grading data in evals/data/grading.json"
+    },
+    "acronyms": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "note": "Awaiting spot-checked acronym pairs in evals/data/acronyms.json"
+    }
+  },
+  "benchmarks": null
+}

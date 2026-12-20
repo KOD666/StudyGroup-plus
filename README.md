@@ -197,6 +197,19 @@ _Note: LiveKit and Coturn run on your external VPS. Only the connection paramete
 
 ---
 
+<!-- EVAL_RESULTS_START -->
+## Measured Evaluation Results
+
+Source: `evals/results/2026-12-20-8b96597.json` · Commit: `8b96597` · Branch: `main` · Generated (UTC): `2026-12-20T06:59:04.918Z`
+
+| Dataset | Status / Note | Sample Size (n) | Small Sample | Measured Metrics | Baselines |
+| --- | --- | --- | --- | --- | --- |
+| Retrieval | Not yet run (awaiting labeled data) — Awaiting labeled data in evals/data/retrieval.json | 0 | yes | — | — |
+| Pass Blueprint | Not yet run (awaiting labeled data) — Awaiting PYQ papers in evals/data/papers.json | 0 | yes | — | — |
+| Bullet Grader | Not yet run (awaiting labeled data) — Awaiting labeled grading data in evals/data/grading.json | 0 | yes | — | — |
+| Acronym Spot-Check | Not yet run (awaiting labeled data) — Awaiting spot-checked acronym pairs in evals/data/acronyms.json | 0 | yes | — | — |
+<!-- EVAL_RESULTS_END -->
+
 ## License
 
 MIT License. Designed with the Editorial Academic Workspace theme.

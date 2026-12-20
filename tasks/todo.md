@@ -4,8 +4,8 @@
 - [x] Audit `BACKEND_PROGRESS.md` and `FRONTEND_PROGRESS.md` for existing inaccuracies
 - [x] Check current Vercel, Groq, and Neon docs for real platform limits
 - [x] Write `tasks/spec.md`, `tasks/plan.md`, `tasks/todo.md`
-- [ ] **Commit 1**: `.gitignore` for `evals/data/`, dataset templates (`*.template.json`), `evals/lib/stats.ts`, `evals/lib/baselines.ts`, and `tests/evals-stats.test.ts`
-- [ ] **Commit 2**: `evals/runners/*`, `evals/run.ts`, `evals/generate-readme.ts`, `package.json` scripts, initial `evals/results/*.json`, `README.md` accuracy section, and `tests/evals-runner.test.ts`
+- [x] **Commit 1**: `.gitignore` for `evals/data/`, dataset templates (`*.template.json`), `evals/lib/stats.ts`, `evals/lib/baselines.ts`, and `tests/evals-stats.test.ts`
+- [x] **Commit 2**: `evals/runners/*`, `evals/run.ts`, `evals/generate-readme.ts`, `package.json` scripts, initial `evals/results/*.json`, `README.md` accuracy section, and `tests/evals-runner.test.ts`
 - [ ] **STOP GATE**: Ask user for subjects, PYQ files, and 355-page notes + confirm spec/OCR dependency before Phase 1
 
 ## Phase 1: Chunking, OCR & Retrieval
