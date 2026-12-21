@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Upload, X, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload, X, FileText, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toaster";
 import { uploadLoungeAsset } from "@/lib/upload-asset";
 import { GoogleDrivePickerButton } from "@/components/files/GoogleDrivePickerButton";
 
@@ -28,6 +29,7 @@ export function UploadAssetModal({
   const [title, setTitle] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +93,7 @@ export function UploadAssetModal({
     }
 
     setIsUploading(true);
+    setUploadProgress(5);
     setError(null);
 
     try {
@@ -98,22 +101,27 @@ export function UploadAssetModal({
         groupId,
         file,
         title,
+        onProgress: (pct) => setUploadProgress(pct),
       });
 
+      setUploadProgress(100);
       setSuccess(true);
+      toast.success("Uploaded", file.name);
       setTimeout(() => {
         setSuccess(false);
+        setUploadProgress(0);
         setFile(null);
         setTitle("");
         onClose();
         onAssetUploaded();
-      }, 800);
+      }, 950);
     } catch (err: unknown) {
-      setError(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Failed to upload file. Please try again."
-      );
+          : "Failed to upload file. Please try again.";
+      setError(msg);
+      toast.error("Upload failed", msg);
     } finally {
       setIsUploading(false);
     }
@@ -167,16 +175,9 @@ export function UploadAssetModal({
 
           <form onSubmit={handleUpload} className="p-6 space-y-4">
             {error && (
-              <div className="p-3 bg-[var(--bg-inset)] border border-[var(--border-focus)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-start gap-2">
+              <div role="alert" className="p-3 bg-[var(--bg-inset)] border border-[var(--border-focus)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
-              </div>
-            )}
-
-            {success && (
-              <div className="p-3 bg-[var(--bg-inset)] border border-[var(--border-hover)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--text-primary)]" />
-                <span>Document uploaded successfully.</span>
               </div>
             )}
 
@@ -195,12 +196,12 @@ export function UploadAssetModal({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`p-6 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-all duration-[var(--dur-fast)] ${
+              className={`p-6 border rounded-[var(--radius-card)] text-center cursor-pointer transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
                 isDragging
-                  ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
+                  ? "border-solid border-[var(--text-primary)] bg-[var(--bg-inset)]"
                   : file
-                    ? "border-[var(--border-hover)] bg-[var(--bg-overlay)]"
-                    : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
+                    ? "border-dashed border-[var(--border-hover)] bg-[var(--bg-elevated)]"
+                    : "border-dashed border-[var(--border-hover)] hover:border-[var(--border-focus)] bg-[var(--bg-elevated)]"
               }`}
             >
               <input
@@ -212,7 +213,13 @@ export function UploadAssetModal({
               />
               {file ? (
                 <div className="flex flex-col items-center gap-2">
-                  <FileText className="w-8 h-8 text-[var(--text-primary)]" />
+                  <span
+                    className={`w-10 h-10 rounded-full border border-[var(--border-hairline)] grid place-items-center transition-transform duration-300 ease-[var(--ease-spring)] ${
+                      isDragging ? "-translate-y-1.5" : ""
+                    }`}
+                  >
+                    <FileText className="w-5 h-5 text-[var(--text-primary)]" />
+                  </span>
                   <span className="font-sans text-sm font-medium text-[var(--text-primary)] truncate max-w-xs">
                     {file.name}
                   </span>
@@ -222,9 +229,15 @@ export function UploadAssetModal({
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2">
-                  <Upload className="w-7 h-7 text-[var(--text-secondary)]" />
-                  <span className="font-sans text-sm font-normal text-[var(--text-primary)]">
-                    {isDragging ? "Drop file here to upload" : "Drop a file or click to choose"}
+                  <span
+                    className={`w-10 h-10 rounded-full border border-[var(--border-hairline)] grid place-items-center transition-transform duration-300 ease-[var(--ease-spring)] ${
+                      isDragging ? "-translate-y-1.5" : ""
+                    }`}
+                  >
+                    <Upload className="w-4 h-4 text-[var(--text-primary)]" />
+                  </span>
+                  <span className="font-sans text-sm font-medium text-[var(--text-primary)]">
+                    {isDragging ? "Drop file here to upload" : "Drop notes or slides here"}
                   </span>
                   <span className="font-mono text-xs text-[var(--text-secondary)]">
                     PDF, Markdown (.md), or PowerPoint (.pptx) up to 5MB
@@ -232,6 +245,45 @@ export function UploadAssetModal({
                 </div>
               )}
             </div>
+
+            {/* Active Upload Progress Row (scaled hairline, never width) */}
+            {file && (isUploading || success) && (
+              <div
+                aria-live="polite"
+                className="sg-rise-in grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 items-center px-4 py-3 rounded-[var(--radius-card)] bg-[var(--bg-inset)] border border-[var(--border-hairline)]"
+              >
+                <span className="font-sans text-xs font-medium text-[var(--text-primary)] truncate">
+                  {file.name}
+                </span>
+                <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] inline-flex items-center gap-1.5 tabular-nums">
+                  {success ? (
+                    <span className="sg-check-draw inline-flex items-center gap-1 text-[var(--text-primary)]">
+                      <svg
+                        className="w-3.5 h-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path className="sg-check-path" d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                      Uploaded
+                    </span>
+                  ) : (
+                    `${uploadProgress}%`
+                  )}
+                </span>
+                <span className="col-span-2 h-[2px] bg-[var(--border-hairline)] rounded-full overflow-hidden">
+                  <span
+                    className="block h-full bg-[var(--text-primary)] origin-left transition-transform duration-200 ease-[var(--ease-out-quart)]"
+                    style={{ transform: `scaleX(${uploadProgress / 100})` }}
+                  />
+                </span>
+              </div>
+            )}
 
             {/* Google Drive Import */}
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -266,7 +318,7 @@ export function UploadAssetModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Chapter 3 Notes & Summary"
-                className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs py-2 px-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] transition-all duration-[var(--dur-fast)]"
+                className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs py-2 px-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] transition-[border-color,box-shadow] duration-[var(--dur-fast)]"
               />
             </div>
 
@@ -297,7 +349,8 @@ export function UploadAssetModal({
                   type="submit"
                   variant="primary"
                   size="sm"
-                  isLoading={isUploading}
+                  status={isUploading ? "busy" : success ? "done" : "idle"}
+                  doneLabel="Uploaded"
                   disabled={!file}
                 >
                   Upload Document

@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { X, Copy, Check, Share2, MessageSquare, Send } from "lucide-react";
+import { X, Copy, Share2, MessageSquare, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toaster";
 
 interface InviteModalProps {
   groupName: string;
@@ -33,12 +34,14 @@ export function InviteModal({
   function handleCopyLink() {
     navigator.clipboard.writeText(inviteLink);
     setCopiedLink(true);
+    toast.copy("Link copied", "Paste it into any chat.");
     setTimeout(() => setCopiedLink(false), 1200);
   }
 
   function handleCopyCode() {
     navigator.clipboard.writeText(groupCode);
     setCopiedCode(true);
+    toast.copy("Invite code copied", `#${groupCode} is ready to paste.`);
     setTimeout(() => setCopiedCode(false), 1200);
   }
 
@@ -46,7 +49,8 @@ export function InviteModal({
     const inviteMsg = `Join our study group "${groupName}"! Use invite code #${groupCode} or open: ${inviteLink}`;
     onPostToChat(inviteMsg);
     setPostedToChat(true);
-    setTimeout(() => setPostedToChat(false), 2000);
+    toast.success("Invite posted", `Sent to ${groupName} chat.`);
+    setTimeout(() => setPostedToChat(false), 1400);
   }
 
   return (
@@ -114,15 +118,11 @@ export function InviteModal({
                   variant="secondary"
                   size="md"
                   onClick={handleCopyCode}
-                  icon={
-                    copiedCode ? (
-                      <Check className="w-4 h-4 text-[var(--text-primary)]" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )
-                  }
+                  status={copiedCode ? "done" : "idle"}
+                  doneLabel="Copied"
+                  icon={<Copy className="w-4 h-4" />}
                 >
-                  {copiedCode ? "Copied" : "Copy"}
+                  Copy code
                 </Button>
               </div>
             </div>
@@ -143,15 +143,11 @@ export function InviteModal({
                   variant="primary"
                   size="sm"
                   onClick={handleCopyLink}
-                  icon={
-                    copiedLink ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )
-                  }
+                  status={copiedLink ? "done" : "idle"}
+                  doneLabel="Copied"
+                  icon={<Copy className="w-3.5 h-3.5" />}
                 >
-                  {copiedLink ? "Copied" : "Copy Link"}
+                  Copy Link
                 </Button>
               </div>
             </div>
@@ -172,17 +168,11 @@ export function InviteModal({
                   size="sm"
                   className="w-full"
                   onClick={handlePostInviteToChat}
-                  icon={
-                    postedToChat ? (
-                      <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" />
-                    ) : (
-                      <Send className="w-3.5 h-3.5" />
-                    )
-                  }
+                  status={postedToChat ? "done" : "idle"}
+                  doneLabel="Posted to Chat"
+                  icon={<Send className="w-3.5 h-3.5" />}
                 >
-                  {postedToChat
-                    ? "Posted to Group Chat!"
-                    : "Post Invite into Chat"}
+                  Post Invite into Chat
                 </Button>
               </div>
             </div>

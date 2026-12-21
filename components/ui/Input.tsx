@@ -33,7 +33,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             className={`w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-sm py-2 ${
               icon ? "pl-9 pr-3" : "px-3"
-            } transition-all duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] disabled:opacity-40 disabled:cursor-not-allowed shadow-none ${
+            } transition-[border-color,box-shadow] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] disabled:opacity-40 disabled:cursor-not-allowed shadow-none ${
               error ? "border-[var(--border-focus)]" : ""
             } ${className}`}
             {...props}

@@ -66,3 +66,6 @@ GUIDE.md
 /evals/data/*
 !/evals/data/*.template.json
 /assets/
+
+# Accidental stray root file
+/\\

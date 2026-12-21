@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Settings, AlertCircle, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toaster";
 import { isValidYouTubeUrl } from "@/lib/utils";
 import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
 
@@ -72,11 +73,15 @@ export function LoungeSettingsModal({
       setSuccessMessage(
         finalUrl ? "YouTube link saved successfully." : "YouTube link cleared."
       );
+      toast.success(
+        finalUrl ? "Settings saved" : "YouTube link cleared",
+        finalUrl ? "Study stream updated for this lounge." : undefined
+      );
       onSaved(finalUrl);
 
       setTimeout(() => {
         onClose();
-      }, 700);
+      }, 1100);
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -190,7 +195,7 @@ export function LoungeSettingsModal({
                   }}
                   className={`w-full bg-[var(--bg-inset)] border rounded-[var(--radius-button)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none transition-colors duration-[var(--dur-fast)] ${
                     error
-                      ? "border-[#e5484d] focus:border-[#e5484d]"
+                      ? "border-[var(--border-focus)] focus:border-[var(--border-focus)]"
                       : "border-[var(--border-hairline)] focus:border-[var(--border-focus)]"
                   }`}
                 />
@@ -200,7 +205,7 @@ export function LoungeSettingsModal({
               {error && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2 mt-2.5 text-xs text-[#e5484d] font-mono leading-relaxed"
+                  className="flex items-center gap-2 mt-2.5 text-xs text-[var(--text-primary)] font-mono leading-relaxed"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{error}</span>
@@ -227,7 +232,7 @@ export function LoungeSettingsModal({
                     type="button"
                     disabled={isSaving}
                     onClick={handleClear}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-button)] text-xs font-mono text-[var(--text-secondary)] hover:text-[#e5484d] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-button)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Clear Link
@@ -249,9 +254,10 @@ export function LoungeSettingsModal({
                   variant="primary"
                   size="sm"
                   type="submit"
-                  disabled={isSaving}
+                  status={isSaving ? "busy" : successMessage ? "done" : "idle"}
+                  doneLabel="Saved"
                 >
-                  {isSaving ? "Saving..." : "Save Settings"}
+                  Save Settings
                 </Button>
               </div>
             </div>

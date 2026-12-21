@@ -30,7 +30,7 @@ export function AskAiMessageItem({ message }: AskAiMessageItemProps) {
       <div className="flex items-center gap-1.5 text-[0.6875rem] font-mono text-[var(--text-secondary)]">
         {isAssistant ? (
           <>
-            <Sparkles className="w-3 h-3 text-[#d97706]" />
+            <Sparkles className="w-3 h-3 text-[var(--text-primary)]" />
             <span className="font-medium text-[var(--text-primary)]">
               Study Assistant
             </span>
@@ -96,7 +96,7 @@ export function AskAiMessageItem({ message }: AskAiMessageItemProps) {
               >
                 {copied ? (
                   <>
-                    <Check className="w-3 h-3 text-[#10b981]" />
+                    <Check className="w-3 h-3 text-[var(--text-primary)]" />
                     <span>Copied</span>
                   </>
                 ) : (

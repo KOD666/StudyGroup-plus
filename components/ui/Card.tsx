@@ -26,7 +26,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`rounded-[var(--radius-card)] border border-[var(--border-hairline)] ${bgClass} text-[var(--text-primary)] transition-all duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] shadow-none ${
+        className={`rounded-[var(--radius-card)] border border-[var(--border-hairline)] ${bgClass} text-[var(--text-primary)] transition-[transform,border-color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] shadow-none ${
           interactive
             ? "hover:-translate-y-1 hover:border-[var(--border-hover)]"
             : ""

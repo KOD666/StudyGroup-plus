@@ -4,7 +4,30 @@ export interface UploadLoungeAssetParams {
   groupId: string;
   file: File;
   title?: string;
+  onProgress?: (percent: number) => void;
   fetchImpl?: typeof fetch;
+}
+
+function putWithProgress(
+  url: string,
+  contentType: string,
+  file: File,
+  onProgress: (percent: number) => void
+): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.min(90, Math.max(10, Math.round((ev.loaded / ev.total) * 80) + 10));
+        onProgress(pct);
+      }
+    };
+    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
+    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.send(file);
+  });
 }
 
 /**
@@ -15,6 +38,7 @@ export async function uploadLoungeAsset({
   groupId,
   file,
   title,
+  onProgress,
   fetchImpl = fetch,
 }: UploadLoungeAssetParams): Promise<void> {
   if (file.size <= 0) {
@@ -26,6 +50,7 @@ export async function uploadLoungeAsset({
 
   const documentTitle = title?.trim() || file.name;
   let uploadSucceeded = false;
+  onProgress?.(5);
 
   // 1. Primary Strategy: Direct Presigned Storage Upload
   try {
@@ -42,17 +67,30 @@ export async function uploadLoungeAsset({
     if (presignRes.ok) {
       const presignData = await presignRes.json();
       const { uploadUrl, r2Key, fileType, mimeType, uploadToken } = presignData;
+      const contentType = mimeType || file.type || "application/octet-stream";
 
-      const uploadRes = await fetchImpl(uploadUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type":
-            mimeType || file.type || "application/octet-stream",
-        },
-        body: file,
-      });
+      onProgress?.(15);
 
-      if (uploadRes.ok) {
+      let putOk = false;
+      let putStatus = 0;
+      if (
+        onProgress &&
+        fetchImpl === fetch &&
+        typeof XMLHttpRequest !== "undefined"
+      ) {
+        putOk = await putWithProgress(uploadUrl, contentType, file, onProgress);
+      } else {
+        const uploadRes = await fetchImpl(uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+          body: file,
+        });
+        putOk = uploadRes.ok;
+        putStatus = uploadRes.status;
+      }
+
+      if (putOk) {
+        onProgress?.(92);
         const saveRes = await fetchImpl("/api/assets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -68,6 +106,7 @@ export async function uploadLoungeAsset({
         });
 
         if (saveRes.ok) {
+          onProgress?.(100);
           uploadSucceeded = true;
         } else {
           const saveErr = await saveRes.json().catch(() => ({}));
@@ -79,7 +118,7 @@ export async function uploadLoungeAsset({
       } else {
         console.warn(
           "Direct upload to storage endpoint returned non-OK status:",
-          uploadRes.status
+          putStatus
         );
       }
     }
@@ -92,6 +131,7 @@ export async function uploadLoungeAsset({
 
   // 2. Resilient Server-Side Fallback Upload
   if (!uploadSucceeded) {
+    onProgress?.(45);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("groupId", groupId);
@@ -109,5 +149,6 @@ export async function uploadLoungeAsset({
           "Failed to upload file. Please check your connection and try again."
       );
     }
+    onProgress?.(100);
   }
 }

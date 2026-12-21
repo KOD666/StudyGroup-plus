@@ -7,15 +7,21 @@ import React, {
   useState,
   useCallback,
 } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
+
+export interface ThemeToggleOrigin {
+  x?: number;
+  y?: number;
+}
 
 interface ThemeContextType {
   theme: Theme;
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: ThemeToggleOrigin) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -27,6 +33,11 @@ function getSystemTheme(): ResolvedTheme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -98,10 +109,53 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [applyTheme]
   );
 
-  const toggleTheme = useCallback(() => {
-    const nextTheme: Theme = resolvedTheme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-  }, [resolvedTheme, setTheme]);
+  const toggleTheme = useCallback(
+    (origin?: ThemeToggleOrigin) => {
+      const nextTheme: Theme = resolvedTheme === "dark" ? "light" : "dark";
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
+
+      if (!doc.startViewTransition || prefersReducedMotion()) {
+        setTheme(nextTheme);
+        return;
+      }
+
+      const x = origin?.x ?? window.innerWidth / 2;
+      const y = origin?.y ?? window.innerHeight / 2;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      const transition = doc.startViewTransition(() => {
+        flushSync(() => {
+          setTheme(nextTheme);
+        });
+      });
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 650,
+              easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            }
+          );
+        })
+        .catch(() => {
+          // Ignore aborted transitions
+        });
+    },
+    [resolvedTheme, setTheme]
+  );
 
   return (
     <ThemeContext.Provider

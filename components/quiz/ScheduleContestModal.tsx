@@ -88,7 +88,7 @@ export function ScheduleContestModal({
       <div className="w-full max-w-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] text-[var(--text-primary)]">
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-[#d97706]" />
+            <Trophy className="w-5 h-5 text-[var(--text-primary)]" />
             <div>
               <h2 className="font-serif text-xl sm:text-2xl font-normal">
                 Schedule a Contest
@@ -109,8 +109,8 @@ export function ScheduleContestModal({
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-[var(--radius-button)] bg-[var(--accent-live-wash)] border border-[var(--accent-live)]/40 text-xs text-[var(--text-primary)] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#e5484d] shrink-0" />
+            <div role="alert" className="p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-xs text-[var(--text-primary)] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -124,7 +124,7 @@ export function ScheduleContestModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Weekly Speed Round: Operating Systems"
-              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none"
+              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
               maxLength={255}
               required
             />
@@ -142,7 +142,7 @@ export function ScheduleContestModal({
               <select
                 value={setId}
                 onChange={(e) => setSetId(e.target.value)}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
               >
                 {publishedSets.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -162,7 +162,7 @@ export function ScheduleContestModal({
                 type="datetime-local"
                 value={startTimeLocal}
                 onChange={(e) => setStartTimeLocal(e.target.value)}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none font-mono"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none font-mono"
                 required
               />
             </div>
@@ -174,7 +174,7 @@ export function ScheduleContestModal({
               <select
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
               >
                 <option value={10}>10 minutes</option>
                 <option value={15}>15 minutes (Standard)</option>

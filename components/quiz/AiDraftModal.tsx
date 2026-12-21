@@ -98,7 +98,7 @@ export function AiDraftModal({
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#d97706]" />
+            <Sparkles className="w-5 h-5 text-[var(--text-primary)]" />
             <div>
               <h2 className="font-serif text-xl sm:text-2xl font-normal">
                 Draft Questions with AI
@@ -162,7 +162,7 @@ export function AiDraftModal({
                 <select
                   value={selectedAssetId}
                   onChange={(e) => setSelectedAssetId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
                 >
                   {assets.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -185,7 +185,7 @@ export function AiDraftModal({
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder="Paste key concepts, lecture notes, or chapter excerpt here..."
                 rows={8}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none font-mono"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none font-mono"
               />
             </div>
           )}
@@ -197,7 +197,7 @@ export function AiDraftModal({
             <select
               value={numQuestions}
               onChange={(e) => setNumQuestions(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
             >
               <option value={3}>3 questions</option>
               <option value={5}>5 questions (Recommended)</option>
@@ -216,8 +216,8 @@ export function AiDraftModal({
           </div>
 
           {error && (
-            <div className="p-3 rounded-[var(--radius-button)] bg-[var(--accent-live-wash)] border border-[var(--accent-live)]/40 text-xs text-[var(--text-primary)] flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-[#e5484d] shrink-0 mt-0.5" />
+            <div role="alert" className="p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-xs text-[var(--text-primary)] flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-[var(--text-primary)] shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -231,7 +231,7 @@ export function AiDraftModal({
               variant="primary"
               size="md"
               disabled={isDrafting}
-              icon={<Sparkles className="w-4 h-4 text-[#d97706]" />}
+              icon={<Sparkles className="w-4 h-4 text-[var(--text-primary)]" />}
             >
               {isDrafting ? "Drafting Questions..." : "Generate Draft"}
             </Button>

@@ -4,6 +4,7 @@ import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { CustomCursor } from "@/components/motion/CustomCursor";
 import { SmoothScrollProvider } from "@/components/motion/SmoothScroll";
+import { Toaster } from "@/components/ui/Toaster";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -79,6 +80,7 @@ export default function RootLayout({
             <SmoothScrollProvider>
               <CustomCursor />
               {children}
+              <Toaster />
             </SmoothScrollProvider>
           </ThemeProvider>
         </body>

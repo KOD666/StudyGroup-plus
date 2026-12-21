@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Clock, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { BULLET_GAME_MODES, MAX_BULLET_LENGTH, MIN_BULLET_LENGTH, TAB_SWITCH_NOTICE } from "@/lib/exam-prep/grader/constants";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { TimerRing } from "@/components/ui/TimerRing";
 import { BulletResultView } from "../bullet-game/BulletResultView";
 import type { ChallengeStartResponse, ChallengeSubmitResponse } from "./types";
 
@@ -16,8 +17,6 @@ export interface ChallengePlayModalProps {
   onClose: () => void;
   onSubmitted: () => void;
 }
-
-const formatRemaining = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, onClose, onSubmitted }: ChallengePlayModalProps) {
   const [bullets, setBullets] = useState<string[]>([]);
@@ -101,10 +100,18 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
               <Badge variant="neutral">{BULLET_GAME_MODES[attempt.mode].label}</Badge>
               <Badge variant="subtle">{attempt.intensity}</Badge>
               {!result && <Badge variant="outline">Tab switches: {tabSwitchCount}</Badge>}
-              {!result && <Badge variant="neutral" className="font-mono"><Clock className="w-3 h-3" aria-hidden="true" /><span>{formatRemaining(remainingSeconds)}</span></Badge>}
             </div>
           </div>
-          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting} aria-label="Close modal"><X className="w-4 h-4" /></Button>
+          <div className="flex items-center gap-3 shrink-0">
+            {!result && (
+              <TimerRing
+                remainingSeconds={remainingSeconds}
+                totalSeconds={attempt.timeLimitSeconds}
+                label="Challenge time left"
+              />
+            )}
+            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting} aria-label="Close modal"><X className="w-4 h-4" /></Button>
+          </div>
         </div>
 
         <div className="p-6 space-y-5">

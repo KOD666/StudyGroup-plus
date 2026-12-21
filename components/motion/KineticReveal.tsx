@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion, useReducedMotion } from "framer-motion";
 
 interface KineticRevealProps {
   text: string;
@@ -11,11 +10,8 @@ interface KineticRevealProps {
 }
 
 /**
- * Word-by-word Mask Reveal Component inspired by ainsley.dev:
- * - Each word sweeps upward from behind an invisible overflow:hidden baseline mask
- * - Staggered exponential easing [0.16, 1, 0.3, 1]
- * - Defaults to inline <span> to avoid invalid nested heading (h1/h2) DOM hierarchies
- * - Instant fallback when prefers-reduced-motion is active
+ * Word-by-word Mask Reveal Component:
+ * Uses CSS keyframes so the headline never renders stuck at opacity: 0 before hydration.
  */
 export function KineticReveal({
   text,
@@ -23,30 +19,21 @@ export function KineticReveal({
   className = "",
   delay = 0,
 }: KineticRevealProps) {
-  const shouldReduceMotion = useReducedMotion();
   const words = text.split(" ");
   const Tag = as;
-
-  if (shouldReduceMotion) {
-    return <Tag className={className}>{text}</Tag>;
-  }
 
   return (
     <Tag className={`inline-flex flex-wrap gap-x-[0.26em] ${className}`}>
       {words.map((word, i) => (
         <span key={i} className="inline-block overflow-hidden py-0.5">
-          <motion.span
-            initial={{ y: "115%", opacity: 0 }}
-            animate={{ y: "0%", opacity: 1 }}
-            transition={{
-              duration: 0.8,
-              delay: delay + i * 0.045,
-              ease: [0.16, 1, 0.3, 1],
+          <span
+            style={{
+              animationDelay: `${Math.round((delay + i * 0.045) * 1000)}ms`,
             }}
-            className="inline-block will-change-transform"
+            className="sg-rise-in inline-block"
           >
             {word}
-          </motion.span>
+          </span>
         </span>
       ))}
     </Tag>

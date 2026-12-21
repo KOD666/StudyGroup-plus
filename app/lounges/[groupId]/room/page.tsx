@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { toast } from "@/components/ui/Toaster";
 import {
   Mic,
   MicOff,
@@ -441,6 +442,12 @@ export default function MeetingRoomPage() {
     remoteParticipants,
     userName: user?.fullName || "You",
   });
+
+  useEffect(() => {
+    if (!shareError) return;
+    toast.error("Screen share failed", shareError);
+    setShareError(null);
+  }, [shareError, setShareError]);
 
   // Load group details & assets
   useEffect(() => {
@@ -1622,20 +1629,6 @@ export default function MeetingRoomPage() {
       onMessagesChange={(msgs) => setInCallMessages(msgs)}
     >
       <div className="h-screen w-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans overflow-hidden select-none relative selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
-        {/* Screen Share Error Toast */}
-        {shareError && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-[var(--radius-button)] bg-[#e5484d] text-white text-xs font-mono shadow-lg flex items-center gap-2">
-            <span>{shareError}</span>
-            <button
-              type="button"
-              onClick={() => setShareError(null)}
-              className="ml-2 hover:opacity-80 cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
         {/* Hidden Audio Container for LiveKit remote tracks */}
         <div ref={audioContainerRef} className="hidden" aria-hidden="true" />
 
@@ -1717,7 +1710,7 @@ export default function MeetingRoomPage() {
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
-                  <VolumeX className="w-3 h-3 text-amber-500" />
+                  <VolumeX className="w-3 h-3 text-[var(--text-primary)]" />
                   Silent Study
                 </span>
               </button>
@@ -2437,7 +2430,7 @@ export default function MeetingRoomPage() {
                               setSelectedAsset(a);
                               handleOpenDoc(a);
                             }}
-                            className={`p-3 rounded-[var(--radius-button)] border cursor-pointer transition-all ${
+                            className={`p-3 rounded-[var(--radius-button)] border cursor-pointer transition-colors ${
                               activeMeetingDoc?.id === a.id
                                 ? "bg-[var(--bg-overlay)] border-[var(--border-hover)]"
                                 : "bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2474,7 +2467,7 @@ export default function MeetingRoomPage() {
                         <div
                           key={i}
                           onClick={() => handleOpenNote(note, i)}
-                          className={`p-3 border rounded-[var(--radius-button)] text-xs font-serif italic text-[var(--text-primary)] leading-relaxed cursor-pointer transition-all ${
+                          className={`p-3 border rounded-[var(--radius-button)] text-xs font-serif italic text-[var(--text-primary)] leading-relaxed cursor-pointer transition-colors ${
                             activeMeetingDoc?.id === `note-${i}`
                               ? "bg-[var(--bg-overlay)] border-[var(--border-hover)]"
                               : "bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2534,7 +2527,7 @@ export default function MeetingRoomPage() {
                         <div
                           key={a.id}
                           onClick={() => handleOpenCitation(a)}
-                          className={`p-3 border rounded-[var(--radius-button)] text-xs cursor-pointer transition-all ${
+                          className={`p-3 border rounded-[var(--radius-button)] text-xs cursor-pointer transition-[border-color,background-color] ${
                             activeMeetingDoc?.id === a.id
                               ? "bg-[var(--bg-overlay)] border-[var(--border-hover)]"
                               : "bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2666,7 +2659,7 @@ export default function MeetingRoomPage() {
                         key={preset.id}
                         type="button"
                         onClick={() => applyBackground(preset.id)}
-                        className={`relative group flex flex-col rounded-[var(--radius-card)] border overflow-hidden text-left transition-all duration-[var(--dur-fast)] cursor-pointer ${
+                        className={`relative group flex flex-col rounded-[var(--radius-card)] border overflow-hidden text-left transition-[border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
                           isSelected
                             ? "border-[var(--text-primary)] ring-2 ring-[var(--text-primary)]/20"
                             : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] hover:-translate-y-0.5"
@@ -2831,7 +2824,7 @@ export default function MeetingRoomPage() {
               transition={{ duration: 0.2 }}
               className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--bg-elevated)]/95 border border-[var(--border-hairline)] shadow-xl text-xs font-mono text-[var(--text-primary)] backdrop-blur-md pointer-events-none"
             >
-              <VolumeX className="w-3.5 h-3.5 text-amber-500" />
+              <VolumeX className="w-3.5 h-3.5 text-[var(--text-primary)]" />
               <span>{silentStudyNotice}</span>
             </motion.div>
           )}

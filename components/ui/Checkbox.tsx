@@ -37,7 +37,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             {...props}
           />
           <div
-            className={`w-4 h-4 rounded-[3px] border transition-all duration-[var(--dur-instant)] flex items-center justify-center ${
+            className={`w-4 h-4 rounded-[3px] border transition-[background-color,border-color,color] duration-[var(--dur-instant)] flex items-center justify-center ${
               checked
                 ? "bg-[var(--invert-bg)] border-[var(--invert-bg)] text-[var(--invert-text)]"
                 : "bg-[var(--bg-inset)] border-[var(--border-hairline)] group-hover:border-[var(--border-hover)]"

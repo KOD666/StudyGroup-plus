@@ -7,28 +7,19 @@ import {
   Search,
   Bell,
   LogOut,
-  Loader2,
   FileText,
-  Users,
   Calendar,
-  X,
   Video,
   CheckCheck,
 } from "lucide-react";
 import { UserButton, useUser, SignOutButton } from "@clerk/nextjs";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StudyGroupLogo } from "@/components/icons/StudyGroupLogo";
+import { CommandPalette } from "@/components/layout/CommandPalette";
+import { toast } from "@/components/ui/Toaster";
 
 interface AppHeaderProps {
   activeLoungesCount?: number;
-}
-
-interface SearchResultItem {
-  id: string;
-  type: "lounge" | "asset" | "session";
-  title: string;
-  subtitle: string;
-  link: string;
 }
 
 interface NotificationItem {
@@ -41,13 +32,6 @@ interface NotificationItem {
   link: string;
   readAt: string | null;
   createdAt: string;
-}
-
-interface ToastItem {
-  id: string;
-  title: string;
-  message: string;
-  link: string;
 }
 
 function formatRelativeTime(dateStr: string) {
@@ -65,53 +49,28 @@ export function AppHeader({}: AppHeaderProps) {
   const router = useRouter();
   const { user } = useUser();
 
-  // Search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [selectedSearchIndex, setSelectedSearchIndex] = useState(-1);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Command Palette state
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
 
   // Notification state
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const notificationRef = useRef<HTMLDivElement>(null);
   const isInitialLoadRef = useRef(true);
   const knownNotificationIdsRef = useRef<Set<string>>(new Set());
 
-  // Debounced search effect
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      setSearchResults([]);
-      setIsSearching(false);
-      setIsSearchOpen(false);
-      return;
-    }
-
-    setIsSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setSearchResults(data.results || []);
-          setIsSearchOpen(true);
-          setSelectedSearchIndex(-1);
-        }
-      } catch (err) {
-        console.error("Search fetch failed:", err);
-      } finally {
-        setIsSearching(false);
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsPaletteOpen((open) => !open);
       }
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   // Notifications polling (Item 9: ~20s, paused when tab hidden)
   const fetchNotifications = useCallback(async () => {
@@ -129,15 +88,14 @@ export function AppHeader({}: AppHeaderProps) {
           (n) => !n.readAt && !knownNotificationIdsRef.current.has(n.id)
         );
         if (newUnread.length > 0) {
-          setToasts((prev) => [
-            ...prev,
-            ...newUnread.map((n) => ({
-              id: n.id,
-              title: n.title,
-              message: n.message,
-              link: n.link,
-            })),
-          ]);
+          newUnread.forEach((n) => {
+            toast.info(n.title, n.message, {
+              onClick: () => {
+                markAsRead(n.id);
+                router.push(n.link);
+              },
+            });
+          });
         }
       } else {
         isInitialLoadRef.current = false;
@@ -149,7 +107,7 @@ export function AppHeader({}: AppHeaderProps) {
     } catch (err) {
       console.error("Failed to poll notifications:", err);
     }
-  }, [user]);
+  }, [user, router]);
 
   useEffect(() => {
     if (!user) return;
@@ -172,15 +130,6 @@ export function AppHeader({}: AppHeaderProps) {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [user, fetchNotifications]);
-
-  // Auto-dismiss toasts after 6s
-  useEffect(() => {
-    if (toasts.length === 0) return;
-    const timer = setTimeout(() => {
-      setToasts((prev) => prev.slice(1));
-    }, 6000);
-    return () => clearTimeout(timer);
-  }, [toasts]);
 
   // Mark notifications read
   const markAsRead = async (notificationId?: string) => {
@@ -221,16 +170,10 @@ export function AppHeader({}: AppHeaderProps) {
     router.push(item.link);
   };
 
-  // Close search and notification dropdowns on outside click
+  // Close notification dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(target)
-      ) {
-        setIsSearchOpen(false);
-      }
       if (
         notificationRef.current &&
         !notificationRef.current.contains(target)
@@ -242,66 +185,14 @@ export function AppHeader({}: AppHeaderProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isSearchOpen && searchResults.length > 0 && e.key === "ArrowDown") {
-      setIsSearchOpen(true);
-      setSelectedSearchIndex(0);
-      e.preventDefault();
-      return;
-    }
-
-    if (!isSearchOpen) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedSearchIndex((prev) =>
-        prev < searchResults.length - 1 ? prev + 1 : 0
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedSearchIndex((prev) =>
-        prev > 0 ? prev - 1 : searchResults.length - 1
-      );
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const targetIndex = selectedSearchIndex >= 0 ? selectedSearchIndex : 0;
-      if (searchResults[targetIndex]) {
-        const item = searchResults[targetIndex];
-        setIsSearchOpen(false);
-        setSearchQuery("");
-        router.push(item.link);
-      }
-    } else if (e.key === "Escape") {
-      setIsSearchOpen(false);
-      searchInputRef.current?.blur();
-    }
-  };
-
-  const handleSelectResult = (item: SearchResultItem) => {
-    setIsSearchOpen(false);
-    setSearchQuery("");
-    router.push(item.link);
-  };
-
-  const getResultIcon = (type: SearchResultItem["type"]) => {
-    switch (type) {
-      case "lounge":
-        return <Users className="w-4 h-4 text-[#d97706] shrink-0" />;
-      case "asset":
-        return <FileText className="w-4 h-4 text-[#3b82f6] shrink-0" />;
-      case "session":
-        return <Calendar className="w-4 h-4 text-[#10b981] shrink-0" />;
-    }
-  };
-
   const getNotificationIcon = (type: NotificationItem["type"]) => {
     switch (type) {
       case "session_started":
-        return <Video className="w-4 h-4 text-emerald-500 shrink-0" />;
+        return <Video className="w-4 h-4 text-[var(--text-primary)] shrink-0" />;
       case "session_scheduled":
-        return <Calendar className="w-4 h-4 text-amber-500 shrink-0" />;
+        return <Calendar className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />;
       case "asset_uploaded":
-        return <FileText className="w-4 h-4 text-blue-500 shrink-0" />;
+        return <FileText className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />;
     }
   };
 
@@ -322,104 +213,25 @@ export function AppHeader({}: AppHeaderProps) {
             </Link>
           </div>
 
-          {/* Right: Search, Notifications, User Profile, Log Out */}
+          {/* Right: Command Palette, Notifications, User Profile, Log Out */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Debounced, Server-Scoped Search Bar */}
-            <div
-              className="relative hidden sm:block w-44 md:w-56 lg:w-64 xl:w-72 2xl:w-80"
-              ref={searchContainerRef}
+            {/* Keyboard-first Command Palette Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="inline-flex items-center justify-between gap-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-xs py-1.5 px-2.5 sm:px-3 sm:w-56 md:w-64 lg:w-72 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-[border-color,color] duration-[var(--dur-fast)] font-sans cursor-pointer"
             >
-              <div className="relative flex items-center">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => {
-                    if (
-                      searchResults.length > 0 ||
-                      searchQuery.trim().length > 0
-                    ) {
-                      setIsSearchOpen(true);
-                    }
-                  }}
-                  onKeyDown={handleSearchKeyDown}
-                  placeholder="Search lounges, notes, sessions..."
-                  className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs py-1.5 pl-9 pr-8 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] transition-colors duration-[var(--dur-fast)] font-sans"
-                />
-                {isSearching ? (
-                  <Loader2 className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] animate-spin" />
-                ) : searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSearchResults([]);
-                      setIsSearchOpen(false);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-0.5"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Search Dropdown */}
-              {isSearchOpen && (
-                <div className="absolute left-0 right-0 mt-2 bg-[var(--bg-overlay)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto">
-                  {isSearching && searchResults.length === 0 ? (
-                    <div className="p-4 text-center text-[var(--text-secondary)] font-sans text-xs flex items-center justify-center gap-2">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Searching...</span>
-                    </div>
-                  ) : searchResults.length === 0 ? (
-                    <div className="p-4 text-center text-[var(--text-secondary)] font-sans text-xs">
-                      <p>No results found for &ldquo;{searchQuery}&rdquo;</p>
-                      <p className="font-mono text-[0.625rem] text-[var(--text-disabled)] mt-1">
-                        Try searching by lounge name, code, note title, or
-                        session
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="py-1">
-                      <div className="px-3 py-1.5 border-b border-[var(--border-hairline)] font-mono text-[0.625rem] text-[var(--text-secondary)] uppercase tracking-wider">
-                        Results ({searchResults.length})
-                      </div>
-                      {searchResults.map((item, index) => {
-                        const isSelected = index === selectedSearchIndex;
-                        return (
-                          <div
-                            key={`${item.type}-${item.id}`}
-                            onClick={() => handleSelectResult(item)}
-                            onMouseEnter={() => setSelectedSearchIndex(index)}
-                            className={`px-3 py-2 cursor-pointer transition-colors duration-[var(--dur-fast)] flex items-start gap-2.5 ${
-                              isSelected
-                                ? "bg-[var(--bg-inset)]"
-                                : "hover:bg-[var(--bg-inset)]"
-                            }`}
-                          >
-                            <div className="mt-0.5">
-                              {getResultIcon(item.type)}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="font-sans text-xs font-medium text-[var(--text-primary)] truncate">
-                                {item.title}
-                              </div>
-                              <div className="font-mono text-[0.6875rem] text-[var(--text-secondary)] truncate">
-                                {item.subtitle}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+              <span className="flex items-center gap-2 min-w-0">
+                <Search className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline truncate">
+                  Search groups, notes, actions...
+                </span>
+              </span>
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shrink-0">
+                Ctrl K
+              </kbd>
+            </button>
 
             {/* Stateful Notification Menu (Item 9) */}
             <div className="relative" ref={notificationRef}>
@@ -432,7 +244,7 @@ export function AppHeader({}: AppHeaderProps) {
                 <Bell className="w-4 h-4" />
                 {/* Unread count badge */}
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#e5484d] text-white font-mono text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--invert-bg)] text-[var(--invert-text)] font-mono text-[9px] font-bold flex items-center justify-center">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
@@ -446,7 +258,7 @@ export function AppHeader({}: AppHeaderProps) {
                         Notifications
                       </span>
                       {unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#e5484d]/10 text-[#e5484d] font-medium">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium">
                           {unreadCount} new
                         </span>
                       )}
@@ -510,7 +322,7 @@ export function AppHeader({}: AppHeaderProps) {
                               </p>
                             </div>
                             {isUnread && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#e5484d] mt-1.5 shrink-0" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-primary)] mt-1.5 shrink-0" />
                             )}
                           </div>
                         );
@@ -557,45 +369,10 @@ export function AppHeader({}: AppHeaderProps) {
           </div>
         </div>
       </header>
-
-      {/* Floating Real-Time Toast Notifications (Item 9) */}
-      {toasts.length > 0 && (
-        <aside
-          aria-label="Notification alerts"
-          className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-auto"
-        >
-          {toasts.map((toast) => (
-            <div
-              key={toast.id}
-              onClick={() => {
-                setToasts((prev) => prev.filter((t) => t.id !== toast.id));
-                markAsRead(toast.id);
-                router.push(toast.link);
-              }}
-              className="bg-[var(--bg-overlay)] border border-[var(--border-strong)] rounded-[var(--radius-card)] p-3 shadow-2xl cursor-pointer hover:border-[#d97706] transition-all flex items-start justify-between gap-3 animate-slide-up"
-            >
-              <div className="min-w-0">
-                <p className="font-sans text-xs font-semibold text-[var(--text-primary)]">
-                  {toast.title}
-                </p>
-                <p className="font-sans text-[0.6875rem] text-[var(--text-secondary)] mt-0.5 line-clamp-2">
-                  {toast.message}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setToasts((prev) => prev.filter((t) => t.id !== toast.id));
-                }}
-                className="text-[var(--text-disabled)] hover:text-[var(--text-primary)] p-0.5 shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </aside>
-      )}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+      />
     </>
   );
 }

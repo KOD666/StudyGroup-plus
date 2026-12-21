@@ -43,7 +43,7 @@ export function QuizHeader({
           <Button
             variant="secondary"
             size="sm"
-            icon={<Sparkles className="w-3.5 h-3.5 text-[#d97706]" />}
+            icon={<Sparkles className="w-3.5 h-3.5 text-[var(--text-primary)]" />}
             onClick={onOpenAiDraft}
           >
             Draft with AI
@@ -59,7 +59,7 @@ export function QuizHeader({
           <Button
             variant="secondary"
             size="sm"
-            icon={<Calendar className="w-3.5 h-3.5 text-[#d97706]" />}
+            icon={<Calendar className="w-3.5 h-3.5 text-[var(--text-primary)]" />}
             onClick={onOpenSchedule}
           >
             Schedule Contest

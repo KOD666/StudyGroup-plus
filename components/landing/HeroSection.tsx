@@ -56,7 +56,7 @@ export function HeroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
           {/* Left Column: Headline & Plain Intro */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 flex flex-col justify-center pt-2"
@@ -127,7 +127,7 @@ export function HeroSection() {
 
           {/* Right Column: Live Interactive Study Studio Preview with CardSpotlight & MagneticSkew */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 lg:pl-4"

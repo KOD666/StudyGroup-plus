@@ -1,15 +1,28 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, Bell, BookOpen, ArrowRight } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StudyGroupLogo } from "@/components/icons/StudyGroupLogo";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 
 export function LandingHeader() {
   const { isSignedIn } = useAuth();
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <header className="w-full sticky top-0 z-50 bg-[var(--bg-primary)]/90 backdrop-blur-md border-b border-[var(--border-hairline)]">
@@ -57,8 +70,9 @@ export function LandingHeader() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            aria-label="Search study materials"
-            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors"
+            onClick={() => setIsPaletteOpen(true)}
+            aria-label="Open command palette"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -105,6 +119,10 @@ export function LandingHeader() {
           )}
         </div>
       </div>
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+      />
     </header>
   );
 }

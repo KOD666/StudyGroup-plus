@@ -45,10 +45,12 @@ function getLiveKitConnectSources(): string[] {
 }
 
 const liveKitConnectSources = getLiveKitConnectSources().join(" ");
+const devScriptEval =
+  process.env.NODE_ENV !== "production" ? "'unsafe-eval' " : "";
 
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://apis.google.com https://www.gstatic.com;
+  script-src 'self' ${devScriptEval}'wasm-unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://*.protect.clerk.com https://accounts.google.com https://apis.google.com https://www.gstatic.com;
   worker-src 'self' blob: https://cdn.jsdelivr.net https://challenges.cloudflare.com;
   child-src 'self' blob: https://challenges.cloudflare.com https://*.protect.clerk.com https://*.clerk.accounts.dev https://*.clerk.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;

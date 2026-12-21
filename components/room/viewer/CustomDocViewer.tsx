@@ -11,7 +11,7 @@ import { PlainTextViewer } from "./PlainTextViewer";
 import { ImageViewer } from "./ImageViewer";
 import { UnsupportedDocCard } from "./UnsupportedDocCard";
 import { Button } from "@/components/ui/Button";
-import { Pin, BookOpen, Copy, Check } from "lucide-react";
+import { Pin, BookOpen, Copy } from "lucide-react";
 
 interface CustomDocViewerProps {
   doc: ActiveMeetingDoc;
@@ -193,17 +193,13 @@ export function CustomDocViewer({
               <Button
                 variant="secondary"
                 size="sm"
-                icon={
-                  copied ? (
-                    <Check className="w-3.5 h-3.5 text-[#10b981]" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )
-                }
+                status={copied ? "done" : "idle"}
+                doneLabel="Copied"
+                icon={<Copy className="w-3.5 h-3.5" />}
                 onClick={() => handleCopy(rawContent)}
                 className="text-xs"
               >
-                {copied ? "Copied" : "Copy"}
+                Copy
               </Button>
             </div>
 
@@ -224,12 +220,11 @@ export function CustomDocViewer({
                   variant="primary"
                   size="sm"
                   onClick={handleSaveNote}
-                  icon={
-                    isSavedNote ? <Check className="w-3.5 h-3.5" /> : undefined
-                  }
+                  status={isSavedNote ? "done" : "idle"}
+                  doneLabel="Saved"
                   className="text-xs"
                 >
-                  {isSavedNote ? "Note Saved" : "Save Note"}
+                  Save Note
                 </Button>
               )}
             </div>
@@ -256,17 +251,13 @@ export function CustomDocViewer({
               <Button
                 variant="secondary"
                 size="sm"
-                icon={
-                  copied ? (
-                    <Check className="w-3.5 h-3.5 text-[#10b981]" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )
-                }
+                status={copied ? "done" : "idle"}
+                doneLabel="Copied"
+                icon={<Copy className="w-3.5 h-3.5" />}
                 onClick={() => handleCopy(doc.citationText || "")}
                 className="text-xs"
               >
-                {copied ? "Copied" : "Copy Reference"}
+                Copy Reference
               </Button>
             </div>
           </div>

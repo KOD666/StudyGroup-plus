@@ -76,7 +76,7 @@ export function InCallChatPanel({
             title="Copy chat history"
           >
             {copied ? (
-              <Check className="w-3.5 h-3.5 text-[#10b981]" />
+              <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}

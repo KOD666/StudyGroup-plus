@@ -291,7 +291,7 @@ export function AnalogStopwatch({
               y1={cy}
               x2={cx}
               y2={cy + 18}
-              stroke="#d97706"
+              stroke="var(--text-primary)"
               strokeWidth="2"
               strokeLinecap="round"
             />
@@ -301,7 +301,7 @@ export function AnalogStopwatch({
               y1={cy}
               x2={cx}
               y2={cy - 78}
-              stroke="#d97706"
+              stroke="var(--text-primary)"
               strokeWidth="1.5"
               strokeLinecap="round"
             />
@@ -310,7 +310,7 @@ export function AnalogStopwatch({
               cx={cx}
               cy={cy}
               r={3.5}
-              fill="#d97706"
+              fill="var(--text-primary)"
               stroke="var(--bg-elevated)"
               strokeWidth="1"
             />
@@ -336,8 +336,8 @@ export function AnalogStopwatch({
           onClick={isRunning ? handlePause : handleStart}
           className={`px-3 py-1.5 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
             isRunning
-              ? "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90"
-              : "bg-[#d97706] text-white hover:bg-[#b45309]"
+              ? "bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:bg-[var(--bg-overlay)]"
+              : "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90"
           }`}
           title={isRunning ? "Pause Stopwatch" : "Start Stopwatch"}
         >

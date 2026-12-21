@@ -216,14 +216,14 @@ export function BulkImportModal({
               onChange={(e) => setContent(e.target.value)}
               placeholder="Paste CSV rows (header: prompt,optionA,optionB,...,correctAnswer) or JSON here..."
               rows={9}
-              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none"
+              className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
             />
           </div>
 
           {/* Error & Row validation breakdown */}
           {error && (
-            <div className="p-3 rounded-[var(--radius-button)] bg-[var(--accent-live-wash)] border border-[var(--accent-live)]/40 text-xs text-[var(--text-primary)] flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-[#e5484d] shrink-0 mt-0.5" />
+            <div role="alert" className="p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-xs text-[var(--text-primary)] flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-[var(--text-primary)] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span className="font-semibold">{error}</span>
                 {rowErrors.length > 0 && (

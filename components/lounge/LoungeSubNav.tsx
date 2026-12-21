@@ -95,7 +95,7 @@ export function LoungeSubNav({ groupId, memberCount }: LoungeSubNavProps) {
       aria-label="Lounge Sections"
       onKeyDown={handleKeyDown}
       tabIndex={0}
-      className="w-full border-b border-[var(--border-hairline)] mb-8 overflow-x-auto no-scrollbar outline-none focus-visible:ring-1 focus-visible:ring-[#d97706]/40"
+      className="w-full border-b border-[var(--border-hairline)] mb-8 overflow-x-auto no-scrollbar outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
     >
       <div className="flex items-center gap-1 sm:gap-2 min-w-max px-1">
         {tabs.map((tab) => {
@@ -106,7 +106,7 @@ export function LoungeSubNav({ groupId, memberCount }: LoungeSubNavProps) {
             <Link
               key={tab.key}
               href={tab.href}
-              className={`relative flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-sans font-medium transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706] rounded-t-[var(--radius-button)] ${
+              className={`relative flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-sans font-medium transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] rounded-t-[var(--radius-button)] ${
                 active
                   ? "text-[var(--text-primary)] font-semibold"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -115,7 +115,7 @@ export function LoungeSubNav({ groupId, memberCount }: LoungeSubNavProps) {
             >
               <Icon
                 className={`w-4 h-4 transition-colors ${
-                  active ? "text-[#d97706]" : "text-[var(--text-secondary)]"
+                  active ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
                 }`}
               />
               <span>{tab.label}</span>
@@ -129,7 +129,7 @@ export function LoungeSubNav({ groupId, memberCount }: LoungeSubNavProps) {
                     damping: 38,
                     duration: shouldReduceMotion ? 0.05 : 0.25,
                   }}
-                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#d97706]"
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--text-primary)]"
                   aria-hidden="true"
                 />
               )}

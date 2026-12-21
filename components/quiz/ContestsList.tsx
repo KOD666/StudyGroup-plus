@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  Trophy,
   Calendar,
   Clock,
   Play,
@@ -12,6 +11,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRowSkeleton } from "@/components/ui/Skeleton";
 import { ContestItem } from "./types";
 
 interface ContestsListProps {
@@ -58,34 +59,26 @@ export function ContestsList({
   onScheduleNew,
 }: ContestsListProps) {
   if (isLoading) {
-    return (
-      <div className="w-full py-16 flex flex-col items-center justify-center text-[var(--text-secondary)] font-mono text-xs">
-        <div className="w-6 h-6 border-2 border-[var(--border-hairline)] border-t-[var(--text-primary)] rounded-full animate-spin mb-3" />
-        <span>Loading contests...</span>
-      </div>
-    );
+    return <ListRowSkeleton rows={3} label="Loading contests" />;
   }
 
   if (contests.length === 0) {
     return (
-      <div className="p-12 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)]">
-        <Trophy className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-50" />
-        <h4 className="font-serif text-lg font-normal text-[var(--text-primary)] mb-1">
-          No Contests Scheduled
-        </h4>
-        <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto mb-4">
-          Challenge your study group with a timed contest window and real-time leaderboard.
-        </p>
-        <Button variant="primary" size="sm" onClick={onScheduleNew}>
-          Schedule First Contest
-        </Button>
-      </div>
+      <EmptyState
+        title="No contests scheduled"
+        description="Challenge your study group with a timed contest window and real-time leaderboard."
+        action={
+          <Button variant="primary" size="sm" onClick={onScheduleNew}>
+            Schedule First Contest
+          </Button>
+        }
+      />
     );
   }
 
   return (
     <div className="space-y-4">
-      {contests.map((contest) => {
+      {contests.map((contest, idx) => {
         const state = getContestState(contest);
         const hasSubmitted = !!contest.userAttempt?.submittedAt;
         const hasStarted = !!contest.userAttempt?.startedAt;
@@ -93,7 +86,8 @@ export function ContestsList({
         return (
           <div
             key={contest.id}
-            className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] transition-colors gap-4"
+            style={{ "--sg-i": idx } as React.CSSProperties}
+            className="sg-rise-in flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] transition-colors gap-4"
           >
             <div className="space-y-1.5 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +95,7 @@ export function ContestsList({
 
                 {hasSubmitted && (
                   <Badge variant="ochre">
-                    <CheckCircle2 className="w-3 h-3 text-[#d97706]" />
+                    <CheckCircle2 className="w-3 h-3 text-[var(--text-primary)]" />
                     <span>Submitted (Score: {contest.userAttempt?.score})</span>
                   </Badge>
                 )}

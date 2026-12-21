@@ -390,7 +390,7 @@ export function ConvertToMarkdownModal({
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className={`p-8 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-all duration-[var(--dur-fast)] ${
+                  className={`p-8 border border-dashed rounded-[var(--radius-card)] text-center cursor-pointer transition-[border-color,background-color] duration-[var(--dur-fast)] ${
                     isDragging
                       ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
                       : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"

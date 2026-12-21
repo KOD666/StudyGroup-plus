@@ -15,7 +15,6 @@ import {
   LayoutGrid,
   KeyRound,
   Download,
-  Users,
   FolderOpen,
   User,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { CreateLoungeModal } from "@/components/lounges/CreateLoungeModal";
 import { SharedFilesDrivePanel } from "@/components/files/SharedFilesDrivePanel";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   Card,
   CardHeader,
@@ -168,9 +168,15 @@ export default function LoungesDashboardPage() {
   ]);
 
   useEffect(() => {
-    const section = new URLSearchParams(window.location.search).get("section");
+    const params = new URLSearchParams(window.location.search);
+    const section = params.get("section");
+    const modal = params.get("modal");
     if (section === "files") {
       setActiveSection("files");
+    }
+    if (modal === "create" || modal === "join") {
+      setModalTab(modal);
+      setIsModalOpen(true);
     }
   }, []);
 
@@ -243,37 +249,37 @@ export default function LoungesDashboardPage() {
           className="flex-1 min-w-0 space-y-8"
         >
           {/* Compact Section Switcher on < xl screens where sidebar is collapsed */}
-          <div className="xl:hidden flex items-center gap-1 p-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] w-fit font-mono text-xs">
+          <div className="xl:hidden flex items-center gap-1 p-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] max-w-full overflow-x-auto w-fit font-mono text-xs">
             <button
               type="button"
               onClick={() => setActiveSection("overview")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 activeSection === "overview"
                   ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
               <span>Overview</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveSection("files")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 activeSection === "files"
                   ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Shared Files &amp; Drive</span>
+              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Shared Files</span>
             </button>
             <Link
               href="/profile"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
-              <User className="w-3.5 h-3.5" />
-              <span>Profile &amp; Settings</span>
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span>Profile</span>
             </Link>
           </div>
 
@@ -328,12 +334,12 @@ export default function LoungesDashboardPage() {
 
           {/* Active Live Room Banner (Only shown when an actual group room exists) */}
           {activeLounge && (
-            <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] p-6 sm:p-7 relative overflow-hidden transition-all">
+            <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] p-6 sm:p-7 relative overflow-hidden transition-[border-color]">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-3 max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[rgba(229,72,77,0.12)] text-[#e5484d] font-mono text-xs uppercase tracking-wider font-semibold">
-                      <span className="w-2 h-2 rounded-full bg-[#e5484d] animate-live-breathe" />
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[var(--accent-live-wash)] text-[var(--accent-live)] font-mono text-xs uppercase tracking-wider font-semibold">
+                      <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
                       Live Study Room Active
                     </span>
                     <span className="font-mono text-xs text-[var(--text-secondary)] px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
@@ -358,7 +364,7 @@ export default function LoungesDashboardPage() {
                   <button
                     type="button"
                     data-magnetic
-                    className="magnetic-cta px-5 py-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-all duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
+                    className="magnetic-cta px-5 py-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
                   >
                     <span>Enter Live Room</span>
                     <ArrowRight className="w-4 h-4" />
@@ -372,20 +378,21 @@ export default function LoungesDashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Main Study Groups Section */}
             <div className="lg:col-span-8 space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   <h3 className="font-sans text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)]">
                     Active Study Groups
                   </h3>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] whitespace-nowrap">
                     {String(groups.length).padStart(2, "0")} Enrolled
                   </span>
                 </div>
 
-                <div className="flex xl:hidden items-center gap-2">
+                <div className="flex xl:hidden items-center gap-2 flex-wrap">
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="whitespace-nowrap"
                     icon={<KeyRound className="w-3.5 h-3.5" />}
                     onClick={() => {
                       setModalTab("join");
@@ -397,6 +404,7 @@ export default function LoungesDashboardPage() {
                   <Button
                     variant="primary"
                     size="sm"
+                    className="whitespace-nowrap"
                     icon={<Plus className="w-3.5 h-3.5" />}
                     onClick={() => {
                       setModalTab("create");
@@ -409,57 +417,62 @@ export default function LoungesDashboardPage() {
               </div>
 
               {isLoading ? (
-                /* Skeleton Loading Shimmer */
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                /* Skeleton Loading Shimmer matching final card height */
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" aria-busy="true" aria-label="Loading study groups">
                   {[1, 2].map((i) => (
                     <div
                       key={i}
-                      className="p-6 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] space-y-4 overflow-hidden relative"
+                      className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden"
                     >
-                      <div className="h-4 w-1/3 rounded-[var(--radius-button)] skeleton-shimmer" />
-                      <div className="h-6 w-3/4 rounded-[var(--radius-button)] skeleton-shimmer" />
-                      <div className="h-12 w-full rounded-[var(--radius-button)] skeleton-shimmer" />
+                      <div className="px-5 py-4 border-b border-[var(--border-hairline)] space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="h-4 w-20 rounded-[4px] skeleton-shimmer" />
+                          <div className="h-3 w-12 rounded-[4px] skeleton-shimmer" />
+                        </div>
+                        <div className="h-5 w-3/4 rounded-[4px] skeleton-shimmer" />
+                      </div>
+                      <div className="p-5 sm:p-6 space-y-2">
+                        <div className="h-3.5 w-full rounded-[4px] skeleton-shimmer" />
+                        <div className="h-3.5 w-5/6 rounded-[4px] skeleton-shimmer" />
+                      </div>
+                      <div className="px-5 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 flex items-center justify-between">
+                        <div className="h-3 w-20 rounded-[4px] skeleton-shimmer" />
+                        <div className="h-3 w-24 rounded-[4px] skeleton-shimmer" />
+                      </div>
                     </div>
                   ))}
                 </div>
               ) : groups.length === 0 ? (
-                /* Authentic Empty State (No hardcoded fake rooms) */
-                <div className="p-12 text-center rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] space-y-4">
-                  <div className="w-12 h-12 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center mx-auto text-[var(--text-secondary)]">
-                    <Users className="w-6 h-6 text-[var(--text-secondary)]" />
-                  </div>
-                  <h4 className="font-sans text-lg font-semibold text-[var(--text-primary)]">
-                    No Active Study Groups
-                  </h4>
-                  <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto leading-relaxed">
-                    Create your first study group or enter an invite code to
-                    start collaborating with your peers.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon={<Plus className="w-3.5 h-3.5" />}
-                      onClick={() => {
-                        setModalTab("create");
-                        setIsModalOpen(true);
-                      }}
-                    >
-                      Create Study Group
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon={<KeyRound className="w-3.5 h-3.5" />}
-                      onClick={() => {
-                        setModalTab("join");
-                        setIsModalOpen(true);
-                      }}
-                    >
-                      Join with Code
-                    </Button>
-                  </div>
-                </div>
+                <EmptyState
+                  title="No active study groups"
+                  description="Create your first study group or enter an invite code to start collaborating with your peers."
+                  action={
+                    <>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<Plus className="w-3.5 h-3.5" />}
+                        onClick={() => {
+                          setModalTab("create");
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        Create Study Group
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<KeyRound className="w-3.5 h-3.5" />}
+                        onClick={() => {
+                          setModalTab("join");
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        Join with Code
+                      </Button>
+                    </>
+                  }
+                />
               ) : (
                 /* Only real user-created groups */
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -495,7 +508,7 @@ export default function LoungesDashboardPage() {
                         >
                           <Card
                             variant="elevated"
-                            className="group flex flex-col justify-between h-full hover:border-[var(--border-hover)] transition-all duration-[var(--dur-fast)]"
+                            className="group flex flex-col justify-between h-full hover:border-[var(--border-hover)] transition-colors duration-[var(--dur-fast)]"
                           >
                             <CardHeader className="pb-3">
                               <div className="flex items-center justify-between mb-2">
@@ -566,9 +579,7 @@ export default function LoungesDashboardPage() {
 
             {/* Right Sidebar */}
             <motion.div
-              initial={
-                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }
-              }
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: shouldReduceMotion ? 0.15 : 0.45,
@@ -581,7 +592,7 @@ export default function LoungesDashboardPage() {
               <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
                 <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)] mb-4">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Calendar className="w-3.5 h-3.5 text-[#d97706] shrink-0" />
+                    <Calendar className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                     <span className="font-sans text-sm font-semibold text-[var(--text-primary)] truncate">
                       Upcoming Sessions
                     </span>
@@ -600,7 +611,7 @@ export default function LoungesDashboardPage() {
                         className="p-2.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between gap-3 group hover:border-[var(--border-hover)] transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Calendar className="w-4 h-4 text-[#d97706] shrink-0" />
+                          <Calendar className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                           <div className="min-w-0">
                             <div className="font-mono text-xs text-[var(--text-primary)] truncate group-hover:underline">
                               {session.title}
@@ -624,12 +635,11 @@ export default function LoungesDashboardPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-[var(--text-secondary)]">
-                    <p className="font-sans">No upcoming sessions scheduled</p>
-                    <p className="font-mono text-[0.625rem] text-[var(--text-disabled)] mt-1">
-                      Start a live video room anytime from your workspace
-                    </p>
-                  </div>
+                  <EmptyState
+                    compact
+                    title="Nothing scheduled"
+                    description="Plan a session from any lounge and your group gets the invite in chat."
+                  />
                 )}
               </div>
 
@@ -678,13 +688,11 @@ export default function LoungesDashboardPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-[var(--text-secondary)]">
-                    <p className="font-sans">No notes or transcripts yet</p>
-                    <p className="font-mono text-[0.625rem] text-[var(--text-disabled)] mt-1">
-                      Uploaded documents and session transcripts will appear
-                      here
-                    </p>
-                  </div>
+                  <EmptyState
+                    compact
+                    title="No notes yet"
+                    description="Uploaded documents and session transcripts will appear here."
+                  />
                 )}
               </div>
             </motion.div>

@@ -70,7 +70,7 @@ export function WorkspaceSidebar({
               type="button"
               data-magnetic
               onClick={onCreateGroup}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-all duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
+              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Group</span>
@@ -145,12 +145,12 @@ export function WorkspaceSidebar({
             title={`Join live meeting in ${activeLiveLounge.name}`}
           >
             <div className="flex items-center gap-3">
-              <Radio className="w-3.5 h-3.5 text-[#e5484d] animate-pulse" />
+              <Radio className="w-3.5 h-3.5 text-[var(--accent-live)] animate-live-breathe" />
               <span className="text-[var(--text-primary)] font-medium">
                 Live Session
               </span>
             </div>
-            <span className="w-2 h-2 rounded-full bg-[#e5484d] animate-live-breathe" />
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
           </Link>
         ) : (
           <div

@@ -47,20 +47,20 @@ export function HairlineTableBody({
   );
 }
 
-export function HairlineTableRow({
-  children,
-  className = "",
-  ...props
-}: React.HTMLAttributes<HTMLTableRowElement>) {
+export const HairlineTableRow = React.forwardRef<
+  HTMLTableRowElement,
+  React.HTMLAttributes<HTMLTableRowElement>
+>(function HairlineTableRow({ children, className = "", ...props }, ref) {
   return (
     <tr
+      ref={ref}
       className={`transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] hover:bg-[var(--bg-elevated)] group ${className}`}
       {...props}
     >
       {children}
     </tr>
   );
-}
+});
 
 export function HairlineTableCell({
   children,

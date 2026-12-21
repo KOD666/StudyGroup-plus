@@ -34,10 +34,17 @@ export function ThemeToggle({
     md: "w-4 h-4",
   }[size];
 
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX || rect.left + rect.width / 2;
+    const y = e.clientY || rect.top + rect.height / 2;
+    toggleTheme({ x, y });
+  };
+
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={handleClick}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={
         isDark
@@ -47,23 +54,18 @@ export function ThemeToggle({
       className={`relative inline-flex items-center justify-center rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors duration-[var(--dur-fast)] cursor-pointer select-none focus:outline-hidden focus:border-[var(--border-focus)] ${sizeClasses} ${className}`}
     >
       <span className="relative flex items-center justify-center">
-        {mounted ? (
-          isDark ? (
-            <Sun
-              className={`${iconSizes} text-[var(--text-primary)] transition-transform duration-[var(--dur-fast)] rotate-0 scale-100`}
-            />
-          ) : (
-            <Moon
-              className={`${iconSizes} text-[var(--text-primary)] transition-transform duration-[var(--dur-fast)] rotate-0 scale-100`}
-            />
-          )
-        ) : (
-          <span className={`${iconSizes} inline-block opacity-0`} />
-        )}
+        <Sun
+          className={`${iconSizes} hidden dark:block text-[var(--text-primary)]`}
+          aria-hidden="true"
+        />
+        <Moon
+          className={`${iconSizes} block dark:hidden text-[var(--text-primary)]`}
+          aria-hidden="true"
+        />
       </span>
 
       {showLabel && (
-        <span className="font-mono text-xs">
+        <span className="font-mono text-xs" suppressHydrationWarning>
           {mounted ? (isDark ? "Light Mode" : "Dark Mode") : "Theme"}
         </span>
       )}

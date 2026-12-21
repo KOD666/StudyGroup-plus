@@ -7,7 +7,6 @@ import { useUser } from "@clerk/nextjs";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Video,
-  FileText,
   Upload,
   Download,
   BookOpen,
@@ -35,6 +34,7 @@ import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { RouteTransition } from "@/components/motion/RouteTransition";
 import { AskAiPanel } from "@/components/lounge/ask-ai";
 import { LoungeSubNav } from "@/components/lounge/LoungeSubNav";
@@ -496,8 +496,8 @@ export default function LoungeWorkspacePage() {
           <div className="flex items-center gap-4">
             {activeSession ? (
               <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="w-2 h-2 rounded-full bg-[#e5484d] animate-live-breathe" />
-                <span className="text-[#e5484d] font-semibold">
+                <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
+                <span className="text-[var(--accent-live)] font-semibold">
                   Live meeting in progress
                 </span>
               </div>
@@ -517,9 +517,9 @@ export default function LoungeWorkspacePage() {
                     setEditingScheduledSession(null);
                     setIsScheduleModalOpen(true);
                   }}
-                  className="px-3 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] border border-[var(--border-hairline)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] transition-all flex items-center gap-1.5 cursor-pointer shadow-none"
+                  className="px-3 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] border border-[var(--border-hairline)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer shadow-none"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-[#d97706]" />
+                  <Calendar className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                   <span>Schedule</span>
                 </button>
               )}
@@ -529,10 +529,10 @@ export default function LoungeWorkspacePage() {
                 data-magnetic
                 disabled={isStartingVideo}
                 onClick={handleStartMeeting}
-                className={`magnetic-cta px-4 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] active:scale-[0.97] transition-all duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] shadow-none flex items-center gap-2 cursor-pointer disabled:opacity-70 ${
+                className={`magnetic-cta px-4 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] active:scale-[0.97] transition-[background-color,color,transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] shadow-none flex items-center gap-2 cursor-pointer disabled:opacity-70 ${
                   activeSession
-                    ? "bg-[#e5484d] text-white hover:bg-[#d63b40]"
-                    : "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:bg-white"
+                    ? "bg-[var(--accent-live)] text-white hover:opacity-90"
+                    : "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90"
                 }`}
               >
                 {isStartingVideo ? (
@@ -708,7 +708,7 @@ export default function LoungeWorkspacePage() {
                       )}
                       <span className="relative z-10 flex items-center gap-1">
                         {tab.key === "ai" && (
-                          <Sparkles className="w-3 h-3 text-[#d97706]" />
+                          <Sparkles className="w-3 h-3 text-[var(--text-primary)]" />
                         )}
                         {tab.label}
                       </span>
@@ -740,23 +740,19 @@ export default function LoungeWorkspacePage() {
                   className="space-y-4"
                 >
                   {filteredAssets.length === 0 ? (
-                    <div className="p-8 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)]">
-                      <FileText className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-60" />
-                      <h4 className="font-serif text-base font-normal text-[var(--text-primary)] mb-1">
-                        No Documents Uploaded Yet
-                      </h4>
-                      <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto mb-4">
-                        Upload shared notes, reading lists, or PDFs using the
-                        upload area below.
-                      </p>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => setIsUploadOpen(true)}
-                      >
-                        Upload First Document
-                      </Button>
-                    </div>
+                    <EmptyState
+                      title="No documents uploaded yet"
+                      description="Upload shared notes, reading lists, or PDFs using the upload area below."
+                      action={
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setIsUploadOpen(true)}
+                        >
+                          Upload First Document
+                        </Button>
+                      }
+                    />
                   ) : (
                     filteredAssets.map((asset) => {
                       const isPdf = asset.fileType === "pdf";
@@ -777,7 +773,7 @@ export default function LoungeWorkspacePage() {
                           onClick={() => {
                             if (isLocked) handleRestrictedCardClick(asset.id);
                           }}
-                          className={`group transition-all duration-[var(--dur-fast)] overflow-hidden ${
+                          className={`group transition-[border-color,transform] duration-[var(--dur-fast)] overflow-hidden ${
                             isLocked ? "cursor-not-allowed" : ""
                           }`}
                         >
@@ -906,7 +902,7 @@ export default function LoungeWorkspacePage() {
             <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] p-5">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)] mb-4">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 text-[#d97706]" />
+                  <Calendar className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                   <h4 className="font-serif text-sm font-normal text-[var(--text-primary)]">
                     Upcoming Meetings
                   </h4>
@@ -918,7 +914,7 @@ export default function LoungeWorkspacePage() {
                       setEditingScheduledSession(null);
                       setIsScheduleModalOpen(true);
                     }}
-                    className="font-mono text-[0.625rem] text-[#d97706] hover:underline uppercase tracking-[0.08em] flex items-center gap-1 cursor-pointer"
+                    className="font-mono text-[0.625rem] text-[var(--text-primary)] hover:underline uppercase tracking-[0.08em] flex items-center gap-1 cursor-pointer"
                   >
                     + Schedule
                   </button>
@@ -933,7 +929,7 @@ export default function LoungeWorkspacePage() {
                       className="p-3 bg-[var(--bg-inset)] rounded-[var(--radius-button)] border border-[var(--border-hairline)]"
                     >
                       <div className="flex items-center justify-between text-[var(--text-secondary)] font-mono text-[0.6875rem] mb-1">
-                        <span className="text-[#d97706] font-semibold">
+                        <span className="text-[var(--text-primary)] font-semibold">
                           {new Date(session.scheduledAt).toLocaleString([], {
                             weekday: "short",
                             month: "short",
@@ -960,7 +956,7 @@ export default function LoungeWorkspacePage() {
                               onClick={() =>
                                 handleCancelScheduledSession(session.id)
                               }
-                              className="text-[var(--text-secondary)] hover:text-[#e5484d] p-0.5"
+                              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-0.5"
                               title="Cancel meeting"
                             >
                               <Trash2 className="w-3 h-3" />

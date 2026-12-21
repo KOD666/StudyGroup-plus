@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 import { UploadAssetModal } from "@/components/lounges/UploadAssetModal";
 import { ConvertToMarkdownModal } from "@/components/files/ConvertToMarkdownModal";
 import { GoogleDrivePickerButton } from "@/components/files/GoogleDrivePickerButton";
@@ -515,20 +517,12 @@ export function SharedFilesDrivePanel({
           Create or join a study lounge first to share, convert, and sync files.
         </div>
       ) : isLoading ? (
-        <div className="w-full py-16 flex flex-col items-center justify-center text-[var(--text-secondary)] font-mono text-xs">
-          <Loader2 className="w-5 h-5 animate-spin mb-2 text-[var(--text-primary)]" />
-          <span>Loading shared files across lounges...</span>
-        </div>
+        <TableRowsSkeleton rows={4} columns={6} label="Loading shared files across lounges" />
       ) : filteredItems.length === 0 ? (
-        <div className="p-12 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)]">
-          <FileIcon className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-50" />
-          <h4 className="font-serif text-lg font-normal text-[var(--text-primary)] mb-1">
-            No Shared Files Found
-          </h4>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Upload a file, drag and drop a document here, or import from Google Drive.
-          </p>
-        </div>
+        <EmptyState
+          title="No shared files found"
+          description="Upload a file, drag and drop a document here, or import from Google Drive."
+        />
       ) : (
         <div className="w-full overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
           <table className="w-full text-left text-xs font-sans border-collapse">
@@ -543,7 +537,7 @@ export function SharedFilesDrivePanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
-              {filteredItems.map((item) => {
+              {filteredItems.map((item, idx) => {
                 const meta = getFileIcon(item.fileType);
                 const Icon = meta.icon;
                 const canConvert =
@@ -553,7 +547,8 @@ export function SharedFilesDrivePanel({
                 return (
                   <tr
                     key={item.id}
-                    className="hover:bg-[var(--bg-inset)]/40 transition-colors"
+                    style={{ "--sg-i": idx } as React.CSSProperties}
+                    className="sg-rise-in hover:bg-[var(--bg-inset)]/40 transition-colors"
                   >
                     <td className="py-3.5 px-4 font-medium text-[var(--text-primary)]">
                       <Link

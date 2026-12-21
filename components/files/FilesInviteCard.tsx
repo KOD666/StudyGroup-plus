@@ -11,7 +11,7 @@ interface FilesInviteCardProps {
 export function FilesInviteCard({ onInvite }: FilesInviteCardProps) {
   return (
     <div className="p-8 sm:p-12 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)] max-w-xl mx-auto my-12">
-      <div className="w-12 h-12 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center mx-auto mb-4 text-[#d97706]">
+      <div className="w-12 h-12 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center mx-auto mb-4 text-[var(--text-primary)]">
         <FolderPlus className="w-6 h-6" />
       </div>
 

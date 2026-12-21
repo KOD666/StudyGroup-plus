@@ -23,10 +23,7 @@ export function RouteTransition({
 
   return (
     <motion.div
-      initial={{
-        opacity: 0,
-        scale: shouldReduceMotion ? 1 : 1.02,
-      }}
+      initial={false}
       animate={{
         opacity: 1,
         scale: 1.0,
@@ -39,7 +36,7 @@ export function RouteTransition({
         duration: shouldReduceMotion ? 0.15 : 0.55,
         ease: [0.65, 0, 0.35, 1],
       }}
-      className={`w-full min-h-screen ${className}`}
+      className={`w-full min-h-screen overflow-x-clip ${className}`}
     >
       {children}
     </motion.div>

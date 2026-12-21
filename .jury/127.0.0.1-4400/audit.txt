@@ -1,0 +1,48 @@
+FAIL  /                             button with no accessible name
+FAIL  /                             button with no accessible name
+FAIL  /sign-in                      0 <h1> elements (want exactly 1)
+FAIL  /sign-up                      0 <h1> elements (want exactly 1)
+WARN  /                             no canonical link
+WARN  /                             missing og:title
+WARN  /                             missing og:description
+WARN  /                             missing og:image
+WARN  /                             missing twitter:card
+WARN  /                             heading level skips h1 -> h3
+WARN  /                             filler marketing verb: "seamlessly"
+WARN  /sign-in                      no canonical link
+WARN  /sign-in                      missing og:title
+WARN  /sign-in                      missing og:description
+WARN  /sign-in                      missing og:image
+WARN  /sign-in                      missing twitter:card
+WARN  /sign-in                      only 0 words of visible text (thin content)
+WARN  /sign-up                      no canonical link
+WARN  /sign-up                      missing og:title
+WARN  /sign-up                      missing og:description
+WARN  /sign-up                      missing og:image
+WARN  /sign-up                      missing twitter:card
+WARN  /sign-up                      only 0 words of visible text (thin content)
+WARN  /lounges                      no canonical link
+WARN  /lounges                      missing og:title
+WARN  /lounges                      missing og:description
+WARN  /lounges                      missing og:image
+WARN  /lounges                      missing twitter:card
+WARN  /lounges                      heading level skips h1 -> h3
+WARN  /profile                      no canonical link
+WARN  /profile                      missing og:title
+WARN  /profile                      missing og:description
+WARN  /profile                      missing og:image
+WARN  /profile                      missing twitter:card
+WARN  /profile                      heading level skips h1 -> h3
+WARN  /profile                      2 em/en dash(es) in visible text (read as AI tell; rewrite)
+WARN  site                          no robots.txt
+WARN  site                          no sitemap
+WARN  site                          no valid JSON-LD on any page (Person, Organization or WebSite)
+WARN  /                             JS 342 KB gzipped (aim < 300 KB; lazy-load heavy libraries)
+WARN  /sign-in                      JS 320 KB gzipped (aim < 300 KB; lazy-load heavy libraries)
+WARN  /sign-up                      JS 320 KB gzipped (aim < 300 KB; lazy-load heavy libraries)
+WARN  /lounges                      JS 345 KB gzipped (aim < 300 KB; lazy-load heavy libraries)
+WARN  /profile                      JS 337 KB gzipped (aim < 300 KB; lazy-load heavy libraries)
+
+5 pages crawled from http://127.0.0.1:4400
+heaviest page /: ~580 KB | html 17 | JS 342 (gz) | CSS 14 (gz) | fonts 207 | images 0
+4 FAIL, 40 WARN

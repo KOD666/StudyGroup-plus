@@ -6,6 +6,8 @@ import { BULLET_GAME_MODES } from "@/lib/exam-prep/grader/constants";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRowSkeleton } from "@/components/ui/Skeleton";
 import { ChallengeLeaderboardModal } from "./ChallengeLeaderboardModal";
 import { ChallengePlayModal } from "./ChallengePlayModal";
 import { CreateChallengeModal } from "./CreateChallengeModal";
@@ -66,9 +68,9 @@ export function ChallengesPanel({ groupId, isCreator = false, currentUserId }: C
 
   if (isLoading) {
     return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading peer challenges">
-        <div className="h-14 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] animate-pulse" />
-        <div className="h-36 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] animate-pulse" />
+      <div className="space-y-6">
+        <div className="h-14 rounded-[var(--radius-card)] skeleton-shimmer border border-[var(--border-hairline)]" />
+        <ListRowSkeleton rows={3} label="Loading peer challenges" />
       </div>
     );
   }
@@ -88,20 +90,32 @@ export function ChallengesPanel({ groupId, isCreator = false, currentUserId }: C
       {error && <p role="alert" className="font-mono text-xs text-[var(--text-primary)] border border-[var(--border-focus)] bg-[var(--bg-inset)] rounded-[var(--radius-button)] px-3 py-2">{error}</p>}
 
       {challenges.length === 0 ? (
-        <Card interactive={false}>
-          <CardContent className="py-10 text-center space-y-2">
-            <p className="font-serif text-lg text-[var(--text-primary)]">No challenges scheduled yet</p>
-            <p className="font-sans text-xs text-[var(--text-secondary)]">
-              {isCreator ? "Schedule a peer challenge from any published rubric." : "Your lounge creator has not scheduled a peer challenge yet."}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No challenges scheduled yet"
+          description={
+            isCreator
+              ? "Schedule a peer challenge from any published rubric."
+              : "Your lounge creator has not scheduled a peer challenge yet."
+          }
+          action={
+            isCreator ? (
+              <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)}>
+                Schedule a challenge
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4">
-          {challenges.map((c) => {
+          {challenges.map((c, idx) => {
             const badge = STATUS_BADGE[c.status];
             return (
-              <Card key={c.id} interactive={false}>
+              <Card
+                key={c.id}
+                interactive={false}
+                style={{ "--sg-i": idx } as React.CSSProperties}
+                className="sg-rise-in"
+              >
                 <CardContent className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

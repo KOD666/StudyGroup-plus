@@ -13,6 +13,8 @@ import {
   FileCode2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 import { LoungeFileItem } from "./types";
 
 interface FilesTableProps {
@@ -68,25 +70,15 @@ export function FilesTable({
   onConvertToMarkdown,
 }: FilesTableProps) {
   if (isLoading) {
-    return (
-      <div className="w-full py-16 flex flex-col items-center justify-center text-[var(--text-secondary)] font-mono text-xs">
-        <div className="w-6 h-6 border-2 border-[var(--border-hairline)] border-t-[var(--text-primary)] rounded-full animate-spin mb-3" />
-        <span>Loading lounge files...</span>
-      </div>
-    );
+    return <TableRowsSkeleton rows={4} columns={6} label="Loading lounge files" />;
   }
 
   if (files.length === 0) {
     return (
-      <div className="p-12 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)]">
-        <File className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-50" />
-        <h4 className="font-serif text-lg font-normal text-[var(--text-primary)] mb-1">
-          No Files Found
-        </h4>
-        <p className="font-sans text-xs text-[var(--text-secondary)]">
-          Try clearing your search query or uploading a new document.
-        </p>
-      </div>
+      <EmptyState
+        title="No files found"
+        description="Clear your search query or upload a document to share with this study group."
+      />
     );
   }
 
@@ -104,7 +96,7 @@ export function FilesTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border-hairline)]">
-          {files.map((file) => {
+          {files.map((file, idx) => {
             const badge = getFileTypeBadge(file.fileType);
             const BadgeIcon = badge.icon;
             const viewerUrl = `/lounges/${groupId}/folios/${file.id}`;
@@ -113,7 +105,8 @@ export function FilesTable({
             return (
               <tr
                 key={file.id}
-                className="hover:bg-[var(--bg-inset)]/40 transition-colors group"
+                style={{ "--sg-i": idx } as React.CSSProperties}
+                className="sg-rise-in hover:bg-[var(--bg-inset)]/40 transition-colors group"
               >
                 {/* File Title & Icon */}
                 <td className="py-3.5 px-4 font-medium text-[var(--text-primary)]">

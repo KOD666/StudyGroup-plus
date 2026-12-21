@@ -134,8 +134,8 @@ export function CreateSetModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {error && (
-            <div className="p-3 rounded-[var(--radius-button)] bg-[var(--accent-live-wash)] border border-[var(--accent-live)]/40 text-xs text-[var(--text-primary)] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#e5484d] shrink-0" />
+            <div role="alert" className="p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-xs text-[var(--text-primary)] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -151,7 +151,7 @@ export function CreateSetModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Chapter 4: Distributed Consensus"
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
                 maxLength={255}
                 required
               />
@@ -164,7 +164,7 @@ export function CreateSetModal({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "published" | "draft")}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
               >
                 <option value="published">Published (Lounge can view)</option>
                 <option value="draft">Draft (Creator only)</option>
@@ -180,7 +180,7 @@ export function CreateSetModal({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief notes about topics covered..."
                 rows={2}
-                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[#d97706] focus:outline-none"
+                className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
               />
             </div>
           </div>

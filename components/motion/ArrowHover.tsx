@@ -28,7 +28,7 @@ export function ArrowHover({
     >
       {/* Primary visible arrow: slides up-right on hover */}
       <span
-        className="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/arrow:translate-x-full group-hover/arrow:-translate-y-full group-hover/arrow:opacity-0"
+        className="absolute inset-0 flex items-center justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/arrow:translate-x-full group-hover/arrow:-translate-y-full group-hover/arrow:opacity-0"
         style={{ transform: rotation ? `rotate(${rotation}deg)` : undefined }}
       >
         <ArrowUpRight className="w-full h-full stroke-[2.2]" />
@@ -36,7 +36,7 @@ export function ArrowHover({
 
       {/* Incoming hidden arrow: enters from bottom-left on hover */}
       <span
-        className="absolute inset-0 flex items-center justify-center -translate-x-full translate-y-full opacity-0 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/arrow:translate-x-0 group-hover/arrow:translate-y-0 group-hover/arrow:opacity-100"
+        className="absolute inset-0 flex items-center justify-center -translate-x-full translate-y-full opacity-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/arrow:translate-x-0 group-hover/arrow:translate-y-0 group-hover/arrow:opacity-100"
         style={{ transform: rotation ? `rotate(${rotation}deg)` : undefined }}
       >
         <ArrowUpRight className="w-full h-full stroke-[2.2]" />

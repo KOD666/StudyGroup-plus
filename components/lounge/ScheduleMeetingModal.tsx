@@ -139,7 +139,7 @@ export function ScheduleMeetingModal({
         </button>
 
         <div className="flex items-center gap-2 mb-2">
-          <Calendar className="w-5 h-5 text-[#d97706]" />
+          <Calendar className="w-5 h-5 text-[var(--text-primary)]" />
           <h3 className="font-serif text-lg font-semibold text-[var(--text-primary)]">
             {initialSession
               ? "Edit Scheduled Meeting"
@@ -152,8 +152,8 @@ export function ScheduleMeetingModal({
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-[var(--radius-button)] bg-[#e5484d]/10 border border-[#e5484d]/20 text-[#e5484d] text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div role="alert" className="mb-4 p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-[var(--text-primary)] text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--text-primary)]" />
             <span>{error}</span>
           </div>
         )}

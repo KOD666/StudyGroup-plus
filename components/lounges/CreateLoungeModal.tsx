@@ -222,7 +222,7 @@ export function CreateLoungeModal({
                     onChange={(e) => setDescription(e.target.value)}
                     disabled={isLoading}
                     placeholder="e.g. Weekly seminar reviewing Aristotle's Nicomachean Ethics and modern action theory."
-                    className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] resize-none transition-all duration-[var(--dur-fast)]"
+                    className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] resize-none transition-[border-color,box-shadow] duration-[var(--dur-fast)]"
                   />
                 </div>
 

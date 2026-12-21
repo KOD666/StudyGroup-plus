@@ -1,0 +1,228 @@
+{
+  "url": "http://127.0.0.1:4400/profile",
+  "errors": [
+    "[desktop] e: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n\n    at ak.mountUserProfile (https://up-basilisk-4157.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:46:226950)\n    at http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30863\n    at Map.forEach (<anonymous>)\n    at e.replayInterceptedInvocations (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30845)\n    at e.getEntryChunks (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:49543)",
+    "[desktop] pageerror: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n",
+    "[keyboard] e: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n\n    at ak.mountUserProfile (https://up-basilisk-4157.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:46:226950)\n    at http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30863\n    at Map.forEach (<anonymous>)\n    at e.replayInterceptedInvocations (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30845)\n    at e.getEntryChunks (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:49543)",
+    "[hover] e: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n\n    at ak.mountUserProfile (https://up-basilisk-4157.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:46:226950)\n    at http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30863\n    at Map.forEach (<anonymous>)\n    at e.replayInterceptedInvocations (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30845)\n    at e.getEntryChunks (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:49543)",
+    "[mobile] e: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n\n    at ak.mountUserProfile (https://up-basilisk-4157.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:46:226950)\n    at http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30863\n    at Map.forEach (<anonymous>)\n    at e.replayInterceptedInvocations (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30845)\n    at e.getEntryChunks (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:49543)",
+    "[reduced] e: Clerk: 🔒 \n<UserProfile/> cannot render unless a user is signed in. Since no user is signed in, this is no-op.\n(This notice only appears in development)\n\n(code=\"cannot_render_user_missing\")\n\n\n    at ak.mountUserProfile (https://up-basilisk-4157.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:46:226950)\n    at http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30863\n    at Map.forEach (<anonymous>)\n    at e.replayInterceptedInvocations (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:30845)\n    at e.getEntryChunks (http://127.0.0.1:4400/_next/static/chunks/7182-10e07d71ca3b54b3.js:8:49543)"
+  ],
+  "failed": [],
+  "desktop": {
+    "loadMs": 1153,
+    "loaderMs": null,
+    "settledMs": 3416,
+    "vitals": {
+      "lcpMs": 1592,
+      "lcpElement": null,
+      "cls": 0
+    },
+    "height": 1103,
+    "overflowX": false,
+    "offenders": [],
+    "h1": [
+      "Account & Study Register"
+    ],
+    "smallTargets": [
+      "Study Groups 86x16"
+    ],
+    "glHidden": [],
+    "title": "StudyGroup+ — Editorial Academic Studio",
+    "glOn": false,
+    "scrollFps": {
+      "fps": 60,
+      "worstFrameMs": 17
+    },
+    "nav": {
+      "href": "/lounges",
+      "scrollYAfter": 0,
+      "title": "StudyGroup+ — Editorial Academic Studio"
+    },
+    "idleMotion": false,
+    "idleAt": null
+  },
+  "mobile": {
+    "throttled": true,
+    "loadMs": 5163,
+    "loaderMs": null,
+    "settledMs": 7369,
+    "vitals": {
+      "lcpMs": null,
+      "lcpElement": null,
+      "cls": 0
+    },
+    "height": 1709,
+    "overflowX": false,
+    "offenders": [],
+    "h1": [
+      "Account & Study Register"
+    ],
+    "smallTargets": [
+      "Study Groups 86x16"
+    ],
+    "glHidden": [],
+    "title": "StudyGroup+ — Editorial Academic Studio",
+    "glOn": false,
+    "scrollFps": {
+      "fps": 60,
+      "worstFrameMs": 17
+    }
+  },
+  "files": [
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-00-firstpaint.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-01-hero.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-02-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-03-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-04-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-05-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-06-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-07-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-90-transition-a.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-90-transition-b.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-90-transition-c.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-91-after-nav.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/d-92-back.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/k-01-focus.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/k-02-focus.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/k-03-focus.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/k-04-focus.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-01-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-01-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-02-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-02-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-03-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-03-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-04-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-04-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-05-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-05-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-06-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-06-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-07-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-07-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-08-rest.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/h-08-hover.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-01-hero.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-02-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-03-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-04-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-05-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/m-06-scroll.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/r-01-hero.png",
+    "/home/arya/Projects/StudyGroup+/.jury/127.0.0.1-4400/shots/profile/r-02-mid.png"
+  ],
+  "notes": [
+    "desktop FPS runs headless on a software GPU: treat it as a floor, not a measurement of real hardware",
+    "mobile runs at 4x CPU slowdown on slow 4G: mobile.vitals and mobile.scrollFps are the numbers that count",
+    "loadMs: ms from navigation to the load event, null if it had not fired after 30 s (desktop) or 60 s (phone); a heavy page takes long, while visitors see content at vitals.lcpMs. loaderMs: ms until the #loader ended, null when the page has none",
+    "settledMs: ms from navigation by which the first screen stopped changing, never before the fixed wait. null: still changing at the cap, either a long intro or continuous motion (a live shader, video); d-01-hero / m-01-hero tell which. reduced.moving: the screen was still changing 1.5 s after load with reduced motion on"
+  ],
+  "keyboard": {
+    "stops": [
+      "a \"StudyGroup+\"",
+      "a \"Study Groups\"",
+      "a \"Profile & Settings\"",
+      "input \"INPUT\"",
+      "button \"Notifications\"",
+      "button \"Switch to dark mode\"",
+      "button \"Log Out\"",
+      "a \"Study Groups\"",
+      "button \"Log Out\"",
+      "a \"View Groups\"",
+      "button \"View Groups\"",
+      "button \"Daylight Reading High-contrast daylight \""
+    ],
+    "skipLinkFirst": false,
+    "noVisibleFocus": [],
+    "invisibleFocus": [],
+    "stuck": false
+  },
+  "hover": {
+    "targets": [
+      {
+        "shot": "h-01",
+        "label": "button \"Notifications\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      },
+      {
+        "shot": "h-02",
+        "label": "button \"Switch to dark mode\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      },
+      {
+        "shot": "h-03",
+        "label": "button \"Log Out\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      },
+      {
+        "shot": "h-04",
+        "label": "button \"Log Out\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      },
+      {
+        "shot": "h-05",
+        "label": "button \"View Groups\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      },
+      {
+        "shot": "h-06",
+        "label": "button \"Daylight Reading High-contrast daylight \"",
+        "interactive": true,
+        "primary": true,
+        "react": "color",
+        "changed": [
+          "borderColor"
+        ]
+      },
+      {
+        "shot": "h-07",
+        "label": "button \"System Match Automatically adapts to you\"",
+        "interactive": true,
+        "primary": true,
+        "react": "none",
+        "changed": []
+      },
+      {
+        "shot": "h-08",
+        "label": "a \"Study Groups\"",
+        "interactive": true,
+        "primary": true,
+        "react": "pixels",
+        "changed": []
+      }
+    ],
+    "noHoverChange": [
+      "h-07 button \"System Match Automatically adapts to you\""
+    ],
+    "colorOnly": [
+      "h-06 button \"Daylight Reading High-contrast daylight \""
+    ],
+    "covered": [],
+    "cursorFollower": false
+  },
+  "reduced": {
+    "hiddenText": 0,
+    "moving": false
+  },
+  "a11y": {
+    "violations": [],
+    "serious": 0,
+    "contrastNeedsReview": 0
+  }
+}

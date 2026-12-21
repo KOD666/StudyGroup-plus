@@ -184,7 +184,21 @@ body {
   color: var(--text-primary) !important;
   font-family: var(--font-body);
   letter-spacing: normal;
+  overflow-x: clip;
+}
+
+html:not(.dark) {
+  color-scheme: light;
+}
+
+html.dark {
   color-scheme: dark;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 ::selection {
@@ -575,6 +589,198 @@ select:focus {
 }
 
 /* ==========================================================================
+   StudyGroup+ Enhanced Motion Primitives (Enhancements 01–10)
+   ========================================================================== */
+
+@keyframes sgRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sg-rise-in {
+  animation: sgRiseIn var(--dur-slow) var(--ease-out-expo) both;
+  animation-delay: calc(var(--sg-i, 0) * 55ms);
+}
+
+@keyframes sgCheckDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sg-check-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+}
+
+.sg-check-draw .sg-check-path {
+  animation: sgCheckDraw 260ms var(--ease-out-quart) 60ms forwards;
+}
+
+@keyframes sgRuleDraw {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sg-ruled-line {
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: sgRuleDraw 700ms var(--ease-out-expo) forwards;
+  animation-delay: calc(var(--sg-i, 0) * 90ms);
+}
+
+.sg-empty-txt > * {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: sgRiseIn var(--dur-slow) var(--ease-out-expo) forwards;
+  animation-delay: calc(360ms + var(--sg-i, 0) * 80ms);
+}
+
+@keyframes sgToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sgToastOut {
+  to {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes sgToastLife {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.sg-toast-in {
+  animation: sgToastIn var(--dur-slow) var(--ease-spring) both;
+}
+
+.sg-toast-out {
+  animation: sgToastOut var(--dur-fast) var(--ease-out-quart) forwards;
+}
+
+.sg-toast-life {
+  transform-origin: left;
+  transform: scaleX(1);
+  animation: sgToastLife 4s linear forwards;
+}
+
+.sg-toast-card:hover .sg-toast-life {
+  animation-play-state: paused;
+}
+
+@keyframes sgRingDrain {
+  to {
+    stroke-dashoffset: 113.1;
+  }
+}
+
+.sg-ring-fg {
+  stroke-dasharray: 113.1;
+  stroke-dashoffset: 0;
+  animation: sgRingDrain var(--sg-ring-t, 12s) linear forwards;
+}
+
+.sg-ring-paused .sg-ring-fg {
+  animation-play-state: paused;
+}
+
+@keyframes sgTickPop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+.sg-tick-pop {
+  animation: sgTickPop 300ms var(--ease-spring);
+}
+
+@keyframes sgQuizShake {
+  20% {
+    transform: translateX(-2px);
+  }
+  40% {
+    transform: translateX(2px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.sg-quiz-shake {
+  animation: sgQuizShake 260ms linear;
+}
+
+@keyframes sgDialDraw {
+  from {
+    stroke-dashoffset: 326.7;
+  }
+  to {
+    stroke-dashoffset: var(--sg-dial-off, 0);
+  }
+}
+
+.sg-dial-fg {
+  stroke-dasharray: 326.7;
+  stroke-dashoffset: 326.7;
+  animation: sgDialDraw 1.1s var(--ease-out-expo) 150ms forwards;
+}
+
+@keyframes sgResultTickPop {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sg-result-tick {
+  opacity: 0;
+  transform: scale(0.6);
+  animation: sgResultTickPop 320ms var(--ease-spring) forwards;
+  animation-delay: calc(500ms + var(--sg-i, 0) * 45ms);
+}
+
+.sg-hatched {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--border-hover) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+@keyframes sgStampIn {
+  to {
+    opacity: 1;
+    transform: rotate(-3deg);
+  }
+}
+
+.sg-stamp-in {
+  opacity: 0;
+  transform: scale(1.4) rotate(-6deg);
+  animation: sgStampIn 360ms var(--ease-spring) 1.15s forwards;
+}
+
+/* ==========================================================================
    Reduced Motion (§7)
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
@@ -582,6 +788,7 @@ select:focus {
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 150ms !important;
     scroll-behavior: auto !important;

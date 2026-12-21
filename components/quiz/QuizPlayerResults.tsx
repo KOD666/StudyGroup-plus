@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { CheckCircle2, XCircle, Trophy } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export interface QuestionResultItem {
@@ -17,6 +17,7 @@ export interface QuestionResultItem {
 
 interface QuizPlayerResultsProps {
   mode: "practice" | "contest";
+  title?: string;
   score: number;
   totalQuestions: number;
   totalSeconds: number;
@@ -25,8 +26,11 @@ interface QuizPlayerResultsProps {
   onClose: () => void;
 }
 
+const DIAL_CIRCUMFERENCE = 326.7;
+
 export function QuizPlayerResults({
   mode,
+  title,
   score,
   totalQuestions,
   totalSeconds,
@@ -34,35 +38,136 @@ export function QuizPlayerResults({
   results,
   onClose,
 }: QuizPlayerResultsProps) {
-  const percentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+  const safeTotal = Math.max(1, totalQuestions);
+  const percentage = Math.round((score / safeTotal) * 100);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
+  const dialOffset = DIAL_CIRCUMFERENCE * (1 - Math.min(score, safeTotal) / safeTotal);
+
+  const [displayScore, setDisplayScore] = useState(0);
+
+  useEffect(() => {
+    const isReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (isReduced) {
+      setDisplayScore(score);
+      return;
+    }
+
+    let rafId = 0;
+    const t0 = performance.now() + 150;
+    const dur = 1100;
+
+    const step = (t: number) => {
+      const p = Math.min(Math.max((t - t0) / dur, 0), 1);
+      const eased = 1 - Math.pow(1 - p, 4);
+      setDisplayScore(Math.round(eased * score));
+      if (p < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [score]);
+
+  const tickStates =
+    results && results.length > 0
+      ? results.map((r) => r.isCorrect)
+      : Array.from({ length: totalQuestions }, (_, i) => i < score);
+
+  const stampLabel =
+    mode === "contest" && (!results || results.length === 0)
+      ? "Submitted"
+      : percentage >= 70
+        ? "Passed"
+        : "Reviewed";
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-      {/* Score Header Card */}
-      <div className="p-6 text-center bg-[var(--bg-inset)]/60 rounded-[var(--radius-card)] border border-[var(--border-hairline)] space-y-2">
-        <div className="w-12 h-12 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center mx-auto text-[#d97706]">
-          <Trophy className="w-6 h-6" />
+      {/* Animated Dial + Tick Grid + Stamp Card */}
+      <div className="p-5 sm:p-6 bg-[var(--bg-inset)]/60 rounded-[var(--radius-card)] border border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center">
+        <div className="relative w-[7.5rem] h-[7.5rem] mx-auto sm:mx-0">
+          <svg
+            viewBox="0 0 120 120"
+            className="w-full h-full -rotate-90"
+            aria-hidden="true"
+          >
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              stroke="var(--border-hairline)"
+              strokeWidth="3"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              stroke="var(--text-primary)"
+              strokeWidth="3"
+              strokeLinecap="round"
+              style={{ "--sg-dial-off": dialOffset } as React.CSSProperties}
+              className="sg-dial-fg"
+            />
+          </svg>
+          <div className="absolute inset-0 grid place-content-center text-center">
+            <b className="font-serif font-normal text-4xl leading-none tabular-nums text-[var(--text-primary)]">
+              {displayScore}
+            </b>
+            <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] mt-1">
+              of {totalQuestions}
+            </span>
+          </div>
         </div>
 
-        <h3 className="font-serif text-2xl font-normal text-[var(--text-primary)]">
-          {mode === "contest" ? "Contest Finished" : percentage >= 70 ? "Well done!" : "Practice Complete"}
-        </h3>
-
-        <div className="text-3xl font-mono font-bold text-[#d97706]">
-          {score} / {totalQuestions} ({percentage}%)
-        </div>
-
-        <p className="font-mono text-xs text-[var(--text-secondary)]">
-          Total time: {minutes > 0 ? `${minutes}m ` : ""}{seconds}s
-        </p>
-
-        {message && (
-          <p className="font-sans text-xs text-[var(--text-secondary)] max-w-md mx-auto pt-2">
-            {message}
+        <div className="min-w-0">
+          <h3 className="font-serif text-2xl font-normal text-[var(--text-primary)]">
+            {title ||
+              (mode === "contest"
+                ? "Contest Finished"
+                : percentage >= 70
+                  ? "Well done"
+                  : "Practice Complete")}
+          </h3>
+          <p className="font-mono text-xs text-[var(--text-secondary)] mt-1 tabular-nums">
+            {percentage}% • Time: {minutes > 0 ? `${minutes}m ` : ""}
+            {seconds}s
           </p>
-        )}
+
+          {tickStates.length > 0 && (
+            <div
+              className="grid grid-cols-10 gap-1 mt-3.5 max-w-xs"
+              aria-label="Right and missed answers"
+            >
+              {tickStates.map((ok, idx) => (
+                <span
+                  key={idx}
+                  style={{ "--sg-i": idx } as React.CSSProperties}
+                  className={`sg-result-tick h-5 rounded-[3px] border ${
+                    ok
+                      ? "bg-[var(--text-primary)] border-transparent"
+                      : "sg-hatched border-[var(--border-hairline)]"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="mt-3.5 flex flex-wrap items-center gap-3">
+            <span className="sg-stamp-in inline-block font-serif text-base px-3 py-0.5 border-2 border-[var(--text-primary)] rounded-[4px] text-[var(--text-primary)]">
+              {stampLabel}
+            </span>
+            {message && (
+              <p className="font-sans text-xs text-[var(--text-secondary)]">
+                {message}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Question by question results (Practice mode or post-contest window) */}
@@ -78,7 +183,7 @@ export function QuizPlayerResults({
               className={`p-4 rounded-[var(--radius-card)] border text-xs space-y-3 ${
                 q.isCorrect
                   ? "bg-[var(--bg-inset)]/40 border-[var(--border-hairline)]"
-                  : "bg-[var(--accent-live-wash)]/20 border-[#e5484d]/30"
+                  : "bg-[var(--bg-inset)]/60 border-dashed border-[var(--border-focus)]"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -86,9 +191,9 @@ export function QuizPlayerResults({
                   {q.orderNum}. {q.prompt}
                 </span>
                 {q.isCorrect ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#d97706] shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--text-primary)] shrink-0" aria-label="Correct" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-[#e5484d] shrink-0" />
+                  <X className="w-4 h-4 text-[var(--text-secondary)] shrink-0" aria-label="Incorrect" />
                 )}
               </div>
 
@@ -99,24 +204,27 @@ export function QuizPlayerResults({
 
                   let optClass = "text-[var(--text-secondary)]";
                   if (isRealCorrect) {
-                    optClass = "text-[#d97706] font-semibold";
+                    optClass = "text-[var(--text-primary)] font-semibold";
                   } else if (isUserPick) {
-                    optClass = "text-[#e5484d] line-through";
+                    optClass = "text-[var(--text-secondary)] line-through";
                   }
 
                   return (
-                    <div key={optIdx} className={`flex items-center gap-2 ${optClass}`}>
+                    <div
+                      key={optIdx}
+                      className={`flex items-center gap-2 ${optClass}`}
+                    >
                       <span className="font-mono w-4">
                         {String.fromCharCode(65 + optIdx)}.
                       </span>
                       <span>{opt}</span>
                       {isRealCorrect && (
-                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--invert-bg)] text-[var(--invert-text)]">
                           Correct
                         </span>
                       )}
                       {isUserPick && !isRealCorrect && (
-                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[#e5484d]/10 text-[#e5484d]">
+                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-dashed border-[var(--border-focus)] text-[var(--text-secondary)]">
                           Your Answer
                         </span>
                       )}
@@ -126,9 +234,9 @@ export function QuizPlayerResults({
               </div>
 
               {q.explanation && (
-                <div className="p-2.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[0.6875rem] text-[var(--text-secondary)]">
+                <div className="border-l-2 border-[var(--border-focus)] pl-3 py-0.5 text-[0.6875rem] text-[var(--text-secondary)]">
                   <span className="font-semibold text-[var(--text-primary)] block mb-0.5">
-                    Explanation:
+                    Explanation
                   </span>
                   {q.explanation}
                 </div>

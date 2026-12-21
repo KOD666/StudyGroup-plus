@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X,
-  Clock,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { TimerRing } from "@/components/ui/TimerRing";
 import { QuestionItem } from "./types";
 import { QuizPlayerResults, QuestionResultItem } from "./QuizPlayerResults";
 import { QuizPlayerQuestion } from "./QuizPlayerQuestion";
@@ -42,6 +43,8 @@ export function QuizPlayerModal({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>(initialAnswers);
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number | null>(null);
+  const totalContestSecondsRef = useRef<number>(600);
+  const shouldReduceMotion = useReducedMotion();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionData, setSubmissionData] = useState<{
     score: number;
@@ -57,6 +60,8 @@ export function QuizPlayerModal({
     if (!deadline || mode !== "contest") return;
 
     const deadlineMs = new Date(deadline).getTime();
+    const initialDiff = Math.max(1, Math.floor((deadlineMs - Date.now()) / 1000));
+    totalContestSecondsRef.current = initialDiff;
     const updateCountdown = () => {
       const diff = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
       setTimeLeftSeconds(diff);
@@ -133,143 +138,157 @@ export function QuizPlayerModal({
 
   const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
-  const progressPercent =
-    questions.length > 0
-      ? Math.round(((currentIndex + 1) / questions.length) * 100)
-      : 0;
-
-  const formatTimer = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
-  };
+  const progressFraction =
+    questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] text-[var(--text-primary)]">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-hairline)]">
-          <div className="flex items-center gap-3">
-            <div>
-              <span className="font-mono text-[0.6875rem] uppercase tracking-wider text-[var(--text-secondary)]">
-                {mode === "contest" ? "Contest Window" : "Solo Practice"}
-              </span>
-              <h2 className="font-serif text-lg sm:text-xl font-normal truncate max-w-md">
-                {title}
-              </h2>
-            </div>
-          </div>
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0.1 : 0.2 }}
+          className="absolute inset-0 bg-[rgba(10,10,10,0.6)] backdrop-blur-xs"
+        />
 
-          <div className="flex items-center gap-3">
-            {mode === "contest" && timeLeftSeconds !== null && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-xs">
-                <Clock className="w-3.5 h-3.5 text-[#d97706]" />
-                <span
-                  className={
-                    timeLeftSeconds < 120
-                      ? "text-[#e5484d] font-bold animate-pulse"
-                      : "text-[var(--text-primary)]"
-                  }
-                >
-                  {formatTimer(timeLeftSeconds)}
+        <motion.div
+          initial={
+            shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }
+          }
+          animate={{ opacity: 1, scale: 1 }}
+          exit={
+            shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }
+          }
+          transition={{
+            duration: shouldReduceMotion ? 0.15 : 0.45,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="relative z-10 w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-modal)] text-[var(--text-primary)] overflow-hidden"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-hairline)]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="min-w-0">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-wider text-[var(--text-secondary)]">
+                  {mode === "contest" ? "Contest Window" : "Solo Practice"}
                 </span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        {!submissionData && (
-          <div className="w-full bg-[var(--bg-inset)] h-1 relative">
-            <div
-              className="h-full bg-[#d97706] transition-all duration-300 ease-out"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        )}
-
-        {/* If completed, display score & results */}
-        {submissionData ? (
-          <QuizPlayerResults
-            mode={mode}
-            score={submissionData.score}
-            totalQuestions={submissionData.totalQuestions}
-            totalSeconds={submissionData.totalSeconds}
-            message={submissionData.message}
-            results={submissionData.results}
-            onClose={onClose}
-          />
-        ) : (
-          /* Active Question View */
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-            {error && (
-              <div className="p-3 rounded-[var(--radius-button)] bg-[var(--accent-live-wash)] border border-[var(--accent-live)]/40 text-xs text-[var(--text-primary)] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-[#e5484d] shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {currentQuestion ? (
-              <QuizPlayerQuestion
-                question={currentQuestion}
-                questionIndex={currentIndex}
-                totalQuestions={questions.length}
-                answeredCount={answeredCount}
-                selectedOption={answers[currentQuestion.id]}
-                onSelectOption={handleSelectOption}
-              />
-            ) : null}
-
-            {/* Navigation & Submit footer */}
-            <div className="flex items-center justify-between pt-4 border-t border-[var(--border-hairline)]">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={currentIndex === 0}
-                onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-                icon={<ChevronLeft className="w-3.5 h-3.5" />}
-              >
-                Previous
-              </Button>
-
-              <div className="flex items-center gap-2">
-                {currentIndex < questions.length - 1 ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentIndex((prev) =>
-                        Math.min(questions.length - 1, prev + 1)
-                      )
-                    }
-                    icon={<ChevronRight className="w-3.5 h-3.5" />}
-                  >
-                    Next
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={isSubmitting}
-                    onClick={handleSubmit}
-                    icon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                  >
-                    {isSubmitting ? "Submitting..." : "Submit Answers"}
-                  </Button>
-                )}
+                <h2 className="font-serif text-lg sm:text-xl font-normal truncate max-w-md">
+                  {title}
+                </h2>
               </div>
             </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              {mode === "contest" && timeLeftSeconds !== null && (
+                <TimerRing
+                  remainingSeconds={timeLeftSeconds}
+                  totalSeconds={totalContestSecondsRef.current}
+                  label="Contest time left"
+                />
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close quiz"
+                className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-        )}
+
+          {/* Progress bar (scaled hairline, never width) */}
+          {!submissionData && (
+            <div className="w-full bg-[var(--border-hairline)] h-[2px] overflow-hidden">
+              <div
+                className="h-full bg-[var(--text-primary)] origin-left transition-transform duration-300 ease-[var(--ease-out-quart)]"
+                style={{ transform: `scaleX(${progressFraction})` }}
+              />
+            </div>
+          )}
+
+          {/* If completed, display score & results */}
+          {submissionData ? (
+            <QuizPlayerResults
+              mode={mode}
+              title={title}
+              score={submissionData.score}
+              totalQuestions={submissionData.totalQuestions}
+              totalSeconds={submissionData.totalSeconds}
+              message={submissionData.message}
+              results={submissionData.results}
+              onClose={onClose}
+            />
+          ) : (
+            /* Active Question View */
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+              {error && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] text-xs text-[var(--text-primary)] flex items-center gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {currentQuestion ? (
+                <QuizPlayerQuestion
+                  question={currentQuestion}
+                  questionIndex={currentIndex}
+                  totalQuestions={questions.length}
+                  answeredCount={answeredCount}
+                  selectedOption={answers[currentQuestion.id]}
+                  revealFeedback={mode === "practice"}
+                  onSelectOption={handleSelectOption}
+                />
+              ) : null}
+
+              {/* Navigation & Submit footer */}
+              <div className="flex items-center justify-between pt-4 border-t border-[var(--border-hairline)]">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={currentIndex === 0}
+                  onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+                  icon={<ChevronLeft className="w-3.5 h-3.5" />}
+                >
+                  Previous
+                </Button>
+
+                <div className="flex items-center gap-2">
+                  {currentIndex < questions.length - 1 ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentIndex((prev) =>
+                          Math.min(questions.length - 1, prev + 1)
+                        )
+                      }
+                      icon={<ChevronRight className="w-3.5 h-3.5" />}
+                    >
+                      Next
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      isLoading={isSubmitting}
+                      onClick={handleSubmit}
+                      icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                    >
+                      Submit Answers
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </motion.div>
       </div>
-    </div>
+    </AnimatePresence>
   );
 }

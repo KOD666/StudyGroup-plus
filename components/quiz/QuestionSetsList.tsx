@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SkeletonLine } from "@/components/ui/Skeleton";
 import { QuestionSetItem } from "./types";
 
 interface QuestionSetsListProps {
@@ -53,33 +55,51 @@ export function QuestionSetsList({
 }: QuestionSetsListProps) {
   if (isLoading) {
     return (
-      <div className="w-full py-16 flex flex-col items-center justify-center text-[var(--text-secondary)] font-mono text-xs">
-        <div className="w-6 h-6 border-2 border-[var(--border-hairline)] border-t-[var(--text-primary)] rounded-full animate-spin mb-3" />
-        <span>Loading question sets...</span>
+      <div
+        aria-busy="true"
+        aria-label="Loading question sets"
+        className="grid grid-cols-1 md:grid-cols-2 gap-4"
+      >
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="flex flex-col justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] min-h-[10.5rem]"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <SkeletonLine className="h-5 w-16 rounded-[var(--radius-button)]" />
+                <SkeletonLine className="h-5 w-20 rounded-[var(--radius-button)]" />
+              </div>
+              <SkeletonLine className="h-5 w-2/3" />
+              <SkeletonLine className="h-3.5 w-full" />
+            </div>
+            <div className="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between mt-4">
+              <SkeletonLine className="h-3 w-32" />
+              <SkeletonLine className="h-8 w-20 rounded-[var(--radius-button)]" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
 
   if (sets.length === 0) {
     return (
-      <div className="p-12 text-center bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-dashed border-[var(--border-hairline)]">
-        <FileText className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-50" />
-        <h4 className="font-serif text-lg font-normal text-[var(--text-primary)] mb-1">
-          No Question Sets Yet
-        </h4>
-        <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto mb-4">
-          Create questions manually, bulk import from CSV/JSON, or draft questions with AI from lounge notes.
-        </p>
-        <Button variant="primary" size="sm" onClick={onCreateNew}>
-          Create First Question Set
-        </Button>
-      </div>
+      <EmptyState
+        title="No question sets yet"
+        description="Create questions manually, bulk import from CSV/JSON, or draft questions with AI from lounge notes."
+        action={
+          <Button variant="primary" size="sm" onClick={onCreateNew}>
+            Create First Question Set
+          </Button>
+        }
+      />
     );
   }
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {sets.map((set) => {
+      {sets.map((set, idx) => {
         const sourceBadge = getSourceBadge(set.source);
         const SourceIcon = sourceBadge.icon;
         const isAuthor = currentUserId === set.creatorId;
@@ -89,7 +109,8 @@ export function QuestionSetsList({
         return (
           <div
             key={set.id}
-            className="flex flex-col justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] transition-colors"
+            style={{ "--sg-i": idx } as React.CSSProperties}
+            className="sg-rise-in flex flex-col justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] transition-colors"
           >
             <div>
               <div className="flex items-start justify-between gap-3 mb-2">
@@ -126,7 +147,7 @@ export function QuestionSetsList({
                       type="button"
                       title="Delete set"
                       onClick={() => onDelete(set.id)}
-                      className="p-1 text-[var(--text-secondary)] hover:text-[#e5484d] rounded-[var(--radius-button)] hover:bg-[var(--bg-inset)] cursor-pointer"
+                      className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-inset)] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
