@@ -1,5 +1,6 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { buildCspHeader, generateCspNonce } from "@/lib/csp";
 
 const STATE_CHANGING_METHODS = new Set(["POST", "PATCH", "DELETE", "PUT"]);
 
@@ -64,7 +65,33 @@ export default clerkMiddleware(async (_auth, req) => {
     }
   }
 
-  return NextResponse.next();
+  // API/tRPC routes return JSON or manage their own stricter CSP (e.g. sandboxed file downloads)
+  if (
+    req.nextUrl.pathname.startsWith("/api") ||
+    req.nextUrl.pathname.startsWith("/trpc")
+  ) {
+    return NextResponse.next();
+  }
+
+  // Per-request CSP nonce for page routes:
+  // - `x-nonce` is read by `app/layout.tsx` and Clerk's `DynamicClerkScripts`
+  // - `Content-Security-Policy` on request headers is read by Next.js 15 app-render
+  // - `Content-Security-Policy` on response headers is enforced by the browser
+  const nonce = generateCspNonce();
+  const cspHeader = buildCspHeader({ nonce });
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  response.headers.set("Content-Security-Policy", cspHeader);
+
+  return response;
 });
 
 export const config = {

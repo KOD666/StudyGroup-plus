@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -60,20 +61,25 @@ const themeInitScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
-    <ClerkProvider>
+    <ClerkProvider dynamic nonce={nonce}>
       <html
         lang="en"
         suppressHydrationWarning
         className={`${newsreader.variable} ${inter.variable} ${jetbrainsMono.variable}`}
       >
         <head>
-          <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{ __html: themeInitScript }}
+          />
         </head>
         <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] overflow-x-hidden">
           <ThemeProvider>
