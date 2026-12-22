@@ -92,6 +92,172 @@ export interface ExtractPdfTextOptions {
   ocrPageImage?: (img: Uint8Array) => Promise<OcrImageResult>;
 }
 
+const DEFAULT_LINE_HEIGHT = 12;
+const LINE_BREAK_Y_RATIO = 0.5;
+const PARAGRAPH_GAP_RATIO = 1.75;
+const SPACE_GAP_RATIO = 0.18;
+
+interface ParsedTextItem {
+  str: string;
+  hasEOL: boolean;
+  x: number | null;
+  y: number | null;
+  width: number;
+  height: number;
+}
+
+function parsePdfTextItem(raw: unknown): ParsedTextItem | null {
+  if (!raw || typeof raw !== "object" || !("str" in raw) || typeof raw.str !== "string") {
+    return null;
+  }
+  const item = raw as {
+    str: string;
+    hasEOL?: unknown;
+    transform?: unknown;
+    width?: unknown;
+    height?: unknown;
+  };
+  const transform = Array.isArray(item.transform) ? item.transform : null;
+  const hasCoords =
+    transform !== null &&
+    transform.length >= 6 &&
+    typeof transform[4] === "number" &&
+    typeof transform[5] === "number";
+  const scaleY =
+    transform !== null && transform.length >= 4 && typeof transform[3] === "number"
+      ? Math.abs(transform[3])
+      : 0;
+  const height =
+    typeof item.height === "number" && item.height > 0 ? item.height : scaleY;
+
+  return {
+    str: item.str,
+    hasEOL: item.hasEOL === true,
+    x: hasCoords ? (transform[4] as number) : null,
+    y: hasCoords ? (transform[5] as number) : null,
+    width: typeof item.width === "number" && item.width > 0 ? item.width : 0,
+    height,
+  };
+}
+
+function shouldInsertSpace(
+  curText: string,
+  nextStr: string,
+  lastEndX: number | null,
+  lastWidth: number,
+  nextX: number | null,
+  refHeight: number
+): boolean {
+  if (/\s$/.test(curText) || /^\s/.test(nextStr)) return false;
+  if (lastEndX !== null && nextX !== null && lastWidth > 0) {
+    const gap = nextX - lastEndX;
+    return gap > Math.max(1.5, refHeight * SPACE_GAP_RATIO);
+  }
+  return true;
+}
+
+/**
+ * Reconstructs page text from pdfjs-dist `getTextContent().items` while preserving
+ * line breaks (`\n`) and paragraph breaks (`\n\n`).
+ */
+export function reconstructPdfPageText(items: ReadonlyArray<unknown>): string {
+  const lines: string[] = [];
+  let prevLineY: number | null = null;
+  let prevLineHeight = 0;
+
+  let curText = "";
+  let curY: number | null = null;
+  let curHeight = 0;
+  let lastEndX: number | null = null;
+  let lastWidth = 0;
+
+  const flushLine = (explicitBlankIfEmpty: boolean): void => {
+    const trimmed = curText.replace(/[ \t]+/g, " ").trim();
+    const lineY = curY;
+    const lineHeight = curHeight;
+
+    curText = "";
+    curY = null;
+    curHeight = 0;
+    lastEndX = null;
+    lastWidth = 0;
+
+    if (trimmed.length === 0) {
+      if (explicitBlankIfEmpty && lines.length > 0 && lines[lines.length - 1] !== "") {
+        lines.push("");
+      }
+      return;
+    }
+
+    if (prevLineY !== null && lineY !== null) {
+      const dy = Math.abs(prevLineY - lineY);
+      const avgH =
+        prevLineHeight > 0 && lineHeight > 0
+          ? (prevLineHeight + lineHeight) / 2
+          : prevLineHeight || lineHeight || DEFAULT_LINE_HEIGHT;
+      if (dy > avgH * PARAGRAPH_GAP_RATIO && lines.length > 0 && lines[lines.length - 1] !== "") {
+        lines.push("");
+      }
+    }
+
+    lines.push(trimmed);
+    prevLineY = lineY;
+    prevLineHeight = lineHeight;
+  };
+
+  for (const raw of items) {
+    const item = parsePdfTextItem(raw);
+    if (!item) continue;
+
+    if (item.str.length > 0) {
+      if (curText.trim().length > 0 && curY !== null && item.y !== null) {
+        const refH = Math.max(curHeight, item.height, 4);
+        if (Math.abs(item.y - curY) > Math.max(2, refH * LINE_BREAK_Y_RATIO)) {
+          flushLine(false);
+        }
+      }
+
+      if (curText.length === 0) {
+        curText = item.str;
+      } else {
+        const refH = curHeight > 0 ? curHeight : item.height || DEFAULT_LINE_HEIGHT;
+        const spacer = shouldInsertSpace(
+          curText,
+          item.str,
+          lastEndX,
+          lastWidth,
+          item.x,
+          refH
+        )
+          ? " "
+          : "";
+        curText += spacer + item.str;
+      }
+
+      if (item.str.trim().length > 0) {
+        if (curY === null) curY = item.y;
+        if (item.height > curHeight) curHeight = item.height;
+      }
+
+      if (item.x !== null) {
+        lastEndX = item.x + item.width;
+        lastWidth = item.width;
+      } else {
+        lastEndX = null;
+        lastWidth = 0;
+      }
+    }
+
+    if (item.hasEOL) {
+      // Without coordinates, an empty EOL item after an already-flushed line marks a blank line.
+      flushLine(curText.length === 0 && item.y === null);
+    }
+  }
+
+  flushLine(false);
+  return lines.join("\n").trim();
+}
+
 export async function extractPdfTextWithOcr(
   pdfBytes: Uint8Array,
   options?: ExtractPdfTextOptions
@@ -115,15 +281,10 @@ export async function extractPdfTextWithOcr(
     for (let p = 1; p <= limit; p++) {
       const page = await doc.getPage(p);
       const content = await page.getTextContent();
-      const pageText = content.items
-        .map((item) =>
-          "str" in item && typeof item.str === "string" ? item.str : ""
-        )
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
+      const pageText = reconstructPdfPageText(content.items);
+      const nonWhitespaceLength = pageText.replace(/\s+/g, "").length;
 
-      if (pageText.length >= LOW_TEXT_PAGE_THRESHOLD) {
+      if (nonWhitespaceLength >= LOW_TEXT_PAGE_THRESHOLD) {
         pages.push({ pageNumber: p, text: pageText, source: "pdf-text" });
         continue;
       }
@@ -149,7 +310,7 @@ export async function extractPdfTextWithOcr(
       pages.push({
         pageNumber: p,
         text: pageText,
-        source: pageText.length > 0 ? "pdf-text" : "none",
+        source: nonWhitespaceLength > 0 ? "pdf-text" : "none",
       });
     }
   } finally {

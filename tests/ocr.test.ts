@@ -18,6 +18,7 @@ import { runTesseractOcr } from "@/lib/ocr/tesseract-ocr";
 import {
   LOW_TEXT_PAGE_THRESHOLD, detectImageMimeType, extractImageText, extractPdfTextWithOcr,
 } from "@/lib/ocr/extract-text";
+import { chunkPages } from "@/lib/rag/chunker";
 import { POST as ocrPost, maxDuration } from "@/app/api/ocr/route";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -119,6 +120,119 @@ describe("OCR pipeline & /api/ocr", () => {
     expect(res.fullText).toContain("--- Page 2 ---");
     expect(res.fullText).toContain("Scanned Two");
     expect(doc.cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("reconstructs line breaks from hasEOL, handles empty EOL markers, and trims horizontal whitespace without collapsing newlines", async () => {
+    const doc = {
+      numPages: 1,
+      getPage: vi.fn(async () => ({
+        getTextContent: async () => ({
+          items: [
+            { str: "1. Introduction to Cloud", hasEOL: false, transform: [1, 0, 0, 1, 50, 760], width: 180, height: 16 },
+            { str: "", hasEOL: true, transform: [1, 0, 0, 1, 50, 725], width: 0, height: 0 },
+            { str: "Cloud   computing   delivers", hasEOL: true, transform: [1, 0, 0, 1, 50, 725], width: 200, height: 12 },
+            { str: "services over the Internet", hasEOL: false, transform: [1, 0, 0, 1, 50, 707], width: 160, height: 12 },
+            { str: ".", hasEOL: true, transform: [1, 0, 0, 1, 210, 707], width: 3, height: 12 },
+          ],
+        }),
+      })),
+      cleanup: vi.fn(),
+    };
+    mockGetDocument.mockReturnValueOnce({ promise: Promise.resolve(doc) });
+
+    const res = await extractPdfTextWithOcr(BAD);
+    expect(res.pages[0]?.text).toBe(
+      "1. Introduction to Cloud\n\nCloud computing delivers\nservices over the Internet."
+    );
+  });
+
+  it("reconstructs line breaks, paragraph breaks, and x-gaps from transform coordinates when hasEOL is omitted", async () => {
+    const doc = {
+      numPages: 1,
+      getPage: vi.fn(async () => ({
+        getTextContent: async () => ({
+          items: [
+            { str: "Unit 2: Virtualization", hasEOL: false, transform: [1, 0, 0, 1, 50, 760], width: 150, height: 15 },
+            // Same line split mid-word (gap = 0) and separate word (gap = 6 > threshold)
+            { str: "Hyper", hasEOL: false, transform: [1, 0, 0, 1, 50, 738], width: 32, height: 12 },
+            { str: "visor", hasEOL: false, transform: [1, 0, 0, 1, 82, 738], width: 28, height: 12 },
+            { str: "basics", hasEOL: false, transform: [1, 0, 0, 1, 116, 738], width: 35, height: 12 },
+            // Normal next line (dy = 18 = 1.5 * 12)
+            { str: "runs guest VMs.", hasEOL: false, transform: [1, 0, 0, 1, 50, 720], width: 90, height: 12 },
+            // Larger vertical gap -> paragraph break (dy = 30 = 2.5 * 12)
+            { str: "Second paragraph starts here.", hasEOL: false, transform: [1, 0, 0, 1, 50, 690], width: 170, height: 12 },
+          ],
+        }),
+      })),
+      cleanup: vi.fn(),
+    };
+    mockGetDocument.mockReturnValueOnce({ promise: Promise.resolve(doc) });
+
+    const res = await extractPdfTextWithOcr(BAD);
+    expect(res.pages[0]?.text).toBe(
+      "Unit 2: Virtualization\nHypervisor basics\nruns guest VMs.\n\nSecond paragraph starts here."
+    );
+  });
+
+  it("triggers OCR fallback when non-whitespace length is below LOW_TEXT_PAGE_THRESHOLD even if trimmed length exceeds 50 chars", async () => {
+    // 20 lines of "1 a" -> trimmed length = 79 (>= 50), non-whitespace length = 40 (< 50)
+    const items = Array.from({ length: 20 }, (_, i) => ({
+      str: `${i % 10} a`,
+      hasEOL: true,
+      transform: [1, 0, 0, 1, 50, 760 - i * 15],
+      width: 20,
+      height: 12,
+    }));
+    const doc = {
+      numPages: 1,
+      getPage: vi.fn(async () => ({
+        getTextContent: async () => ({ items }),
+      })),
+      cleanup: vi.fn(),
+    };
+    mockGetDocument.mockReturnValueOnce({ promise: Promise.resolve(doc) });
+    const renderPageToImage = vi.fn(async () => PNG);
+    const ocrPageImage = vi.fn(async () => ({ text: "OCR recovered text", source: "ocr-tesseract" as const }));
+
+    const res = await extractPdfTextWithOcr(BAD, { renderPageToImage, ocrPageImage });
+    expect(res.ocrPagesCount).toBe(1);
+    expect(res.pages[0]).toEqual({
+      pageNumber: 1,
+      text: "OCR recovered text",
+      source: "ocr-tesseract",
+    });
+  });
+
+  it("preserves headings so chunkPages detects real section headings instead of Document Start", async () => {
+    const doc = {
+      numPages: 2,
+      getPage: vi.fn(async (p: number) => ({
+        getTextContent: async () => ({
+          items: p === 1
+            ? [
+                { str: "1.1 Cloud Service Models", hasEOL: true, transform: [1, 0, 0, 1, 50, 760], width: 160, height: 15 },
+                { str: "Infrastructure as a Service provides virtualized compute and storage resources over the internet.", hasEOL: true, transform: [1, 0, 0, 1, 50, 730], width: 420, height: 12 },
+              ]
+            : [
+                { str: "Unit 2: Virtualization", hasEOL: false, transform: [1, 0, 0, 1, 50, 760], width: 150, height: 15 },
+                { str: "A hypervisor abstracts underlying hardware into isolated virtual machines for multi-tenant workloads.", hasEOL: false, transform: [1, 0, 0, 1, 50, 730], width: 430, height: 12 },
+              ],
+        }),
+      })),
+      cleanup: vi.fn(),
+    };
+    mockGetDocument.mockReturnValueOnce({ promise: Promise.resolve(doc) });
+
+    const extracted = await extractPdfTextWithOcr(BAD);
+    const chunks = chunkPages(extracted.pages, {
+      assetId: "a1",
+      groupId: "g1",
+      title: "Cloud Notes",
+    });
+
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]?.section).toBe("1.1 Cloud Service Models");
+    expect(chunks[1]?.section).toBe("Unit 2: Virtualization");
   });
 
   it("POST /api/ocr enforces auth, membership, rate limit, max 3 images, 4 MB cap, and magic bytes", async () => {
