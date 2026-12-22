@@ -1,6 +1,6 @@
-import { callVisionOcr, getConfiguredProviders } from "@/lib/ai/router";
-import type { OcrImageResult, OcrPageResult, PdfExtractionResult } from "./types";
-import { runTesseractOcr } from "./tesseract-ocr";
+import { callVisionOcr, getConfiguredProviders } from "../ai/router.ts";
+import type { OcrImageResult, OcrPageResult, PdfExtractionResult } from "./types.ts";
+import { runTesseractOcr } from "./tesseract-ocr.ts";
 
 export const LOW_TEXT_PAGE_THRESHOLD = 50;
 

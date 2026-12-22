@@ -1,13 +1,13 @@
-import { callGeminiGenerate, callGroqChat } from "./providers";
+import { callGeminiGenerate, callGroqChat } from "./providers.ts";
 import {
-  AiProvider,
+  type AiProvider,
   AiRouterError,
-  StructuredJsonOptions,
-  StructuredJsonResult,
-  VisionOcrOptions,
-  VisionOcrResult,
-} from "./types";
-export { sanitizeUntrustedDelimiterText } from "./types";
+  type StructuredJsonOptions,
+  type StructuredJsonResult,
+  type VisionOcrOptions,
+  type VisionOcrResult,
+} from "./types.ts";
+export { sanitizeUntrustedDelimiterText } from "./types.ts";
 
 export const DEFAULT_GROQ_TEXT_MODEL = "llama-3.3-70b-versatile";
 export const DEFAULT_GROQ_VISION_MODEL = "qwen/qwen3.8-27b";

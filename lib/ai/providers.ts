@@ -1,4 +1,4 @@
-import { AiProvider, AiRouterError, AiTokenUsage } from "./types";
+import { type AiProvider, AiRouterError, type AiTokenUsage } from "./types.ts";
 
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";

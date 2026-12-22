@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-22T16:57:11.400Z",
+  "commit": "59a469c",
+  "branch": "rag-accuracy",
+  "datasets": {
+    "retrieval": {
+      "present": true,
+      "n": 40,
+      "smallSample": false,
+      "syntheticCount": 0,
+      "metrics": {
+        "recall@3": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.975,
+          "ci95": {
+            "mean": 0.975,
+            "lower": 0.925,
+            "upper": 1,
+            "n": 40
+          }
+        },
+        "recall@5": {
+          "n": 40,
+          "smallSample": false,
+          "value": 1,
+          "ci95": {
+            "mean": 1,
+            "lower": 1,
+            "upper": 1,
+            "n": 40
+          }
+        },
+        "MRR": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.88125,
+          "ci95": {
+            "mean": 0.88125,
+            "lower": 0.8083333333333332,
+            "upper": 0.9520833333333332,
+            "n": 40
+          }
+        }
+      },
+      "baseline": {
+        "recall@3": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0,
+          "ci95": {
+            "mean": 0,
+            "lower": 0,
+            "upper": 0,
+            "n": 40
+          }
+        },
+        "recall@5": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0,
+          "ci95": {
+            "mean": 0,
+            "lower": 0,
+            "upper": 0,
+            "n": 40
+          }
+        },
+        "MRR": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.010705028018331043,
+          "ci95": {
+            "mean": 0.010705028018331043,
+            "lower": 0.007023738829774965,
+            "upper": 0.015289419887750719,
+            "n": 40
+          }
+        }
+      },
+      "note": "BM25 evaluated over 826 chunks"
+    },
+    "blueprint": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "baselines": null,
+      "note": "Awaiting PYQ papers in evals/data/papers.json"
+    },
+    "grader": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "junkCheck": null,
+      "note": "Awaiting labeled grading data in evals/data/grading.json"
+    },
+    "acronyms": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "note": "Awaiting spot-checked acronym pairs in evals/data/acronyms.json"
+    }
+  },
+  "benchmarks": {
+    "sourceAssetTitle": "CTI Mid + Endsem IMP.pdf",
+    "pageCount": 334,
+    "chunkCount": 348,
+    "indexTimeMs": 6327.71,
+    "dbInsertMs": 2088.46,
+    "searchTimeMsMedian": 26.002,
+    "heapUsedBytes": 84721376,
+    "neonStoredBytes": 481704,
+    "tokensPerGroqCallAvg": 1597
+  }
+}
