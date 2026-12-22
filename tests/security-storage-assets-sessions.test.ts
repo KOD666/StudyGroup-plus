@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -28,6 +29,11 @@ import { db } from "@/lib/db";
 import { resetRateLimits } from "@/lib/ratelimit";
 import { canAccessAsset } from "@/lib/permissions";
 import { signUploadRegistrationToken, verifyUploadRegistrationToken } from "@/lib/r2";
+import {
+  getStorageSigningSecret,
+  signLocalStorageToken,
+  verifyLocalStorageToken,
+} from "@/lib/storage-security";
 import { uploadLoungeAsset } from "@/lib/upload-asset";
 import { POST as createUploadUrl } from "@/app/api/assets/upload-url/route";
 import { POST as createAsset, GET as listAssets } from "@/app/api/assets/route";
@@ -215,5 +221,67 @@ describe("Storage, Asset, and Session Security Hardening", () => {
       { params: Promise.resolve({ groupId: "group-1" }) }
     );
     expect(assetRes.status).toBe(404);
+  });
+
+  it("requires STORAGE_SIGNING_SECRET outside development/test and never falls back to CLERK_SECRET_KEY", () => {
+    const env = process.env as Record<string, string | undefined>;
+    delete env.STORAGE_SIGNING_SECRET;
+    env.CLERK_SECRET_KEY = "sk_test_clerk_fallback_attempt";
+
+    for (const nonDevEnv of ["production", "staging", undefined]) {
+      env.NODE_ENV = nonDevEnv;
+      expect(() => getStorageSigningSecret()).toThrow("STORAGE_SIGNING_SECRET must be set");
+      expect(() => signLocalStorageToken("download", "assets/a.pdf")).toThrow(
+        "STORAGE_SIGNING_SECRET must be set"
+      );
+      expect(() =>
+        signUploadRegistrationToken({
+          r2Key: "assets/a.pdf",
+          groupId: "group-1",
+          userId: "user-1",
+          fileType: "pdf",
+          sizeBytes: 100,
+        })
+      ).toThrow("STORAGE_SIGNING_SECRET must be set");
+    }
+
+    // Whitespace-only STORAGE_SIGNING_SECRET is treated as missing
+    env.NODE_ENV = "production";
+    env.STORAGE_SIGNING_SECRET = "   ";
+    expect(() => getStorageSigningSecret()).toThrow("STORAGE_SIGNING_SECRET must be set");
+
+    // Development and test still allow deterministic local dev secret (not CLERK_SECRET_KEY)
+    delete env.STORAGE_SIGNING_SECRET;
+    for (const devEnv of ["development", "test"]) {
+      env.NODE_ENV = devEnv;
+      expect(getStorageSigningSecret()).toBe("local-dev-storage-secret");
+    }
+
+    // A token signed with CLERK_SECRET_KEY does not verify when STORAGE_SIGNING_SECRET is set
+    env.NODE_ENV = "production";
+    env.STORAGE_SIGNING_SECRET = "real-storage-signing-secret";
+    const exp = Math.floor(Date.now() / 1000) + 300;
+    const clerkSignedLocalSig = crypto
+      .createHmac("sha256", env.CLERK_SECRET_KEY!)
+      .update(JSON.stringify({ action: "download", key: "assets/a.pdf", exp }))
+      .digest("hex");
+    expect(
+      verifyLocalStorageToken("download", "assets/a.pdf", exp, clerkSignedLocalSig)
+    ).toBe(false);
+
+    const regPayload = {
+      r2Key: "assets/a.pdf",
+      groupId: "group-1",
+      userId: "user-1",
+      fileType: "pdf",
+      sizeBytes: 100,
+    };
+    const clerkSignedRegSig = crypto
+      .createHmac("sha256", env.CLERK_SECRET_KEY!)
+      .update(JSON.stringify({ ...regPayload, exp }))
+      .digest("hex");
+    expect(verifyUploadRegistrationToken(`${exp}.${clerkSignedRegSig}`, regPayload)).toBe(
+      false
+    );
   });
 });

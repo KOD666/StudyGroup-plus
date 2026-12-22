@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/auth";
 import { isGroupMember } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { streamGroqCompletion, ChatMessagePayload } from "@/lib/groq";
+import { sanitizeUntrustedDelimiterText } from "@/lib/ai/types";
 import {
   consumeLoungeAiDailyQuota,
   dailyCapExceededResponse,
@@ -80,23 +81,28 @@ export async function POST(
     );
   }
 
-  // Cap history to recent messages
-  const slicedMessages = rawMessages.slice(-MAX_HISTORY_MESSAGES);
+  // Only accept client user turns; ignore any forged assistant/system history
   const validatedMessages: ChatMessagePayload[] = [];
 
-  for (const m of slicedMessages) {
+  for (const m of rawMessages) {
     if (
-      (m.role === "user" || m.role === "assistant") &&
+      m &&
+      typeof m === "object" &&
+      m.role === "user" &&
       typeof m.content === "string"
     ) {
-      const content = m.content.trim().slice(0, MAX_INPUT_CHARS);
+      const content = sanitizeUntrustedDelimiterText(m.content)
+        .trim()
+        .slice(0, MAX_INPUT_CHARS);
       if (content) {
-        validatedMessages.push({ role: m.role, content });
+        validatedMessages.push({ role: "user", content });
       }
     }
   }
 
-  if (validatedMessages.length === 0) {
+  const boundedMessages = validatedMessages.slice(-MAX_HISTORY_MESSAGES);
+
+  if (boundedMessages.length === 0) {
     return NextResponse.json(
       { error: "Validation Error: At least one user message is required" },
       { status: 400 }
@@ -110,7 +116,7 @@ export async function POST(
 
   try {
     const groqRes = await streamGroqCompletion(
-      validatedMessages,
+      boundedMessages,
       MAX_OUTPUT_TOKENS
     );
 

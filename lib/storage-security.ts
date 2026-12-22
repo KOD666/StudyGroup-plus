@@ -20,16 +20,14 @@ export function getLocalStorageDir(): string {
   return path.join(process.cwd(), ".storage");
 }
 
-function getStorageSigningSecret(): string {
-  const secret =
-    process.env.STORAGE_SIGNING_SECRET || process.env.CLERK_SECRET_KEY;
+export function getStorageSigningSecret(): string {
+  const secret = process.env.STORAGE_SIGNING_SECRET?.trim();
   if (!secret) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "STORAGE_SIGNING_SECRET or CLERK_SECRET_KEY must be set in production"
-      );
+    const nodeEnv = process.env.NODE_ENV;
+    if (nodeEnv === "development" || nodeEnv === "test") {
+      return "local-dev-storage-secret";
     }
-    return "local-dev-storage-secret";
+    throw new Error("STORAGE_SIGNING_SECRET must be set");
   }
   return secret;
 }
