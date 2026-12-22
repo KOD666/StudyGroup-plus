@@ -6,6 +6,8 @@ import { BULLET_GAME_MODES, MAX_BULLET_LENGTH, MIN_BULLET_LENGTH, TAB_SWITCH_NOT
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { MicDictationBar } from "../dictation/MicDictationBar";
+import { useBulletDictation } from "../dictation/useBulletDictation";
 import { BulletResultView } from "./BulletResultView";
 import type { BulletAttemptStartResponse, BulletAttemptSubmitResponse } from "./types";
 
@@ -22,7 +24,6 @@ function formatRemaining(seconds: number): string {
 }
 
 export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlayerProps) {
-  const [bullets, setBullets] = useState<string[]>(() => Array.from({ length: attempt.bulletCount }, () => ""));
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() =>
     Math.max(0, Math.ceil((new Date(attempt.deadlineAt).getTime() - Date.now()) / 1000))
   );
@@ -31,6 +32,23 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BulletAttemptSubmitResponse | null>(null);
   const lastSwitchAtRef = useRef(0);
+  const submittingRef = useRef(false);
+
+  const {
+    bullets,
+    bulletsRef,
+    activeBulletIndex,
+    selectBullet,
+    advanceBullet,
+    updateBullet,
+    dictation,
+  } = useBulletDictation({
+    groupId,
+    bulletCount: attempt.bulletCount,
+    bulletInputPrefix: "bullet-input",
+    isActive: !result && !isSubmitting,
+    remainingSeconds,
+  });
 
   useEffect(() => {
     if (result) return;
@@ -62,6 +80,7 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
   }
 
   const minLen = attempt.minBulletLength || MIN_BULLET_LENGTH;
+  const incompleteCount = bullets.filter((b) => b.trim().length < minLen).length;
   const allBulletsValid = bullets.every((b) => {
     const len = b.trim().length;
     return len >= minLen && len <= MAX_BULLET_LENGTH;
@@ -69,14 +88,17 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!allBulletsValid) return;
-    setIsSubmitting(true);
+    if (!allBulletsValid || submittingRef.current || dictation.isTranscribing) return;
+    submittingRef.current = true;
     setError(null);
+    await dictation.stopAndFlush();
+    const finalBullets = bulletsRef.current.map((b) => b.trim());
+    setIsSubmitting(true);
     try {
       const res = await fetch(`/api/groups/${groupId}/exam-prep/bullet-game/${attempt.attemptId}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bullets: bullets.map((b) => b.trim()), tabSwitchCount }),
+        body: JSON.stringify({ bullets: finalBullets, tabSwitchCount }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to grade bullet attempt");
@@ -84,6 +106,7 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to submit attempt");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -92,13 +115,13 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
     <Card interactive={false}>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <Button type="button" variant="ghost" size="sm" icon={<ArrowLeft className="w-3.5 h-3.5" />} onClick={onCancel}>Exit</Button>
+          <Button type="button" variant="ghost" size="sm" icon={<ArrowLeft className="w-3.5 h-3.5" />} onClick={() => { dictation.cancelListening(); onCancel(); }}>Exit</Button>
           <Badge variant="neutral">{BULLET_GAME_MODES[attempt.mode].label}</Badge>
           <Badge variant="subtle">{attempt.intensity}</Badge>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline">Tab switches: {tabSwitchCount}</Badge>
-          <Badge variant="neutral" className="font-mono">
+          <Badge variant="neutral" className="font-mono" role="timer" aria-label={`Time remaining: ${formatRemaining(remainingSeconds)}`}>
             <Clock className="w-3 h-3" aria-hidden="true" />
             <span>{formatRemaining(remainingSeconds)}</span>
           </Badge>
@@ -119,6 +142,16 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <MicDictationBar
+            dictation={dictation}
+            isActive={!result && !isSubmitting}
+            remainingSeconds={remainingSeconds}
+            totalSeconds={attempt.timeLimitSeconds}
+            incompleteCount={incompleteCount}
+            targetLabel={`Bullet ${activeBulletIndex + 1}`}
+            voiceHint='Say "next bullet" to advance · Alt+M toggles mic'
+            onNextTarget={advanceBullet}
+          />
           {bullets.map((value, idx) => {
             const len = value.trim().length;
             const meetsMin = len >= minLen;
@@ -136,10 +169,8 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
                   rows={2}
                   value={value}
                   maxLength={MAX_BULLET_LENGTH}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setBullets((prev) => prev.map((item, i) => (i === idx ? next : item)));
-                  }}
+                  onFocus={() => selectBullet(idx)}
+                  onChange={(e) => updateBullet(idx, e.target.value)}
                   placeholder={`Write concise exam bullet ${idx + 1} (at least ${minLen} characters)...`}
                   className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-sm p-3 font-sans outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)] shadow-none"
                 />
@@ -155,7 +186,7 @@ export function BulletGamePlayer({ groupId, attempt, onCancel }: BulletGamePlaye
             <span className="font-mono text-xs text-[var(--text-secondary)]">
               {allBulletsValid ? "All bullets meet minimum length." : `Complete all ${attempt.bulletCount} bullets (${minLen}+ characters each) to submit.`}
             </span>
-            <Button type="submit" variant="primary" size="sm" disabled={!allBulletsValid} isLoading={isSubmitting}>Submit for Strict Grading</Button>
+            <Button type="submit" variant="primary" size="sm" disabled={!allBulletsValid || dictation.isTranscribing} isLoading={isSubmitting}>Submit for Strict Grading</Button>
           </div>
         </form>
       </CardContent>

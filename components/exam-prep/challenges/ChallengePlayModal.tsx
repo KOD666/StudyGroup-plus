@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { BULLET_GAME_MODES, MAX_BULLET_LENGTH, MIN_BULLET_LENGTH, TAB_SWITCH_NOTICE } from "@/lib/exam-prep/grader/constants";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TimerRing } from "@/components/ui/TimerRing";
+import { MicDictationBar } from "../dictation/MicDictationBar";
+import { useBulletDictation } from "../dictation/useBulletDictation";
 import { BulletResultView } from "../bullet-game/BulletResultView";
 import type { ChallengeStartResponse, ChallengeSubmitResponse } from "./types";
 
@@ -19,20 +21,46 @@ export interface ChallengePlayModalProps {
 }
 
 export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, onClose, onSubmitted }: ChallengePlayModalProps) {
-  const [bullets, setBullets] = useState<string[]>([]);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState(() =>
+    isOpen && attempt ? Math.max(0, Math.ceil((new Date(attempt.deadlineAt).getTime() - Date.now()) / 1000)) : 0
+  );
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ChallengeSubmitResponse | null>(null);
   const lastSwitchAtRef = useRef(0);
+  const submittingRef = useRef(false);
+
+  const {
+    bullets,
+    bulletsRef,
+    activeBulletIndex,
+    selectBullet,
+    advanceBullet,
+    updateBullet,
+    resetBullets,
+    dictation,
+  } = useBulletDictation({
+    groupId,
+    bulletCount: attempt?.bulletCount ?? 0,
+    bulletInputPrefix: "challenge-bullet",
+    isActive: isOpen && Boolean(attempt) && !result && !isSubmitting,
+    remainingSeconds,
+    initialActive: isOpen && Boolean(attempt),
+  });
+
+  const { cancelListening } = dictation;
+  const handleClose = useCallback(() => {
+    cancelListening();
+    onClose();
+  }, [cancelListening, onClose]);
 
   useEffect(() => {
     if (!isOpen || !attempt) return;
-    setBullets(Array.from({ length: attempt.bulletCount }, () => ""));
+    resetBullets(attempt.bulletCount);
     setTabSwitchCount(0); setError(null); setResult(null);
     setRemainingSeconds(Math.max(0, Math.ceil((new Date(attempt.deadlineAt).getTime() - Date.now()) / 1000)));
-  }, [isOpen, attempt]);
+  }, [isOpen, attempt, resetBullets]);
 
   useEffect(() => {
     if (!isOpen || !attempt || result) return;
@@ -58,14 +86,15 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape" && !isSubmitting) onClose(); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape" && !isSubmitting) handleClose(); };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
+  }, [handleClose, isOpen, isSubmitting]);
 
   if (!isOpen || !attempt) return null;
 
   const minLen = attempt.minBulletLength || MIN_BULLET_LENGTH;
+  const incompleteCount = bullets.filter((b) => b.trim().length < minLen).length;
   const allBulletsValid = bullets.length === attempt.bulletCount && bullets.every((b) => {
     const len = b.trim().length;
     return len >= minLen && len <= MAX_BULLET_LENGTH;
@@ -73,12 +102,16 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!attempt || !allBulletsValid) return;
-    setIsSubmitting(true); setError(null);
+    if (!attempt || !allBulletsValid || submittingRef.current || dictation.isTranscribing) return;
+    submittingRef.current = true;
+    setError(null);
+    await dictation.stopAndFlush();
+    const finalBullets = bulletsRef.current.map((b) => b.trim());
+    setIsSubmitting(true);
     try {
       const res = await fetch(`/api/groups/${groupId}/exam-prep/challenges/${attempt.challengeId}/submit`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bullets: bullets.map((b) => b.trim()), tabSwitchCount }),
+        body: JSON.stringify({ bullets: finalBullets, tabSwitchCount }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to submit challenge");
@@ -86,12 +119,15 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
       onSubmitted();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to submit challenge");
-    } finally { setIsSubmitting(false); }
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="challenge-play-title">
-      <div onClick={() => { if (!isSubmitting) onClose(); }} className="absolute inset-0 bg-[rgba(10,10,10,0.6)]" />
+      <div onClick={() => { if (!isSubmitting) handleClose(); }} className="absolute inset-0 bg-[rgba(10,10,10,0.6)]" />
       <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[var(--radius-modal)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-none">
         <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -110,7 +146,7 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                 label="Challenge time left"
               />
             )}
-            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting} aria-label="Close modal"><X className="w-4 h-4" /></Button>
+            <Button type="button" variant="ghost" size="sm" onClick={handleClose} disabled={isSubmitting} aria-label="Close modal"><X className="w-4 h-4" /></Button>
           </div>
         </div>
 
@@ -125,7 +161,7 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                   gradedPoints: result.gradedPoints, sampleAnswer: result.sampleAnswer ?? null,
                   provider: result.provider ?? "Grader", model: result.model ?? "Rubric",
                 }}
-                onDone={onClose}
+                onDone={handleClose}
               />
             ) : (
               <div className="space-y-4">
@@ -134,7 +170,7 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                   <p className="font-sans text-sm text-[var(--text-secondary)]">{result.message || "Scores and rubric answers reveal after the window closes."}</p>
                   <Badge variant="outline">left the tab {result.tabSwitchCount} times</Badge>
                 </div>
-                <div className="flex justify-end"><Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button></div>
+                <div className="flex justify-end"><Button type="button" variant="primary" size="sm" onClick={handleClose}>Done</Button></div>
               </div>
             )
           ) : (
@@ -148,6 +184,16 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                 <p className="font-sans text-base text-[var(--text-primary)] leading-relaxed">{attempt.questionText}</p>
               </div>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <MicDictationBar
+                  dictation={dictation}
+                  isActive={isOpen && Boolean(attempt) && !result && !isSubmitting}
+                  remainingSeconds={remainingSeconds}
+                  totalSeconds={attempt.timeLimitSeconds}
+                  incompleteCount={incompleteCount}
+                  targetLabel={`Bullet ${activeBulletIndex + 1}`}
+                  voiceHint='Say "next bullet" to advance · Alt+M toggles mic'
+                  onNextTarget={advanceBullet}
+                />
                 {bullets.map((value, idx) => {
                   const len = value.trim().length;
                   return (
@@ -161,7 +207,8 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                       </div>
                       <textarea
                         id={`challenge-bullet-${idx}`} rows={2} value={value} maxLength={MAX_BULLET_LENGTH}
-                        onChange={(e) => setBullets((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))}
+                        onFocus={() => selectBullet(idx)}
+                        onChange={(e) => updateBullet(idx, e.target.value)}
                         placeholder={`Write concise exam bullet ${idx + 1} (at least ${minLen} characters)...`}
                         className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-sm p-3 font-sans outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)] shadow-none"
                       />
@@ -173,7 +220,7 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                   <span className="font-mono text-xs text-[var(--text-secondary)]">
                     {allBulletsValid ? "All bullets meet minimum length." : `Complete all ${attempt.bulletCount} bullets (${minLen}+ characters each) to submit.`}
                   </span>
-                  <Button type="submit" variant="primary" size="sm" disabled={!allBulletsValid} isLoading={isSubmitting}>Submit Challenge</Button>
+                  <Button type="submit" variant="primary" size="sm" disabled={!allBulletsValid || dictation.isTranscribing} isLoading={isSubmitting}>Submit Challenge</Button>
                 </div>
               </form>
             </>

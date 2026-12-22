@@ -1,6 +1,6 @@
-import type { BulletGameMode, IntensityLevel } from "@/lib/exam-prep/grader/constants";
+import type { BulletGameMode, GameInputMode, IntensityLevel } from "@/lib/exam-prep/grader/constants";
 import type { GradedPointResult, RubricPointRecord } from "@/models/ExamGrader";
-export type { BulletGameMode, GradedPointResult, IntensityLevel, RubricPointRecord };
+export type { BulletGameMode, GameInputMode, GradedPointResult, IntensityLevel, RubricPointRecord };
 
 export interface AccessibleAssetOption {
   id: string; title: string; fileType: string; canAccess?: boolean;
@@ -22,6 +22,7 @@ export interface ExamRubricItem {
 export interface BulletAttemptStartResponse {
   attemptId: string; rubricId: string; questionText: string;
   mode: BulletGameMode; intensity: IntensityLevel;
+  inputMode?: GameInputMode;
   bulletCount: number; minBulletLength: number; timeLimitSeconds: number;
   startedAt: string; deadlineAt: string; tabSwitchNotice: string;
 }

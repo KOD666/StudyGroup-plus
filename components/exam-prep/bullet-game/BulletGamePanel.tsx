@@ -2,37 +2,42 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Pencil, Play, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
-import { BULLET_GAME_MODES, INTENSITY_MULTIPLIERS, computeTimeLimitSeconds } from "@/lib/exam-prep/grader/constants";
+import { BULLET_GAME_MODES, GAME_INPUT_MODES, INTENSITY_MULTIPLIERS, computeTimeLimitSeconds } from "@/lib/exam-prep/grader/constants";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { MicPreflightButton } from "../dictation/MicDictationBar";
+import { useMicPermission } from "../dictation/useGameDictation";
 import { BulletGamePlayer } from "./BulletGamePlayer";
 import { RubricEditorModal } from "./RubricEditorModal";
 import { UniversityPresetModal } from "./UniversityPresetModal";
-import type { AccessibleAssetOption, BulletAttemptStartResponse, BulletGameMode, ExamRubricItem, IntensityLevel, UniversityPresetItem } from "./types";
+import type { AccessibleAssetOption, BulletAttemptStartResponse, BulletGameMode, ExamRubricItem, GameInputMode, IntensityLevel, UniversityPresetItem } from "./types";
 
 export interface BulletGamePanelProps {
   groupId: string;
   isCreator?: boolean;
   currentUserId?: string;
+  initialRubrics?: ExamRubricItem[];
 }
 
 const formatSeconds = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function BulletGamePanel({ groupId, isCreator = false, currentUserId }: BulletGamePanelProps) {
-  const [rubrics, setRubrics] = useState<ExamRubricItem[]>([]);
+export function BulletGamePanel({ groupId, isCreator = false, currentUserId, initialRubrics }: BulletGamePanelProps) {
+  const [rubrics, setRubrics] = useState<ExamRubricItem[]>(initialRubrics ?? []);
   const [presets, setPresets] = useState<UniversityPresetItem[]>([]);
   const [assets, setAssets] = useState<AccessibleAssetOption[]>([]);
   const [mode, setMode] = useState<BulletGameMode>("3_bullets");
   const [intensity, setIntensity] = useState<IntensityLevel>("standard");
+  const [inputMode, setInputMode] = useState<GameInputMode>("typed");
   const [activeAttempt, setActiveAttempt] = useState<BulletAttemptStartResponse | null>(null);
   const [startingRubricId, setStartingRubricId] = useState<string | null>(null);
   const [deletingRubricId, setDeletingRubricId] = useState<string | null>(null);
   const [editingRubric, setEditingRubric] = useState<ExamRubricItem | null>(null);
   const [isRubricModalOpen, setIsRubricModalOpen] = useState(false);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(initialRubrics === undefined);
   const [error, setError] = useState<string | null>(null);
+  const micPermission = useMicPermission();
 
   const loadData = useCallback(async () => {
     setIsLoading(true); setError(null);
@@ -61,7 +66,7 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId }: B
     setStartingRubricId(rubricId); setError(null);
     try {
       const res = await fetch(`/api/groups/${groupId}/exam-prep/bullet-game/start`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rubricId, mode, intensity }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rubricId, mode, intensity, inputMode }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to start attempt");
@@ -94,7 +99,7 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId }: B
   }
 
   const presetNames = new Map(presets.map((p) => [p.id, p.name]));
-  const effectiveSeconds = computeTimeLimitSeconds(mode, intensity);
+  const effectiveSeconds = computeTimeLimitSeconds(mode, intensity, { inputMode });
 
   return (
     <div className="space-y-6">
@@ -123,9 +128,21 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId }: B
               <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({INTENSITY_MULTIPLIERS[key]}x)</button>
             ))}
           </div>
+          <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Input mode">
+            {GAME_INPUT_MODES.map((key) => (
+              <button key={key} type="button" aria-pressed={inputMode === key} onClick={() => setInputMode(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${inputMode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key === "typed" ? "Typed" : "Voice (+15% time)"}</button>
+            ))}
+          </div>
         </div>
-        <span className="font-mono text-xs text-[var(--text-secondary)]">Time limit: {formatSeconds(effectiveSeconds)}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <MicPreflightButton permission={micPermission.permission} isChecking={micPermission.isChecking} onRequest={micPermission.requestPermission} />
+          <span className="font-mono text-xs text-[var(--text-secondary)]">Time limit: {formatSeconds(effectiveSeconds)}</span>
+        </div>
       </div>
+
+      {micPermission.error && (
+        <p role="alert" className="font-mono text-xs text-[var(--text-primary)] px-1">{micPermission.error}</p>
+      )}
 
       {error && (
         <div role="alert" className="rounded-[var(--radius-button)] border border-[var(--border-focus)] bg-[var(--bg-inset)] px-4 py-3 flex items-center justify-between gap-3">

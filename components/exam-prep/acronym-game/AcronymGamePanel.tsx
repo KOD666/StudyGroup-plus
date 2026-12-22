@@ -3,31 +3,65 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Clock, Eye, EyeOff, FileText, Minus, Play, RotateCcw, SkipForward } from "lucide-react";
 import { INTENSITY_MULTIPLIERS } from "@/lib/exam-prep/grader/constants";
+import { isExpansionMatch } from "@/lib/exam-prep/acronyms/deck";
+import { appendTranscriptSegment, parseDictationCommand } from "@/lib/exam-prep/dictation";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { MicDictationBar, MicPreflightButton } from "../dictation/MicDictationBar";
+import { useGameDictation, useMicPermission } from "../dictation/useGameDictation";
 import { AcronymDeckList } from "./AcronymDeckList";
 import type { AccessibleAssetOption, AcronymDeckPair, AcronymRoundAnswer, IntensityLevel } from "./types";
 
-export interface AcronymGamePanelProps { groupId: string; isCreator?: boolean; currentUserId?: string; }
+export interface AcronymGamePanelProps { groupId: string; isCreator?: boolean; currentUserId?: string; initialPairs?: AcronymDeckPair[]; }
 
-const normalize = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+export interface AcronymRoundState {
+  pairs: AcronymDeckPair[];
+  index: number;
+  input: string;
+  showHint: boolean;
+  secondsLeft: number;
+  answers: AcronymRoundAnswer[];
+}
 
-export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: AcronymGamePanelProps) {
-  const [pairs, setPairs] = useState<AcronymDeckPair[]>([]);
+export function resolveAcronymExpiry(
+  round: AcronymRoundState,
+  hold: { wasHeldAtZero: boolean; heldIndex: number | null }
+): AcronymRoundState {
+  const advancedDuringHold = hold.wasHeldAtZero && hold.heldIndex !== null && round.index !== hold.heldIndex;
+  if (advancedDuringHold) {
+    return { ...round, secondsLeft: 0 };
+  }
+  const active = round.pairs[round.index];
+  const nextAnswers = active
+    ? [...round.answers, { pair: active, userInput: round.input.trim(), correct: false }]
+    : round.answers;
+  return { ...round, secondsLeft: 0, answers: nextAnswers };
+}
+
+export function AcronymGamePanel({ groupId, isCreator = false, currentUserId, initialPairs }: AcronymGamePanelProps) {
+  const [pairs, setPairs] = useState<AcronymDeckPair[]>(initialPairs ?? []);
   const [assets, setAssets] = useState<AccessibleAssetOption[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [intensity, setIntensity] = useState<IntensityLevel>("standard");
   const [phase, setPhase] = useState<"deck" | "playing" | "summary">("deck");
-  const [round, setRound] = useState<{ pairs: AcronymDeckPair[]; index: number; input: string; showHint: boolean; secondsLeft: number; answers: AcronymRoundAnswer[] }>({ pairs: [], index: 0, input: "", showHint: false, secondsLeft: 45, answers: [] });
-  const [isLoading, setIsLoading] = useState(true);
+  const [round, setRound] = useState<AcronymRoundState>({ pairs: [], index: 0, input: "", showHint: false, secondsLeft: 45, answers: [] });
+  const [isLoading, setIsLoading] = useState(initialPairs === undefined);
   const [isExtracting, setIsExtracting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const deadlineRef = useRef(0);
+  const transcribeHoldStartRef = useRef<number | null>(null);
+  const wasHeldAtZeroRef = useRef(false);
+  const heldIndexRef = useRef<number | null>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const roundRef = useRef(round);
+  roundRef.current = round;
   const roundSeconds = Math.round(45 * INTENSITY_MULTIPLIERS[intensity]);
+  const micPermission = useMicPermission();
 
   const loadData = useCallback(async () => {
     setIsLoading(true); setError(null);
@@ -48,18 +82,77 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: 
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  const submitAnswer = useCallback((skipped: boolean, overrideInput?: string) => {
+    const current = roundRef.current;
+    const active = current.pairs[current.index];
+    if (!active) return;
+    const rawInput = overrideInput ?? current.input;
+    const correct = !skipped && isExpansionMatch(rawInput, active.expansion);
+    const nextAnswers = [...current.answers, { pair: active, userInput: skipped ? "" : rawInput.trim(), correct }];
+    const finished = current.index + 1 >= current.pairs.length;
+    setRound((r) => ({ ...r, answers: nextAnswers, input: "", showHint: false, index: finished ? r.index : r.index + 1 }));
+    if (finished) setPhase("summary");
+  }, []);
+
+  const dictation = useGameDictation({
+    groupId,
+    isActive: phase === "playing",
+    remainingSeconds: round.secondsLeft,
+    onSegment: (text) => {
+      if (phaseRef.current !== "playing") return;
+      const active = roundRef.current.pairs[roundRef.current.index];
+      if (!active) return;
+      const cmd = parseDictationCommand(text, "acronym");
+      if (cmd?.type === "skip") {
+        submitAnswer(true);
+        return;
+      }
+      if (cmd?.type === "submit") {
+        const nextInput = cmd.cleanText
+          ? appendTranscriptSegment(roundRef.current.input, cmd.cleanText, 200)
+          : roundRef.current.input;
+        if (nextInput.trim()) submitAnswer(false, nextInput);
+        return;
+      }
+      const nextInput = appendTranscriptSegment(roundRef.current.input, text, 200);
+      setRound((r) => ({ ...r, input: nextInput }));
+      if (isExpansionMatch(nextInput, active.expansion)) {
+        submitAnswer(false, nextInput);
+      }
+    },
+  });
+
+  const isTranscribingRef = useRef(false);
+  isTranscribingRef.current = dictation.isTranscribing;
+
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (phase !== "playing") {
+      transcribeHoldStartRef.current = null;
+      wasHeldAtZeroRef.current = false;
+      heldIndexRef.current = null;
+      return;
+    }
     const id = window.setInterval(() => {
       const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
-      setRound((r) => {
-        if (remaining === 0) {
-          const active = r.pairs[r.index];
-          const nextAnswers = active ? [...r.answers, { pair: active, userInput: r.input.trim(), correct: false }] : r.answers;
-          return { ...r, secondsLeft: 0, answers: nextAnswers };
+      if (remaining === 0 && isTranscribingRef.current) {
+        if (transcribeHoldStartRef.current === null) {
+          transcribeHoldStartRef.current = Date.now();
+          wasHeldAtZeroRef.current = true;
+          heldIndexRef.current = roundRef.current.index;
         }
-        return { ...r, secondsLeft: remaining };
-      });
+        if (Date.now() - transcribeHoldStartRef.current < 4000) {
+          setRound((r) => (r.secondsLeft === 0 ? r : { ...r, secondsLeft: 0 }));
+          return;
+        }
+      }
+      transcribeHoldStartRef.current = null;
+      const holdSnapshot = {
+        wasHeldAtZero: wasHeldAtZeroRef.current,
+        heldIndex: heldIndexRef.current,
+      };
+      wasHeldAtZeroRef.current = false;
+      heldIndexRef.current = null;
+      setRound((r) => (remaining === 0 ? resolveAcronymExpiry(r, holdSnapshot) : { ...r, secondsLeft: remaining }));
       if (remaining === 0) setPhase("summary");
     }, 250);
     return () => window.clearInterval(id);
@@ -93,18 +186,11 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: 
   function startRound() {
     if (pairs.length === 0) return;
     deadlineRef.current = Date.now() + roundSeconds * 1000;
+    transcribeHoldStartRef.current = null;
+    wasHeldAtZeroRef.current = false;
+    heldIndexRef.current = null;
     setRound({ pairs: [...pairs].sort(() => Math.random() - 0.5), index: 0, input: "", showHint: false, secondsLeft: roundSeconds, answers: [] });
     setStatusMessage(null); setPhase("playing");
-  }
-
-  function submitAnswer(skipped: boolean) {
-    const active = round.pairs[round.index];
-    if (!active) return;
-    const correct = !skipped && normalize(round.input) === normalize(active.expansion);
-    const nextAnswers = [...round.answers, { pair: active, userInput: skipped ? "" : round.input.trim(), correct }];
-    const finished = round.index + 1 >= round.pairs.length;
-    setRound((r) => ({ ...r, answers: nextAnswers, input: "", showHint: false, index: finished ? r.index : r.index + 1 }));
-    if (finished) setPhase("summary");
   }
 
   if (isLoading) return <div className="space-y-4" aria-busy="true" aria-label="Loading acronym game"><div className="h-14 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] animate-pulse" /><div className="h-36 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] animate-pulse" /></div>;
@@ -115,7 +201,7 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: 
     return (
       <Card interactive={false}><CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2"><Badge variant="neutral">Card {round.index + 1} / {round.pairs.length}</Badge><Badge variant="subtle" className="capitalize">{intensity}</Badge></div>
-        <div className="flex items-center gap-2"><Badge variant="neutral"><Clock className="w-3 h-3" aria-hidden="true" /><span>{round.secondsLeft}s</span></Badge><Button type="button" variant="ghost" size="sm" onClick={() => setPhase("summary")}>End Round</Button></div>
+        <div className="flex items-center gap-2"><Badge variant="neutral" role="timer" aria-label={`Time remaining: ${round.secondsLeft} seconds`}><Clock className="w-3 h-3" aria-hidden="true" /><span>{round.secondsLeft}s</span></Badge><Button type="button" variant="ghost" size="sm" onClick={() => { dictation.cancelListening(); setPhase("summary"); }}>End Round</Button></div>
       </CardHeader><CardContent className="space-y-5">
         <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-center space-y-2"><p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Expand Acronym</p><p className="font-mono text-3xl font-medium text-[var(--text-primary)] tracking-[0.04em]">{active.acronym}</p></div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,6 +209,15 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: 
           <div className="flex items-center gap-1.5"><Badge variant="outline">{active.assetTitle}</Badge><Badge variant="subtle">Page {active.sourcePage}</Badge></div>
         </div>
         {round.showHint && <div className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] font-sans text-sm text-[var(--text-secondary)] leading-relaxed">{active.sentence || "No context sentence available."}</div>}
+        <MicDictationBar
+          dictation={dictation}
+          isActive={phase === "playing"}
+          remainingSeconds={round.secondsLeft}
+          totalSeconds={roundSeconds}
+          incompleteCount={1}
+          targetLabel="Acronym expansion"
+          voiceHint='Say "skip" or "submit answer" · Alt+M toggles mic'
+        />
         <form onSubmit={(e) => { e.preventDefault(); if (round.input.trim()) submitAnswer(false); }} className="space-y-3">
           <Input aria-label="Acronym expansion" placeholder="Type full expansion and press Enter..." value={round.input} onChange={(e) => setRound((r) => ({ ...r, input: e.target.value }))} autoFocus />
           <div className="flex items-center justify-end gap-2"><Button type="button" variant="secondary" size="sm" icon={<SkipForward className="w-3.5 h-3.5" />} onClick={() => submitAnswer(true)}>Skip</Button><Button type="submit" variant="primary" size="sm" disabled={!round.input.trim()}>Submit</Button></div>
@@ -167,12 +262,16 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId }: 
           </select>
           <Button type="button" variant="secondary" size="sm" isLoading={isExtracting} disabled={!selectedAssetId} onClick={handleExtract}>Extract Acronyms</Button>
         </div>
-        <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] self-start lg:self-auto" role="group" aria-label="Intensity level">
-          {(Object.keys(INTENSITY_MULTIPLIERS) as IntensityLevel[]).map((key) => (
-            <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({Math.round(45 * INTENSITY_MULTIPLIERS[key])}s)</button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <MicPreflightButton permission={micPermission.permission} isChecking={micPermission.isChecking} onRequest={micPermission.requestPermission} />
+          <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Intensity level">
+            {(Object.keys(INTENSITY_MULTIPLIERS) as IntensityLevel[]).map((key) => (
+              <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({Math.round(45 * INTENSITY_MULTIPLIERS[key])}s)</button>
+            ))}
+          </div>
         </div>
       </div>
+      {micPermission.error && <p role="alert" className="font-mono text-xs text-[var(--text-primary)] px-1">{micPermission.error}</p>}
       {statusMessage && <p role="status" className="font-mono text-xs text-[var(--text-secondary)] px-1">{statusMessage}</p>}
       {error && <div role="alert" className="rounded-[var(--radius-button)] border border-[var(--border-focus)] bg-[var(--bg-inset)] px-4 py-3 flex items-center justify-between gap-3"><span className="font-mono text-xs text-[var(--text-primary)]">{error}</span><Button type="button" variant="secondary" size="sm" onClick={loadData}>Retry</Button></div>}
       <AcronymDeckList pairs={pairs} isCreator={isCreator} currentUserId={currentUserId} deletingId={deletingId} onDelete={handleDelete} />
