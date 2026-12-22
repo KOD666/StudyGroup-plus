@@ -32,7 +32,7 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`quiz_set_import:${currentUserId}`, {
+  const rateLimit = await checkRateLimit(`quiz_set_import:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 15,
   });

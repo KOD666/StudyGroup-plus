@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
   if (!authResult.success) return authResult.response;
 
   const currentUserId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`asset_create:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`asset_create:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });

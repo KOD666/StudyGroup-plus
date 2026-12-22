@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest) {
   }
 
   const userId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`storage_upload:${userId}`, {
+  const rateLimitResult = await checkRateLimit(`storage_upload:${userId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });

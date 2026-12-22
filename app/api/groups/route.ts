@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   }
 
   const currentUserId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`create_group:${currentUserId}`, {
+  const rateLimit = await checkRateLimit(`create_group:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 10,
   });

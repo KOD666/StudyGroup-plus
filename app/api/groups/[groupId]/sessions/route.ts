@@ -113,7 +113,7 @@ export async function POST(
   if (!authResult.success) return authResult.response;
 
   const currentUserId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`session_save:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`session_save:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });

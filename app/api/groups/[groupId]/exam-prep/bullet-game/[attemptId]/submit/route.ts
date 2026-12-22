@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return jsonError("Forbidden: You are not a member of this study group", 403);
     }
 
-    const rateLimit = checkRateLimit(`bullet_grade:${userId}`, { windowMs: 60_000, maxRequests: 15 });
+    const rateLimit = await checkRateLimit(`bullet_grade:${userId}`, { windowMs: 60_000, maxRequests: 15 });
     if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
 
     const parsed = await parseJsonObject(req);

@@ -21,6 +21,7 @@ const EXPECTED_TABLES = [
   "exam_challenges",
   "exam_challenge_attempts",
   "lounge_ai_daily_usage",
+  "rate_limits",
 ];
 
 async function verifyDatabaseSchema() {

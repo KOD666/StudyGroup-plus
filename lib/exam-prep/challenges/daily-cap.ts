@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, type DatabaseInstance } from "@/lib/db";
+import { extractExecuteRows, getExecuteFn } from "@/lib/db-execute";
 
 export const LOUNGE_DAILY_AI_CAP = 100;
 
@@ -22,20 +23,6 @@ export function getUtcDateKey(now = new Date()): string {
  */
 export function resetInMemoryDailyQuotas(): void {
   inMemoryDailyQuotas.clear();
-}
-
-type ExecuteFn = (query: ReturnType<typeof sql>) => Promise<unknown>;
-
-function getExecuteFn(database: DatabaseInstance): ExecuteFn | null {
-  try {
-    const candidate = (database as unknown as { execute?: unknown })?.execute;
-    return typeof candidate === "function"
-      ? (candidate as ExecuteFn).bind(database)
-      : null;
-  } catch {
-    // Unconfigured db Proxy throws when DATABASE_URL is absent in unit tests.
-    return null;
-  }
 }
 
 /**
@@ -67,9 +54,7 @@ export async function consumeLoungeAiDailyQuota(
       WHERE lounge_ai_daily_usage.call_count + ${charge} <= ${limit}
       RETURNING call_count
     `);
-    const rows = Array.isArray(raw)
-      ? raw
-      : ((raw as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? []);
+    const rows = extractExecuteRows(raw);
     if (rows.length === 0) {
       return { allowed: false, remaining: 0, limit, usageDate };
     }

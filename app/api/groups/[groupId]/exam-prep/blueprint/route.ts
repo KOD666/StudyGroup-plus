@@ -85,7 +85,7 @@ export async function POST(
   if (!groupId) return jsonError("Bad Request: Missing groupId parameter", 400);
 
   const userId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`blueprint_create:${userId}`, {
+  const rateLimit = await checkRateLimit(`blueprint_create:${userId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });

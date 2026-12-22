@@ -39,7 +39,7 @@ export async function POST(
   const currentUserId = authResult.context.userId;
 
   // 1. Rate limiting check (20 requests per minute per user)
-  const rateLimitResult = checkRateLimit(`ask_ai:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`ask_ai:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 20,
   });

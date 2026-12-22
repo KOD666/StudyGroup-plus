@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const currentUser = authResult.context.user;
 
   // Rate limiting check: max 20 requests per minute per user
-  const rateLimitResult = checkRateLimit(`livekit_token:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`livekit_token:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 20,
   });

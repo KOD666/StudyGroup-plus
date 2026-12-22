@@ -44,7 +44,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!(await isGroupCreator(userId, groupId))) {
       return jsonError("Forbidden: Only the lounge creator can manage presets", 403);
     }
-    const rateLimit = checkRateLimit(`preset_create:${userId}`, { windowMs: 60_000, maxRequests: 30 });
+    const rateLimit = await checkRateLimit(`preset_create:${userId}`, { windowMs: 60_000, maxRequests: 30 });
     if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
     const name = trimNonEmpty(parsed.body.name, 120);
     const instructions = trimNonEmpty(parsed.body.instructions, 8000);

@@ -60,7 +60,7 @@ export async function POST(
   const currentUser = authResult.context.user;
 
   // Rate limiting check
-  const rateLimitResult = checkRateLimit(`incall_chat:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`incall_chat:${currentUserId}`, {
     windowMs: CHAT_RATE_LIMIT_WINDOW_MS,
     maxRequests: CHAT_RATE_LIMIT_MAX_REQUESTS,
   });

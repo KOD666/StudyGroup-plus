@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const currentUserId = authResult.context.userId;
 
   // Rate limiting check: max 10 join attempts per minute per user to prevent brute-forcing codes
-  const rateLimitResult = checkRateLimit(`join_group:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`join_group:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 10,
   });

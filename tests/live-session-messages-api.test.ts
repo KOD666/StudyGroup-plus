@@ -28,7 +28,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/ratelimit", () => ({
-  checkRateLimit: vi.fn().mockReturnValue({ success: true }),
+  checkRateLimit: vi.fn().mockResolvedValue({ success: true }),
   rateLimitExceededResponse: vi.fn(),
 }));
 

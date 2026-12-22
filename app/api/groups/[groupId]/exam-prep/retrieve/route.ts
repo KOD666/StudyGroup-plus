@@ -96,7 +96,7 @@ export async function POST(
   }
 
   const userId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`rag_retrieve:${userId}`, {
+  const rateLimit = await checkRateLimit(`rag_retrieve:${userId}`, {
     windowMs: 60_000,
     maxRequests: 30,
   });

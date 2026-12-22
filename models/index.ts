@@ -48,6 +48,7 @@ export * from "./ExamBlueprint";
 export * from "./ExamGrader";
 export * from "./ExamAcronym";
 export * from "./ExamChallenge";
+export * from "./RateLimit";
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),

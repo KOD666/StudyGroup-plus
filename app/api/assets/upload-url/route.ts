@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   const currentUserId = authResult.context.userId;
 
   // Rate limiting check: max 15 upload-url requests per minute per user
-  const rateLimitResult = checkRateLimit(`upload_url:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`upload_url:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 15,
   });

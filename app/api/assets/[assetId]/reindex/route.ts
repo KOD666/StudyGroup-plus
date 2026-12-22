@@ -26,7 +26,7 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(
+  const rateLimitResult = await checkRateLimit(
     `asset_reindex:${currentUserId}:${assetId}`,
     { windowMs: 60_000, maxRequests: 5 }
   );

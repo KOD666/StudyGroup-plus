@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     const authz = await authorizeGroupMember(params);
     if (!authz.ok) return authz.response;
 
-    const rateLimit = checkRateLimit(`acronym_extract:${authz.userId}`, { windowMs: 60_000, maxRequests: 20 });
+    const rateLimit = await checkRateLimit(`acronym_extract:${authz.userId}`, { windowMs: 60_000, maxRequests: 20 });
     if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
 
     const parsed = await parseJsonObject(req);

@@ -60,7 +60,7 @@ export async function POST(
     }
 
     // Daily rate limit: 20 AI generations per user per day
-    const rateLimit = checkRateLimit(`ai_quiz_gen_${currentUserId}`, {
+    const rateLimit = await checkRateLimit(`ai_quiz_gen_${currentUserId}`, {
       windowMs: 24 * 60 * 60 * 1000,
       maxRequests: 20,
     });

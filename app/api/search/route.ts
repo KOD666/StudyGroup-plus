@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const currentUserId = authResult.context.userId;
 
   // Rate limiting check: max 30 searches per minute per user
-  const rateLimitResult = checkRateLimit(`search:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`search:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 30,
   });

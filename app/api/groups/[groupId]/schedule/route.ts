@@ -77,7 +77,7 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`schedule_create:${currentUserId}`, {
+  const rateLimit = await checkRateLimit(`schedule_create:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });
