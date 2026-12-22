@@ -86,7 +86,7 @@ const mkState = (): TestState => ({
     { id: "asset-own", groupId: "g1", uploaderId: "u-owner", title: "OS.pdf", fileType: "pdf", sizeBytes: 100, r2Key: "r2/os", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
     { id: "asset-priv", groupId: "g2", uploaderId: "u-other", title: "Priv.md", fileType: "md", sizeBytes: 50, r2Key: "r2/p", mimeType: "text/markdown", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
-  chunks: [{ id: "c1", assetId: "asset-own", groupId: "g1", title: "OS", section: "Deadlock", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "Coffman conditions: mutual exclusion, hold and wait, no preemption, circular wait.", tokenEstimate: 12, contentHash: "h1", createdAt: now, updatedAt: now }],
+  chunks: [{ id: "c1", assetId: "asset-own", groupId: "g1", title: "OS", section: "Deadlock", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "Coffman conditions: mutual exclusion, hold and wait, no preemption, circular wait.", tokenEstimate: 12, contentHash: "h1", embedding: null, createdAt: now, updatedAt: now }],
   presets: [], attempts: [],
   rubrics: [
     { id: "ru-pub", groupId: "g1", creatorId: "u-owner", sourceAssetId: null, presetId: null, questionText: "List 3 Coffman conditions.", sampleAnswer: "Mutual exclusion, hold and wait, circular wait.", points: [{ pointId: "p1", text: "Mutual exclusion", weight: 2 }, { pointId: "p2", text: "Hold and wait", weight: 2 }, { pointId: "p3", text: "Circular wait", weight: 2 }], maxMarks: 6, status: "published", createdAt: now, updatedAt: now },

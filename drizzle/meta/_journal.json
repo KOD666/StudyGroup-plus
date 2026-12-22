@@ -92,6 +92,13 @@
       "when": 1797959520841,
       "tag": "0012_add_asset_index_status",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797959878194,
+      "tag": "0013_add_chunk_embeddings",
+      "breakpoints": true
     }
   ]
 }

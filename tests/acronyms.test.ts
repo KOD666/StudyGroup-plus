@@ -107,8 +107,8 @@ const mkState = () => ({
     { id: "asset-empty", groupId: "g1", uploaderId: "u-a", title: "Empty.pdf", fileType: "pdf", sizeBytes: 80, r2Key: "r2/e.pdf", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
   chunks: [
-    { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "Cloud", section: "Intro", pageStart: 3, pageEnd: 3, chunkIndex: 0, content: "Teams use Cyber Threat Intelligence (CTI) and Infrastructure as a Service (IaaS). RBAC (Role-Based Access Control) limits access.", tokenEstimate: 20, contentHash: "h1", createdAt: now, updatedAt: now },
-    { id: "ch-b", assetId: "asset-b-private", groupId: "g1", title: "Secret", section: "Auth", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "DNS stands for Domain Name System.", tokenEstimate: 8, contentHash: "h2", createdAt: now, updatedAt: now },
+    { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "Cloud", section: "Intro", pageStart: 3, pageEnd: 3, chunkIndex: 0, content: "Teams use Cyber Threat Intelligence (CTI) and Infrastructure as a Service (IaaS). RBAC (Role-Based Access Control) limits access.", tokenEstimate: 20, contentHash: "h1", embedding: null, createdAt: now, updatedAt: now },
+    { id: "ch-b", assetId: "asset-b-private", groupId: "g1", title: "Secret", section: "Auth", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "DNS stands for Domain Name System.", tokenEstimate: 8, contentHash: "h2", embedding: null, createdAt: now, updatedAt: now },
   ],
   acronyms: [
     { id: "ac-b", groupId: "g1", assetId: "asset-b-private", creatorId: "u-b", acronym: "DNS", expansion: "Domain Name System", sentence: "DNS stands for Domain Name System.", assetTitle: "Secret", sourcePage: 1, createdAt: now },

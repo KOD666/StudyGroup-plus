@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { after } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { getConfiguredProviders } from "@/lib/ai/router";
 import { db, type DatabaseInstance } from "@/lib/db";
 import { extractPptxToMarkdown } from "@/lib/doc-to-md";
@@ -14,9 +14,19 @@ import { MAX_OCR_PAGES_PER_PDF, type OcrImageResult } from "@/lib/ocr/types";
 import { getR2Blob } from "@/lib/r2";
 import { assets, assetChunks, type AssetIndexStatus } from "@/models";
 import { chunkMarkdownDocument, chunkPages } from "./chunker";
+import {
+  EMBEDDING_BATCH_SIZE,
+  EMBEDDING_DIMENSIONS,
+  embedTexts,
+  formatChunkEmbeddingText,
+  isEmbeddingsEnabled,
+  runEmbeddingBackfillLoop,
+  type BackfillEmbeddingsResult,
+} from "./embeddings";
 import type { ChunkSourceMeta, DocumentChunkInput } from "./types";
 
 export type { AssetIndexStatus } from "@/models";
+export type { BackfillEmbeddingsResult } from "./embeddings";
 
 export const INSERT_BATCH_SIZE = 100;
 const MAX_INDEX_ERROR_LENGTH = 240;
@@ -118,10 +128,22 @@ export interface BuildChunksParams {
   maxOcrPages?: number;
 }
 
+export type EmbedChunksFn = (
+  texts: string[]
+) => Promise<Array<number[] | null> | null>;
+
 export interface IndexAssetOptions {
   force?: boolean;
   database?: DatabaseInstance;
   getBlob?: typeof getR2Blob;
+  embedChunks?: EmbedChunksFn;
+}
+
+export interface BackfillChunkEmbeddingsOptions {
+  batchSize?: number;
+  maxBatches?: number;
+  database?: DatabaseInstance;
+  embedChunks?: EmbedChunksFn;
 }
 
 /** Computes a deterministic SHA-256 hex digest for an asset buffer. */
@@ -305,18 +327,40 @@ export async function indexAssetChunks(
       database: d,
     });
 
-    const rows = chunks.map((chunk) => ({
-      assetId: chunk.assetId,
-      groupId: chunk.groupId,
-      title: chunk.title,
-      section: chunk.section,
-      pageStart: chunk.pageStart,
-      pageEnd: chunk.pageEnd,
-      chunkIndex: chunk.chunkIndex,
-      content: chunk.content,
-      tokenEstimate: chunk.tokenEstimate,
-      contentHash,
-    }));
+    let embeddings: Array<number[] | null> | null = null;
+    if (chunks.length > 0) {
+      const embedFn: EmbedChunksFn =
+        options?.embedChunks ??
+        ((texts) => embedTexts(texts, { taskType: "RETRIEVAL_DOCUMENT" }));
+      try {
+        embeddings = await embedFn(chunks.map(formatChunkEmbeddingText));
+      } catch {
+        embeddings = null;
+      }
+    }
+
+    const rows = chunks.map((chunk, idx) => {
+      const vec = embeddings?.[idx];
+      const embedding =
+        Array.isArray(vec) &&
+        vec.length === EMBEDDING_DIMENSIONS &&
+        vec.every((v) => typeof v === "number" && Number.isFinite(v))
+          ? vec
+          : null;
+      return {
+        assetId: chunk.assetId,
+        groupId: chunk.groupId,
+        title: chunk.title,
+        section: chunk.section,
+        pageStart: chunk.pageStart,
+        pageEnd: chunk.pageEnd,
+        chunkIndex: chunk.chunkIndex,
+        content: chunk.content,
+        tokenEstimate: chunk.tokenEstimate,
+        contentHash,
+        embedding,
+      };
+    });
 
     const replaceInDb = async (tx: DatabaseInstance) => {
       await tx.delete(assetChunks).where(eq(assetChunks.assetId, assetId));
@@ -404,4 +448,68 @@ export async function deleteAssetChunksSafe(assetId: string): Promise<void> {
   } catch (error) {
     console.error(`Failed to delete chunks for asset ${assetId}:`, error);
   }
+}
+
+/**
+ * Backfills `asset_chunks.embedding` for existing chunks where `embedding IS NULL`.
+ * Processes rows in batches safely and stops gracefully if embeddings fail or are disabled.
+ */
+export async function backfillMissingChunkEmbeddings(
+  options?: BackfillChunkEmbeddingsOptions
+): Promise<BackfillEmbeddingsResult> {
+  if (!options?.embedChunks && !isEmbeddingsEnabled()) {
+    return {
+      scanned: 0,
+      updated: 0,
+      failed: 0,
+      batches: 0,
+      stoppedReason: "disabled",
+    };
+  }
+
+  const d = options?.database ?? db;
+  const embedChunks: EmbedChunksFn =
+    options?.embedChunks ??
+    ((texts) => embedTexts(texts, { taskType: "RETRIEVAL_DOCUMENT" }));
+
+  return runEmbeddingBackfillLoop({
+    batchSize: options?.batchSize ?? EMBEDDING_BATCH_SIZE,
+    maxBatches: options?.maxBatches,
+    embedChunks,
+    fetchBatch: async (lastId, limit) => {
+      const whereClause = lastId
+        ? and(isNull(assetChunks.embedding), gt(assetChunks.id, lastId))
+        : isNull(assetChunks.embedding);
+      return d
+        .select({
+          id: assetChunks.id,
+          title: assetChunks.title,
+          section: assetChunks.section,
+          content: assetChunks.content,
+        })
+        .from(assetChunks)
+        .where(whereClause)
+        .orderBy(asc(assetChunks.id))
+        .limit(limit);
+    },
+    saveBatch: async (updates) => {
+      const now = new Date();
+      const queries = updates.map(({ id, embedding }) =>
+        d
+          .update(assetChunks)
+          .set({ embedding, updatedAt: now })
+          .where(eq(assetChunks.id, id))
+      );
+      const batchFn = (
+        d as { batch?: (queries: unknown[]) => Promise<unknown> }
+      ).batch;
+      if (typeof batchFn === "function" && queries.length > 0) {
+        await batchFn.call(d, queries);
+      } else {
+        for (const query of queries) {
+          await query;
+        }
+      }
+    },
+  });
 }

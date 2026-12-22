@@ -85,7 +85,7 @@ const assets: Asset[] = [
 ];
 const mkChunk = (id: string, assetId: string, content: string): AssetChunk => ({
   id, assetId, groupId: "g1", title: assetId, section: "Notes", pageStart: 1, pageEnd: 1,
-  chunkIndex: 0, content, tokenEstimate: 10, contentHash: id, createdAt: now, updatedAt: now,
+  chunkIndex: 0, content, tokenEstimate: 10, contentHash: id, embedding: null, createdAt: now, updatedAt: now,
 });
 const chunks: AssetChunk[] = [
   mkChunk("ch-a", "asset-a-private", "TCP/IP congestion control in secret notes."),

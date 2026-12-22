@@ -88,3 +88,10 @@ Reviewed on branch `hardening` (starting from commit `b9bac1b`):
 - **Remaining unverified / `needs_validation` against production:**
   - Live VPS LiveKit and Coturn deployment configuration (`needs_validation` on production host)
   - Live Neon PostgreSQL database and Cloudflare R2 account/bucket settings (`needs_validation` against production)
+
+## 9. Third-party AI data handling (Gemini free-tier embeddings & opt-out)
+
+- **Scope:** When `GEMINI_API_KEY` is configured and `DISABLE_GEMINI_EMBEDDINGS` is not `"true"`, `lib/rag/embeddings.ts` sends document chunk excerpts (`RETRIEVAL_DOCUMENT`) and search queries (`RETRIEVAL_QUERY`) to Google's Gemini Embeddings API (`gemini-embedding-001`, 768 dimensions) via `x-goog-api-key` to populate `asset_chunks.embedding` (`vector(768)`).
+- **Free-tier terms:** Under Google's Gemini API free-tier terms, unpaid/free-tier API inputs and outputs may be used by Google to improve Google products (including human review of disconnected data). Do not send `DATA-RESTRICTED` secrets; API keys and chunk text are never logged on failure.
+- **User disclosure:** The document upload modal (`components/lounges/UploadAssetModal.tsx`) displays a concise notice informing users before upload that excerpts may be processed under Google's Gemini API free-tier terms when free-tier embeddings are active.
+- **Opt-out & graceful degradation:** Set `DISABLE_GEMINI_EMBEDDINGS=true` (or omit `GEMINI_API_KEY`) to disable all Gemini embedding requests. Document indexing (`lib/rag/indexer.ts`) stores `embedding = null` when embeddings are disabled, rate-limited (`429`), or failing, ensuring keyword (BM25) search continues to work uninterrupted.

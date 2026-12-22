@@ -102,8 +102,8 @@ const mkState = () => ({
     { id: "asset-b-private", groupId: "g1", uploaderId: "u-b", title: "B Secret.md", fileType: "md", sizeBytes: 50, r2Key: "r2/b.md", mimeType: "text/markdown", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
   chunks: [
-    { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "A Notes", section: "TCP Congestion", pageStart: 2, pageEnd: 2, chunkIndex: 0, content: "TCP congestion control AIMD slow start.", tokenEstimate: 8, contentHash: "h1", createdAt: now, updatedAt: now },
-    { id: "ch-b", assetId: "asset-b-private", groupId: "g1", title: "B Secret", section: "B+Tree Indexing", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "Secret B+Tree indexing notes.", tokenEstimate: 6, contentHash: "h2", createdAt: now, updatedAt: now },
+    { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "A Notes", section: "TCP Congestion", pageStart: 2, pageEnd: 2, chunkIndex: 0, content: "TCP congestion control AIMD slow start.", tokenEstimate: 8, contentHash: "h1", embedding: null, createdAt: now, updatedAt: now },
+    { id: "ch-b", assetId: "asset-b-private", groupId: "g1", title: "B Secret", section: "B+Tree Indexing", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "Secret B+Tree indexing notes.", tokenEstimate: 6, contentHash: "h2", embedding: null, createdAt: now, updatedAt: now },
   ],
   blueprints: [{ id: "bp-g2", groupId: "g2", creatorId: "u-out", subject: "DB", title: "Other Lounge", passMark: 40, createdAt: now, updatedAt: now }],
   papers: [] as ExamPaper[],
