@@ -90,8 +90,8 @@ describe("chunkPages", () => {
 
     const chunks = chunkPages(pages, BASE_META);
 
-    expect(chunks).toHaveLength(3);
-    expect(chunks.map((c) => c.chunkIndex)).toEqual([0, 1, 2]);
+    expect(chunks).toHaveLength(2);
+    expect(chunks.map((c) => c.chunkIndex)).toEqual([0, 1]);
     expect(chunks[0]).toMatchObject({
       assetId: BASE_META.assetId,
       groupId: BASE_META.groupId,
@@ -106,15 +106,173 @@ describe("chunkPages", () => {
     expect(chunks[1]).toMatchObject({
       section: "Chapter 1",
       pageStart: 4,
+      pageEnd: 5,
+      chunkIndex: 1,
+    });
+    expect(chunks[1]!.content).toContain("Foundational concepts and axioms.");
+    expect(chunks[1]!.content).toContain("Continuation of foundational examples.");
+  });
+
+  it("preserves pageStart === pageEnd === 1 for a single-page short document", () => {
+    const chunks = chunkPages(
+      [{ pageNumber: 1, text: "Short single-page summary of paging." }],
+      BASE_META
+    );
+
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]).toMatchObject({
+      section: "Document Start",
+      pageStart: 1,
+      pageEnd: 1,
+      chunkIndex: 0,
+      content: "Short single-page summary of paging.",
+    });
+  });
+
+  it("flows chunks continuously across pages 1 -> 2 -> 3 with accurate page ranges and overlap", () => {
+    const p1 = "Page one alpha sentence. ".repeat(18).trim(); // ~450 chars
+    const p2 = "Page two beta sentence. ".repeat(18).trim(); // ~432 chars
+    const p3 = "Page three gamma sentence. ".repeat(18).trim(); // ~486 chars
+    const pages: PageTextInput[] = [
+      { pageNumber: 1, text: p1 },
+      { pageNumber: 2, text: p2 },
+      { pageNumber: 3, text: p3 },
+    ];
+
+    const chunks = chunkPages(pages, BASE_META, {
+      maxChars: 1000,
+      overlapChars: 150,
+    });
+
+    expect(chunks.length).toBeGreaterThanOrEqual(2);
+    expect(chunks[0]).toMatchObject({
+      pageStart: 1,
+      pageEnd: 2,
+      chunkIndex: 0,
+    });
+    expect(chunks[1]).toMatchObject({
+      pageStart: 2,
+      pageEnd: 3,
+      chunkIndex: 1,
+    });
+
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i]!;
+      expect(chunk.chunkIndex).toBe(i);
+      expect(chunk.content.length).toBeLessThanOrEqual(1000);
+      expect(chunk.pageStart).not.toBeNull();
+      expect(chunk.pageEnd).not.toBeNull();
+      expect(chunk.pageStart!).toBeLessThanOrEqual(chunk.pageEnd!);
+      expect(chunk.tokenEstimate).toBe(estimateTokens(chunk.content));
+    }
+
+    // Trailing context from chunk 0 (ending on page 2) overlaps into chunk 1
+    const tail0 = chunks[0]!.content.slice(-80);
+    expect(chunks[1]!.content).toContain(tail0);
+  });
+
+  it("carries overlap from the tail of a full page into the next page chunk", () => {
+    const p1 = "Page one alpha sentence. ".repeat(28).trim(); // ~699 chars
+    const p2 = "Page two beta sentence. ".repeat(28).trim(); // ~671 chars
+    const p3 = "Page three gamma sentence. ".repeat(28).trim(); // ~755 chars
+
+    const chunks = chunkPages(
+      [
+        { pageNumber: 1, text: p1 },
+        { pageNumber: 2, text: p2 },
+        { pageNumber: 3, text: p3 },
+      ],
+      BASE_META,
+      { maxChars: 1000, overlapChars: 150 }
+    );
+
+    expect(chunks).toHaveLength(3);
+    expect(chunks[0]).toMatchObject({ pageStart: 1, pageEnd: 1, chunkIndex: 0 });
+    expect(chunks[1]).toMatchObject({ pageStart: 1, pageEnd: 2, chunkIndex: 1 });
+    expect(chunks[2]).toMatchObject({ pageStart: 2, pageEnd: 3, chunkIndex: 2 });
+    expect(chunks[1]!.content).toContain(chunks[0]!.content.slice(-80));
+    expect(chunks[2]!.content).toContain(chunks[1]!.content.slice(-80));
+  });
+
+  it("joins mid-sentence page breaks without splitting sentences and preserves overlap across page transitions", () => {
+    const pages: PageTextInput[] = [
+      {
+        pageNumber: 1,
+        text: "First paragraph ends cleanly.\n\nThis critical sentence starts on page one and",
+      },
+      {
+        pageNumber: 2,
+        text: "finishes smoothly on page two without breaking.",
+      },
+    ];
+
+    const chunks = chunkPages(pages, BASE_META, {
+      maxChars: 500,
+      overlapChars: 50,
+    });
+
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]!.pageStart).toBe(1);
+    expect(chunks[0]!.pageEnd).toBe(2);
+    expect(chunks[0]!.content).toContain(
+      "This critical sentence starts on page one and finishes smoothly on page two without breaking."
+    );
+  });
+
+  it("updates section headings mid-document without mislabeling earlier pages", () => {
+    const pages: PageTextInput[] = [
+      { pageNumber: 1, text: "Introductory notes on page one." },
+      { pageNumber: 2, text: "More introductory notes on page two." },
+      { pageNumber: 3, text: "# Chapter 2: Deadlocks\nCoffman conditions start here." },
+      { pageNumber: 4, text: "Deadlock prevention strategies continue here." },
+    ];
+
+    const chunks = chunkPages(pages, BASE_META);
+
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toMatchObject({
+      section: "Document Start",
+      pageStart: 1,
+      pageEnd: 2,
+      chunkIndex: 0,
+    });
+    expect(chunks[1]).toMatchObject({
+      section: "Chapter 2: Deadlocks",
+      pageStart: 3,
       pageEnd: 4,
       chunkIndex: 1,
     });
-    expect(chunks[2]).toMatchObject({
-      section: "Chapter 1",
-      pageStart: 5,
-      pageEnd: 5,
-      chunkIndex: 2,
+  });
+
+  it("handles a section heading appearing mid-page without mislabeling preceding text on that page", () => {
+    const pages: PageTextInput[] = [
+      { pageNumber: 1, text: "# Chapter 1: Paging\nPage tables map virtual to physical." },
+      {
+        pageNumber: 2,
+        text: "TLB hits avoid extra memory lookups.\n\n# Chapter 2: Segmentation\nSegments have base and limit.",
+      },
+      { pageNumber: 3, text: "Segment faults trap to the OS." },
+    ];
+
+    const chunks = chunkPages(pages, BASE_META);
+
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toMatchObject({
+      section: "Chapter 1: Paging",
+      pageStart: 1,
+      pageEnd: 2,
+      chunkIndex: 0,
     });
+    expect(chunks[0]!.content).toContain("TLB hits avoid extra memory lookups.");
+    expect(chunks[0]!.content).not.toContain("Segments have base and limit.");
+    expect(chunks[1]).toMatchObject({
+      section: "Chapter 2: Segmentation",
+      pageStart: 2,
+      pageEnd: 3,
+      chunkIndex: 1,
+    });
+    expect(chunks[1]!.content).toContain("Segments have base and limit.");
+    expect(chunks[1]!.content).toContain("Segment faults trap to the OS.");
   });
 
   it("splits oversized page text on paragraph boundaries with overlap and respects maxChars", () => {
@@ -295,7 +453,8 @@ describe("chunkMarkdownDocument", () => {
     const elapsedMs = performance.now() - start;
 
     expect(elapsedMs).toBeLessThan(500);
-    expect(chunks.length).toBeGreaterThanOrEqual(355);
+    expect(chunks.length).toBeGreaterThanOrEqual(200);
+    expect(chunks.some((c) => c.pageStart !== null && c.pageEnd !== null && c.pageEnd > c.pageStart)).toBe(true);
     expect(chunks[0]!.pageStart).toBe(1);
     expect(chunks[0]!.section).toBe("Chapter 1: Topic 1");
     expect(chunks[chunks.length - 1]!.pageEnd).toBe(355);
