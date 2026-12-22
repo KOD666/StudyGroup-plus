@@ -168,27 +168,38 @@ export function rankChunksHybridLexical<T extends Bm25ChunkInput>(
   const topK = options?.topK ?? DEFAULT_TOP_K;
   if (chunks.length === 0 || topK <= 0) return [];
 
-  const poolSize = Math.max(topK, options?.candidatePool ?? 40);
-  const bm25Results = rankChunksWithBm25(query, chunks, { topK: poolSize });
+  const poolSize = Math.max(1, options?.candidatePool ?? 40);
+  const bm25Results = rankChunksWithBm25(query, chunks, { topK });
   if (bm25Results.length === 0) return [];
 
-  const coverageOrdered = [...bm25Results]
-    .sort((a, b) => {
-      const covB = computeCoverageAndPhraseScore(query, b.chunk);
-      const covA = computeCoverageAndPhraseScore(query, a.chunk);
-      if (covB !== covA) return covB - covA;
-      return b.score - a.score;
-    })
-    .map((r) => r.chunk.id);
+  const pool = bm25Results.slice(0, poolSize);
+  const coverageScored = pool.map((r) => ({
+    id: r.chunk.id,
+    bm25: r.score,
+    cov: computeCoverageAndPhraseScore(query, r.chunk),
+  }));
+  coverageScored.sort((a, b) => (b.cov !== a.cov ? b.cov - a.cov : b.bm25 - a.bm25));
 
-  const bm25Ordered = bm25Results.map((r) => r.chunk.id);
+  const bm25Ordered = pool.map((r) => r.chunk.id);
+  const coverageOrdered = coverageScored.map((entry) => entry.id);
   const fused = reciprocalRankFusion([bm25Ordered, coverageOrdered]);
   const byId = new Map(bm25Results.map((r) => [r.chunk.id, r.chunk]));
 
   const out: Array<{ chunk: T; score: number }> = [];
-  for (const entry of fused.slice(0, topK)) {
+  const seen = new Set<string>();
+  for (const entry of fused) {
+    if (out.length >= topK) break;
     const chunk = byId.get(entry.id);
-    if (chunk) out.push({ chunk, score: entry.rrfScore });
+    if (chunk) {
+      seen.add(entry.id);
+      out.push({ chunk, score: entry.rrfScore });
+    }
+  }
+  for (const r of bm25Results) {
+    if (out.length >= topK) break;
+    if (!seen.has(r.chunk.id)) {
+      out.push({ chunk: r.chunk, score: r.score * 0.0001 });
+    }
   }
   return out;
 }

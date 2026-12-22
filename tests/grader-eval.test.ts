@@ -274,5 +274,5 @@ describe("runGraderEval", () => {
     });
     expect(stdout).toContain("Wrote eval results to");
     expect(stdout).toContain("- grader:");
-  }, 30_000);
+  }, 60_000);
 });

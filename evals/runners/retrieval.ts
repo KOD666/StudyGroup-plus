@@ -133,7 +133,7 @@ export async function runRetrievalEval(
 
     const bm25Ranked = rankChunksHybridLexical(item.question, corpus, {
       topK: corpus.length,
-      candidatePool: corpus.length,
+      candidatePool: 40,
     }).map((r) => r.chunk.id);
     const randRanked = randomRetrievalBaseline(candidateKeys, 42 + i);
 
