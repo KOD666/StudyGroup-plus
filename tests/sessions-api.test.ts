@@ -56,7 +56,7 @@ describe("Sessions API Suite (Item 10)", () => {
   };
 
   const mockSession = {
-    id: "session-1",
+    id: "00000000-0000-4000-8000-000000000001",
     groupId: "group-1",
     roomName: "group-1",
     startedAt: new Date(),
@@ -163,7 +163,7 @@ describe("Sessions API Suite (Item 10)", () => {
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.sessions).toHaveLength(1);
-      expect(json.sessions[0].id).toBe("session-1");
+      expect(json.sessions[0].id).toBe("00000000-0000-4000-8000-000000000001");
     });
   });
 
@@ -291,7 +291,7 @@ describe("Sessions API Suite (Item 10)", () => {
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.idempotent).toBe(true);
-      expect(json.session.id).toBe("session-1");
+      expect(json.session.id).toBe("00000000-0000-4000-8000-000000000001");
       expect(putR2Blob).not.toHaveBeenCalled();
     });
 
@@ -385,6 +385,45 @@ describe("Sessions API Suite (Item 10)", () => {
   });
 
   describe("GET /api/groups/[groupId]/sessions/[sessionId]", () => {
+    it("returns 400 when sessionId is not a valid UUID", async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+      let selectCount = 0;
+      vi.mocked(db.select).mockImplementation(() => {
+        selectCount++;
+        if (selectCount === 1) {
+          return {
+            from: () => ({
+              where: () => ({ limit: async () => [mockUser] }),
+            }),
+          } as any;
+        }
+        return {
+          from: () => ({
+            innerJoin: () => ({
+              where: () => ({
+                limit: async () => [
+                  { id: "mem-1", userId: "user-1", groupId: "group-1" },
+                ],
+              }),
+            }),
+          }),
+        } as any;
+      });
+
+      const req = new NextRequest(
+        "http://localhost/api/groups/group-1/sessions/not-a-uuid"
+      );
+      const res = await getSession(req, {
+        params: Promise.resolve({
+          groupId: "group-1",
+          sessionId: "not-a-uuid",
+        }),
+      });
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid sessionId");
+    });
+
     it("returns 404 when session does not exist", async () => {
       vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
 
@@ -420,12 +459,12 @@ describe("Sessions API Suite (Item 10)", () => {
       });
 
       const req = new NextRequest(
-        "http://localhost/api/groups/group-1/sessions/session-non-existent"
+        "http://localhost/api/groups/group-1/sessions/00000000-0000-4000-8000-000000000099"
       );
       const res = await getSession(req, {
         params: Promise.resolve({
           groupId: "group-1",
-          sessionId: "session-non-existent",
+          sessionId: "00000000-0000-4000-8000-000000000099",
         }),
       });
       expect(res.status).toBe(404);
@@ -466,17 +505,17 @@ describe("Sessions API Suite (Item 10)", () => {
       });
 
       const req = new NextRequest(
-        "http://localhost/api/groups/group-1/sessions/session-1"
+        "http://localhost/api/groups/group-1/sessions/00000000-0000-4000-8000-000000000001"
       );
       const res = await getSession(req, {
         params: Promise.resolve({
           groupId: "group-1",
-          sessionId: "session-1",
+          sessionId: "00000000-0000-4000-8000-000000000001",
         }),
       });
       expect(res.status).toBe(200);
       const json = await res.json();
-      expect(json.session.id).toBe("session-1");
+      expect(json.session.id).toBe("00000000-0000-4000-8000-000000000001");
       expect(json.chatDownloadUrl).toContain("download=true");
       expect(json.transcriptDownloadUrl).toContain("download=true");
     });

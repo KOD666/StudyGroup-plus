@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Room,
+  RoomEvent,
   Track,
   ParticipantEvent,
   RemoteParticipant,
@@ -80,9 +81,13 @@ export function useScreenShare({
     }
   }, [room]);
 
-  // Listen to local participant unpublish events
+  // Listen to local participant unpublish and room disconnect events
   useEffect(() => {
-    if (!room?.localParticipant) return;
+    if (!room) {
+      setIsLocalSharing(false);
+      localTrackRef.current = null;
+      return;
+    }
     const local = room.localParticipant;
 
     const onLocalUnpublished = (pub: { source: Track.Source }) => {
@@ -92,9 +97,16 @@ export function useScreenShare({
       }
     };
 
-    local.on(ParticipantEvent.LocalTrackUnpublished, onLocalUnpublished);
+    const onDisconnected = () => {
+      setIsLocalSharing(false);
+      localTrackRef.current = null;
+    };
+
+    local?.on(ParticipantEvent.LocalTrackUnpublished, onLocalUnpublished);
+    room.on(RoomEvent.Disconnected, onDisconnected);
     return () => {
-      local.off(ParticipantEvent.LocalTrackUnpublished, onLocalUnpublished);
+      local?.off(ParticipantEvent.LocalTrackUnpublished, onLocalUnpublished);
+      room.off(RoomEvent.Disconnected, onDisconnected);
     };
   }, [room]);
 

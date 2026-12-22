@@ -109,6 +109,35 @@ describe("Ask AI Study Assistant API (/api/groups/[groupId]/ask-ai)", () => {
     expect(res.status).toBe(400);
   });
 
+  it("returns 400 for non-object JSON bodies (null, primitives, arrays)", async () => {
+    for (const rawBody of ["null", "123", "[]"]) {
+      vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk_123" } as any);
+      vi.mocked(db.select).mockReturnValueOnce({
+        from: vi.fn().mockReturnValueOnce({
+          where: vi.fn().mockReturnValueOnce({
+            limit: vi.fn().mockResolvedValueOnce([mockUser]),
+          }),
+        }),
+      } as any);
+      vi.mocked(isGroupMember).mockResolvedValueOnce(true);
+
+      const req = new NextRequest(
+        "http://localhost:3000/api/groups/grp-1/ask-ai",
+        {
+          method: "POST",
+          body: rawBody,
+        }
+      );
+
+      const res = await askAiPost(req, {
+        params: Promise.resolve({ groupId: "grp-1" }),
+      });
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid JSON body");
+    }
+  });
+
   it("returns friendly error when Groq returns 429 rate limit", async () => {
     vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk_123" } as any);
     vi.mocked(db.select).mockReturnValueOnce({

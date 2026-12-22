@@ -8,6 +8,7 @@ import {
   consumeLoungeAiDailyQuota,
   dailyCapExceededResponse,
 } from "@/lib/exam-prep/challenges/daily-cap";
+import { parseJsonObject } from "@/lib/utils";
 
 // Maximum duration for Vercel Serverless Function
 export const maxDuration = 30;
@@ -63,10 +64,8 @@ export async function POST(
     );
   }
 
-  let body: AskAiRequestBody;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<AskAiRequestBody>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }

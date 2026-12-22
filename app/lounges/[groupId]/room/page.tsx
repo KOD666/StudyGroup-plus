@@ -43,7 +43,6 @@ import {
   LocalVideoTrack,
 } from "livekit-client";
 import {
-  parseInCallChatDataPacket,
   parseRoomModeDataPacket,
   parseTranscriptDataPacket,
 } from "@/lib/room-data";
@@ -337,6 +336,7 @@ export default function MeetingRoomPage() {
   const [groupName, setGroupName] = useState<string>("Study Group");
   const [groupCode, setGroupCode] = useState<string>("");
   const [isLeaving, setIsLeaving] = useState(false);
+  const isLeavingRef = useRef(false);
 
   // Real data state
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -432,6 +432,7 @@ export default function MeetingRoomPage() {
   >([]);
   const [isConnected, setIsConnected] = useState(false);
   const [connectedRoom, setConnectedRoom] = useState<Room | null>(null);
+  const [livekitIdentity, setLivekitIdentity] = useState<string | null>(null);
 
   // Screen share hook
   const {
@@ -499,6 +500,9 @@ export default function MeetingRoomPage() {
     let isCancelled = false;
     let localRoom: Room | null = null;
     let localStream: MediaStream | null = null;
+    let handleDisconnected: (() => void) | null = null;
+    isLeavingRef.current = false;
+    setLivekitIdentity(null);
 
     async function initializeAndConnect() {
       try {
@@ -575,8 +579,15 @@ export default function MeetingRoomPage() {
         const tokenData = await tokenRes.json();
         const token = tokenData.token;
         const wsUrl = tokenData.url || tokenData.livekitUrl;
+        const tokenIdentity =
+          typeof tokenData.identity === "string" && tokenData.identity.trim()
+            ? tokenData.identity.trim()
+            : null;
         if (wsUrl) {
           setConnectionTargetUrl(wsUrl);
+        }
+        if (!isCancelled) {
+          setLivekitIdentity(tokenIdentity);
         }
 
         if (!wsUrl || !token) {
@@ -635,6 +646,37 @@ export default function MeetingRoomPage() {
         room.on(RoomEvent.TrackMuted, updateParticipants);
         room.on(RoomEvent.TrackUnmuted, updateParticipants);
 
+        handleDisconnected = () => {
+          if (localStreamRef.current) {
+            localStreamRef.current.getTracks().forEach((track) => track.stop());
+            localStreamRef.current = null;
+          }
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = null;
+          }
+          if (stageVideoRef.current) {
+            stageVideoRef.current.srcObject = null;
+          }
+          if (audioContainerRef.current) {
+            audioContainerRef.current.innerHTML = "";
+          }
+          if (bgProcessorRef.current) {
+            try {
+              bgProcessorRef.current.destroy?.();
+            } catch {}
+            bgProcessorRef.current = null;
+          }
+          setIsMuted(true);
+          setIsVideoOff(true);
+          setIsConnected(false);
+          setConnectedRoom(null);
+          setRemoteParticipants([]);
+          if (!isCancelled && !isLeavingRef.current) {
+            setConnectionError("You were disconnected from the study room.");
+          }
+        };
+        room.on(RoomEvent.Disconnected, handleDisconnected);
+
         room.on(
           RoomEvent.DataReceived,
           (payload: Uint8Array, participant?: RemoteParticipant) => {
@@ -644,18 +686,6 @@ export default function MeetingRoomPage() {
               setTranscript(transcriptMsg.text);
               setTranscriptTime(transcriptMsg.time);
               setTranscriptLog((prev) => [...prev, transcriptMsg]);
-              return;
-            }
-
-            const chatMsg = parseInCallChatDataPacket(payload, participant);
-            if (chatMsg) {
-              setInCallMessages((prev) => [
-                ...prev,
-                {
-                  ...chatMsg,
-                  isSelf: false,
-                },
-              ]);
               return;
             }
 
@@ -760,6 +790,9 @@ export default function MeetingRoomPage() {
         bgProcessorRef.current = null;
       }
       if (localRoom) {
+        if (handleDisconnected) {
+          localRoom.off(RoomEvent.Disconnected, handleDisconnected);
+        }
         localRoom.disconnect();
       } else if (roomRef.current) {
         roomRef.current.disconnect();
@@ -968,6 +1001,7 @@ export default function MeetingRoomPage() {
   }
 
   async function performLeave(endSession: boolean) {
+    isLeavingRef.current = true;
     setIsLeaving(true);
     if (bgProcessorRef.current) {
       try {
@@ -1593,7 +1627,7 @@ export default function MeetingRoomPage() {
       groupId={groupId}
       activeSessionId={activeSessionId}
       room={connectedRoom}
-      currentUserId={user?.id}
+      currentUserId={livekitIdentity || undefined}
       currentUserName={user?.fullName || user?.firstName || "You"}
       onMessagesChange={(msgs) => setInCallMessages(msgs)}
     >
@@ -1766,7 +1800,7 @@ export default function MeetingRoomPage() {
                 <CustomDocViewer
                   doc={activeMeetingDoc}
                   room={connectedRoom}
-                  currentUserId={user?.id}
+                  currentUserId={livekitIdentity || undefined}
                   onClose={() => setActiveMeetingDoc(null)}
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={toggleFullscreen}

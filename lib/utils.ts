@@ -1,6 +1,32 @@
 import crypto from "crypto";
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Validates whether a string matches standard UUID format.
+ */
+export function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value);
+}
+
+/**
+ * Parses a JSON request body and verifies it is a non-null plain object (not an array or primitive).
+ */
+export async function parseJsonObject<
+  T extends object = Record<string, unknown>,
+>(req: { json: () => Promise<unknown> }): Promise<T | null> {
+  try {
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}
 
 export function generateGroupCode(length = 6): string {
   let code = "";

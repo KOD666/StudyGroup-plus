@@ -3,7 +3,7 @@ import { uploadLoungeAsset } from "@/lib/upload-asset";
 
 describe("uploadLoungeAsset helper", () => {
   it("uses presigned upload-url -> PUT -> /api/assets when presign succeeds", async () => {
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       const url = String(input);
       if (url === "/api/assets/upload-url") {
         return new Response(
@@ -12,6 +12,7 @@ describe("uploadLoungeAsset helper", () => {
             r2Key: "assets/123.md",
             fileType: "md",
             mimeType: "text/markdown; charset=utf-8",
+            uploadToken: "signed-upload-token-123",
           }),
           { status: 200 }
         );
@@ -39,6 +40,10 @@ describe("uploadLoungeAsset helper", () => {
     });
 
     expect(mockFetch).toHaveBeenCalledTimes(3);
+    const registerCall = mockFetch.mock.calls[2];
+    expect(String(registerCall?.[0])).toBe("/api/assets");
+    const registerBody = JSON.parse(String(registerCall?.[1]?.body));
+    expect(registerBody.uploadToken).toBe("signed-upload-token-123");
   });
 
   it("falls back to /api/assets/direct-upload when presigned PUT fails", async () => {

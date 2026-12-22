@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockRemoveParticipant, mockRoomServiceClientCtor } = vi.hoisted(() => ({
-  mockRemoveParticipant: vi.fn(),
-  mockRoomServiceClientCtor: vi.fn(),
-}));
+const { mockRemoveParticipant, mockDeleteRoom, mockRoomServiceClientCtor } =
+  vi.hoisted(() => ({
+    mockRemoveParticipant: vi.fn(),
+    mockDeleteRoom: vi.fn(),
+    mockRoomServiceClientCtor: vi.fn(),
+  }));
 
 vi.mock("livekit-server-sdk", async (importOriginal) => {
   const actual = await importOriginal<typeof import("livekit-server-sdk")>();
@@ -17,6 +19,7 @@ vi.mock("livekit-server-sdk", async (importOriginal) => {
       mockRoomServiceClientCtor(host, apiKey, secret);
     }
     removeParticipant = mockRemoveParticipant;
+    deleteRoom = mockDeleteRoom;
   }
   return {
     ...actual,
@@ -106,6 +109,29 @@ describe("POST /api/livekit/token (Item 9)", () => {
     expect(res.status).toBe(400);
     const json = await res.json();
     expect(json.error).toContain("groupId is required");
+  });
+
+  it("returns 400 for non-object JSON bodies (null, primitives, arrays)", async () => {
+    for (const rawBody of ["null", "123", "[]"]) {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_123" } as any);
+      vi.mocked(db.select).mockReturnValue({
+        from: () => ({
+          where: () => ({
+            limit: async () => [mockUser],
+          }),
+        }),
+      } as any);
+
+      const req = new NextRequest("http://localhost/api/livekit/token", {
+        method: "POST",
+        body: rawBody,
+      });
+
+      const res = await issueToken(req);
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid JSON body");
+    }
   });
 
   it("returns 403 when caller is not a member of the group", async () => {
@@ -330,8 +356,14 @@ describe("getLiveKitConfig", () => {
 
       vi.stubEnv("LIVEKIT_API_KEY", "prod_key");
       vi.stubEnv("LIVEKIT_API_SECRET", "prod_secret");
+      vi.stubEnv("LIVEKIT_URL", "");
+      expect(() => actual.getLiveKitConfig()).toThrow(
+        "LIVEKIT_URL must be configured in production"
+      );
+
+      vi.stubEnv("LIVEKIT_URL", "wss://studygroup.livekit.cloud");
       expect(actual.getLiveKitConfig()).toEqual({
-        url: "http://localhost:7880",
+        url: "wss://studygroup.livekit.cloud",
         apiKey: "prod_key",
         apiSecret: "prod_secret",
       });
@@ -378,6 +410,15 @@ describe("getLiveKitConfig", () => {
         "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be configured"
       );
 
+      vi.stubEnv("LIVEKIT_API_KEY", "stage_key");
+      vi.stubEnv("LIVEKIT_API_SECRET", "stage_secret");
+      vi.stubEnv("LIVEKIT_URL", "");
+      expect(() => actual.getLiveKitConfig()).toThrow(
+        "LIVEKIT_URL must be configured outside development/test"
+      );
+
+      vi.stubEnv("LIVEKIT_API_KEY", "");
+      vi.stubEnv("LIVEKIT_API_SECRET", "");
       vi.stubEnv("NODE_ENV", "");
       expect(() => actual.getLiveKitConfig()).toThrow(
         "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be configured"
@@ -416,16 +457,19 @@ describe("infra config hardening (S9-1)", () => {
     for (const cidr of [
       "0.0.0.0-0.255.255.255",
       "10.0.0.0-10.255.255.255",
+      "100.64.0.0-100.127.255.255",
       "127.0.0.0-127.255.255.255",
       "169.254.0.0-169.254.255.255",
       "172.16.0.0-172.31.255.255",
       "192.168.0.0-192.168.255.255",
       "::1",
+      "::ffff:0.0.0.0-::ffff:255.255.255.255",
       "fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
       "fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
     ]) {
       expect(coturnConf).toContain(`denied-peer-ip=${cidr}`);
     }
+    expect(coturnConf).not.toMatch(/^\s*verbose\b/m);
   });
 });
 
@@ -572,6 +616,62 @@ describe("removeLiveKitParticipant", () => {
       expect(loggedOutput).not.toContain("super_secret_key");
       expect(loggedOutput).not.toContain("super_secret_value");
       expect(loggedOutput).not.toContain("secret_leak_should_not_appear");
+    } finally {
+      warnSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("deleteLiveKitRoom", () => {
+  beforeEach(() => {
+    mockDeleteRoom.mockReset();
+    mockRoomServiceClientCtor.mockReset();
+  });
+
+  it("calls RoomServiceClient.deleteRoom with converted HTTP(S) URL", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/livekit")>(
+      "@/lib/livekit"
+    );
+    mockDeleteRoom.mockResolvedValue(undefined);
+
+    try {
+      vi.stubEnv("NODE_ENV", "test");
+      vi.stubEnv("LIVEKIT_URL", "wss://studygroup.livekit.cloud");
+      vi.stubEnv("LIVEKIT_API_KEY", "lk_key");
+      vi.stubEnv("LIVEKIT_API_SECRET", "lk_secret");
+
+      await actual.deleteLiveKitRoom("group-123");
+
+      expect(mockRoomServiceClientCtor).toHaveBeenCalledWith(
+        "https://studygroup.livekit.cloud",
+        "lk_key",
+        "lk_secret"
+      );
+      expect(mockDeleteRoom).toHaveBeenCalledWith("group-123");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("resolves gracefully when LiveKit returns 404 not_found or is unreachable", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/livekit")>(
+      "@/lib/livekit"
+    );
+    const { ServerError } = await import("livekit-server-sdk");
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      vi.stubEnv("NODE_ENV", "test");
+      mockDeleteRoom.mockRejectedValueOnce(
+        new ServerError("Not Found", "room does not exist", 404, "not_found")
+      );
+      await expect(actual.deleteLiveKitRoom("group-123")).resolves.toBeUndefined();
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      mockDeleteRoom.mockRejectedValueOnce(new TypeError("fetch failed"));
+      await expect(actual.deleteLiveKitRoom("group-123")).resolves.toBeUndefined();
+      expect(warnSpy).toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();
       vi.unstubAllEnvs();

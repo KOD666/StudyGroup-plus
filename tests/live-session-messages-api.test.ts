@@ -258,7 +258,7 @@ describe("Live Session Messages API (/api/groups/[groupId]/sessions/[sessionId]/
     } as any);
 
     const req = new NextRequest(
-      "http://localhost:3000/api/groups/grp-1/sessions/ended-session-uuid/messages",
+      "http://localhost:3000/api/groups/grp-1/sessions/00000000-0000-4000-8000-000000000099/messages",
       {
         method: "POST",
         body: JSON.stringify({ id: "msg-ended-1", text: "Hello" }),
@@ -268,7 +268,7 @@ describe("Live Session Messages API (/api/groups/[groupId]/sessions/[sessionId]/
     const res = await postLiveMessage(req, {
       params: Promise.resolve({
         groupId: "grp-1",
-        sessionId: "ended-session-uuid",
+        sessionId: "00000000-0000-4000-8000-000000000099",
       }),
     });
 
@@ -276,6 +276,49 @@ describe("Live Session Messages API (/api/groups/[groupId]/sessions/[sessionId]/
     expect(capturedWhere).toBeDefined();
     const compiledSql = new PgDialect().sqlToQuery(capturedWhere!).sql;
     expect(compiledSql.toLowerCase()).toContain('"ended_at" is null');
+  });
+
+  it("returns 400 when sessionId is malformed (not 'active' or a valid UUID)", async () => {
+    for (const method of ["POST", "GET"] as const) {
+      vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk_123" } as any);
+      vi.mocked(db.select).mockReturnValueOnce({
+        from: vi.fn().mockReturnValueOnce({
+          where: vi.fn().mockReturnValueOnce({
+            limit: vi.fn().mockResolvedValueOnce([mockUser]),
+          }),
+        }),
+      } as any);
+      vi.mocked(isGroupMember).mockResolvedValueOnce(true);
+
+      const req = new NextRequest(
+        "http://localhost:3000/api/groups/grp-1/sessions/not-a-uuid/messages",
+        method === "POST"
+          ? {
+              method: "POST",
+              body: JSON.stringify({ id: "msg-bad-sid", text: "Hello" }),
+            }
+          : undefined
+      );
+
+      const res =
+        method === "POST"
+          ? await postLiveMessage(req, {
+              params: Promise.resolve({
+                groupId: "grp-1",
+                sessionId: "not-a-uuid",
+              }),
+            })
+          : await getLiveMessages(req, {
+              params: Promise.resolve({
+                groupId: "grp-1",
+                sessionId: "not-a-uuid",
+              }),
+            });
+
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid sessionId");
+    }
   });
 
   it("returns 400 when message id exceeds 128 chars or contains disallowed characters", async () => {

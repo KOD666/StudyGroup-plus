@@ -301,4 +301,39 @@ describe("Meeting Room Features (Items 3, 4, 5)", () => {
       });
     });
   });
+
+  describe("Room identity, disconnect cleanup, and single chat DataReceived handler", () => {
+    it("uses LiveKit token identity UUID, handles RoomEvent.Disconnected, and avoids duplicate chat DataReceived parsing", async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const root = process.cwd();
+
+      const roomSource = fs.readFileSync(
+        path.join(root, "app/lounges/[groupId]/room/page.tsx"),
+        "utf8"
+      );
+      const screenShareSource = fs.readFileSync(
+        path.join(root, "components/room/screenshare/useScreenShare.ts"),
+        "utf8"
+      );
+
+      // Uses tokenData.identity for currentUserId instead of Clerk user?.id
+      expect(roomSource).toContain("livekitIdentity");
+      expect(roomSource).toContain("tokenData.identity");
+      expect(roomSource).toContain("currentUserId={livekitIdentity || undefined}");
+      expect(roomSource).not.toContain("currentUserId={user?.id}");
+
+      // Handles and cleans up RoomEvent.Disconnected
+      expect(roomSource).toContain("RoomEvent.Disconnected");
+      expect(roomSource).toMatch(/room\.on\(\s*RoomEvent\.Disconnected/);
+      expect(roomSource).toMatch(/\.off\(\s*RoomEvent\.Disconnected/);
+      expect(roomSource).toContain("You were disconnected from the study room.");
+
+      // Removes duplicate DataReceived chat handler
+      expect(roomSource).not.toContain("parseInCallChatDataPacket(");
+
+      // Screen share hook clears local sharing on RoomEvent.Disconnected
+      expect(screenShareSource).toContain("RoomEvent.Disconnected");
+    });
+  });
 });

@@ -87,6 +87,54 @@ describe("POST /api/assets/upload-url", () => {
     expect(json.error).toContain("exceeds the maximum allowed limit of 5MB");
   });
 
+  it("returns 400 for non-object JSON bodies (null, primitives, arrays)", async () => {
+    for (const rawBody of ["null", "123", "[]", '"hello"']) {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+      vi.mocked(db.select).mockReturnValue({
+        from: () => ({
+          where: () => ({
+            limit: async () => [mockUser],
+          }),
+        }),
+      } as any);
+
+      const req = new NextRequest("http://localhost/api/assets/upload-url", {
+        method: "POST",
+        body: rawBody,
+      });
+
+      const res = await getUploadUrl(req);
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid JSON body");
+    }
+  });
+
+  it("returns 400 when sizeBytes is non-integer, null, or NaN", async () => {
+    for (const badSize of [10.5, null, Number.NaN, "1024", 0, -5]) {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+      vi.mocked(db.select).mockReturnValue({
+        from: () => ({
+          where: () => ({
+            limit: async () => [mockUser],
+          }),
+        }),
+      } as any);
+
+      const req = new NextRequest("http://localhost/api/assets/upload-url", {
+        method: "POST",
+        body: JSON.stringify({
+          groupId: "group-1",
+          filename: "notes.pdf",
+          sizeBytes: badSize,
+        }),
+      });
+
+      const res = await getUploadUrl(req);
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("returns 400 when file type is not permitted (e.g. .exe or .zip)", async () => {
     vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
     vi.mocked(db.select).mockReturnValue({

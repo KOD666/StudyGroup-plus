@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockRemoveParticipant, mockRoomServiceClientCtor } = vi.hoisted(() => ({
-  mockRemoveParticipant: vi.fn(),
-  mockRoomServiceClientCtor: vi.fn(),
-}));
+const { mockRemoveParticipant, mockDeleteRoom, mockRoomServiceClientCtor } =
+  vi.hoisted(() => ({
+    mockRemoveParticipant: vi.fn(),
+    mockDeleteRoom: vi.fn(),
+    mockRoomServiceClientCtor: vi.fn(),
+  }));
 
 vi.mock("livekit-server-sdk", async (importOriginal) => {
   const actual = await importOriginal<typeof import("livekit-server-sdk")>();
@@ -17,6 +19,7 @@ vi.mock("livekit-server-sdk", async (importOriginal) => {
       mockRoomServiceClientCtor(host, apiKey, secret);
     }
     removeParticipant = mockRemoveParticipant;
+    deleteRoom = mockDeleteRoom;
   }
   return {
     ...actual,
@@ -36,6 +39,7 @@ import { POST as joinGroup } from "@/app/api/groups/join/route";
 import {
   GET as getGroup,
   PATCH as updateGroup,
+  DELETE as deleteGroup,
 } from "@/app/api/groups/[groupId]/route";
 import { DELETE as removeMember } from "@/app/api/groups/[groupId]/members/[memberUserId]/route";
 
@@ -57,6 +61,7 @@ describe("Groups API Routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRemoveParticipant.mockResolvedValue(undefined);
+    mockDeleteRoom.mockResolvedValue(undefined);
   });
 
   const mockUser = {
@@ -849,6 +854,95 @@ describe("Groups API Routes", () => {
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.group.youtubeUrl).toBeNull();
+    });
+  });
+
+  describe("DELETE /api/groups/[groupId]", () => {
+    it("soft-deletes the group and calls LiveKit deleteRoom(groupId)", async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_123" } as any);
+      let selectCount = 0;
+      vi.mocked(db.select).mockImplementation(() => {
+        selectCount++;
+        if (selectCount === 1) {
+          return {
+            from: () => ({
+              where: () => ({
+                limit: async () => [mockUser],
+              }),
+            }),
+          } as any;
+        }
+        return {
+          from: () => ({
+            where: () => ({
+              limit: async () => [{ creatorId: mockUser.id }],
+            }),
+          }),
+        } as any;
+      });
+
+      vi.mocked(db.update).mockReturnValue({
+        set: () => ({
+          where: async () => undefined,
+        }),
+      } as any);
+
+      const req = new NextRequest("http://localhost/api/groups/grp-1", {
+        method: "DELETE",
+      });
+      const res = await deleteGroup(req, {
+        params: Promise.resolve({ groupId: "grp-1" }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(db.update).toHaveBeenCalledTimes(1);
+      expect(mockDeleteRoom).toHaveBeenCalledWith("grp-1");
+    });
+
+    it("still succeeds when LiveKit deleteRoom fails or room is missing", async () => {
+      mockDeleteRoom.mockRejectedValueOnce(new TypeError("fetch failed"));
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_123" } as any);
+      let selectCount = 0;
+      vi.mocked(db.select).mockImplementation(() => {
+        selectCount++;
+        if (selectCount === 1) {
+          return {
+            from: () => ({
+              where: () => ({
+                limit: async () => [mockUser],
+              }),
+            }),
+          } as any;
+        }
+        return {
+          from: () => ({
+            where: () => ({
+              limit: async () => [{ creatorId: mockUser.id }],
+            }),
+          }),
+        } as any;
+      });
+
+      vi.mocked(db.update).mockReturnValue({
+        set: () => ({
+          where: async () => undefined,
+        }),
+      } as any);
+
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const req = new NextRequest("http://localhost/api/groups/grp-1", {
+          method: "DELETE",
+        });
+        const res = await deleteGroup(req, {
+          params: Promise.resolve({ groupId: "grp-1" }),
+        });
+
+        expect(res.status).toBe(200);
+        expect(mockDeleteRoom).toHaveBeenCalledWith("grp-1");
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 });

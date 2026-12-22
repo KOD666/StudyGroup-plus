@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { sessions, liveSessionMessages } from "@/models";
 import { isGroupMember } from "@/lib/permissions";
 import { notifySessionEnded } from "@/lib/notifications";
+import { isValidUuid } from "@/lib/utils";
 
 // POST /api/groups/[groupId]/sessions/[sessionId]/end - Mark an active session ended
 export async function POST(
@@ -24,6 +25,12 @@ export async function POST(
   if (!groupId || !sessionId) {
     return NextResponse.json(
       { error: "Bad Request: Missing groupId or sessionId parameter" },
+      { status: 400 }
+    );
+  }
+  if (sessionId !== "active" && !isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
       { status: 400 }
     );
   }

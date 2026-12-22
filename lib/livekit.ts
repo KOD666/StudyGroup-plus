@@ -12,7 +12,7 @@ export interface GenerateLiveKitTokenParams {
 }
 
 export function getLiveKitConfig() {
-  const url = process.env.LIVEKIT_URL || "http://localhost:7880";
+  const envUrl = process.env.LIVEKIT_URL?.trim();
   const envApiKey = process.env.LIVEKIT_API_KEY?.trim();
   const envApiSecret = process.env.LIVEKIT_API_SECRET?.trim();
   const nodeEnv = process.env.NODE_ENV;
@@ -29,6 +29,15 @@ export function getLiveKitConfig() {
     }
   }
 
+  if (!envUrl && !allowDevFallback) {
+    throw new Error(
+      nodeEnv === "production"
+        ? "LIVEKIT_URL must be configured in production"
+        : "LIVEKIT_URL must be configured outside development/test"
+    );
+  }
+
+  const url = envUrl || "http://localhost:7880";
   const apiKey = envApiKey || "devkey";
   const apiSecret = envApiSecret || "secret";
 
@@ -69,6 +78,38 @@ export async function createLiveKitToken(
   return await token.toJwt();
 }
 
+function createRoomServiceClient(): RoomServiceClient {
+  const { url, apiKey, apiSecret } = getLiveKitConfig();
+  return new RoomServiceClient(toLiveKitHttpUrl(url), apiKey, apiSecret);
+}
+
+function handleRoomServiceError(
+  message: string,
+  details: Record<string, string>,
+  error: unknown
+): void {
+  if (
+    error instanceof ServerError &&
+    (error.status === 404 || error.code === "not_found")
+  ) {
+    return;
+  }
+
+  const status = error instanceof ServerError ? error.status : undefined;
+  const code =
+    error instanceof ServerError
+      ? error.code
+      : error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : undefined;
+
+  console.warn(message, {
+    ...details,
+    ...(status !== undefined ? { status } : {}),
+    ...(code !== undefined ? { code } : {}),
+  });
+}
+
 /**
  * Disconnects a participant from an active LiveKit room.
  * Tolerates missing rooms/participants (404 / not_found) and LiveKit outages so
@@ -79,35 +120,29 @@ export async function removeLiveKitParticipant(
   identity: string
 ): Promise<void> {
   try {
-    const { url, apiKey, apiSecret } = getLiveKitConfig();
-    const roomService = new RoomServiceClient(
-      toLiveKitHttpUrl(url),
-      apiKey,
-      apiSecret
-    );
-    await roomService.removeParticipant(roomName, identity);
+    await createRoomServiceClient().removeParticipant(roomName, identity);
   } catch (error: unknown) {
-    if (
-      error instanceof ServerError &&
-      (error.status === 404 || error.code === "not_found")
-    ) {
-      return;
-    }
+    handleRoomServiceError(
+      "Failed to disconnect participant from LiveKit room",
+      { roomName, identity },
+      error
+    );
+  }
+}
 
-    const status =
-      error instanceof ServerError ? error.status : undefined;
-    const code =
-      error instanceof ServerError
-        ? error.code
-        : error && typeof error === "object" && "code" in error
-          ? String((error as { code?: unknown }).code)
-          : undefined;
-
-    console.warn("Failed to disconnect participant from LiveKit room", {
-      roomName,
-      identity,
-      ...(status !== undefined ? { status } : {}),
-      ...(code !== undefined ? { code } : {}),
-    });
+/**
+ * Deletes an active LiveKit room when a study group is deleted.
+ * Tolerates missing rooms (404 / not_found) and LiveKit outages so
+ * group deletion in the database still succeeds.
+ */
+export async function deleteLiveKitRoom(roomName: string): Promise<void> {
+  try {
+    await createRoomServiceClient().deleteRoom(roomName);
+  } catch (error: unknown) {
+    handleRoomServiceError(
+      "Failed to delete LiveKit room",
+      { roomName },
+      error
+    );
   }
 }

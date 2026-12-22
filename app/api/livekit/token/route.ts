@@ -10,6 +10,7 @@ import {
   LIVEKIT_TOKEN_TTL_SECONDS,
 } from "@/lib/livekit";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
+import { parseJsonObject } from "@/lib/utils";
 
 interface TokenRequestBody {
   groupId?: string;
@@ -34,10 +35,8 @@ export async function POST(req: NextRequest) {
     return rateLimitExceededResponse(rateLimitResult);
   }
 
-  let body: TokenRequestBody;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<TokenRequestBody>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }

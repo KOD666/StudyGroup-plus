@@ -18,6 +18,7 @@ import {
   verifyUploadRegistrationToken,
   verifyUploadedR2Object,
 } from "@/lib/r2";
+import { parseJsonObject } from "@/lib/utils";
 
 const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "pdf",
@@ -165,10 +166,8 @@ export async function POST(req: NextRequest) {
   });
   if (!rateLimitResult.success) return rateLimitExceededResponse(rateLimitResult);
 
-  let body: CreateAssetRequest;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<CreateAssetRequest>(req);
+  if (!body) {
     return errRes("Bad Request: Invalid JSON body", 400);
   }
 

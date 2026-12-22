@@ -12,6 +12,7 @@ import {
   CHAT_RATE_LIMIT_WINDOW_MS,
   CHAT_RATE_LIMIT_MAX_REQUESTS,
 } from "@/lib/chat-config";
+import { isValidUuid, parseJsonObject } from "@/lib/utils";
 
 interface PostMessageBody {
   id?: string;
@@ -61,6 +62,12 @@ export async function POST(
       { status: 400 }
     );
   }
+  if (sessionId !== "active" && !isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
+      { status: 400 }
+    );
+  }
 
   const currentUserId = authResult.context.userId;
   const currentUser = authResult.context.user;
@@ -83,17 +90,8 @@ export async function POST(
     );
   }
 
-  let body: PostMessageBody;
-  try {
-    const parsed = await req.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return NextResponse.json(
-        { error: "Bad Request: Invalid JSON body" },
-        { status: 400 }
-      );
-    }
-    body = parsed as PostMessageBody;
-  } catch {
+  const body = await parseJsonObject<PostMessageBody>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }
@@ -213,6 +211,12 @@ export async function GET(
   if (!groupId || !sessionId) {
     return NextResponse.json(
       { error: "Bad Request: Missing groupId or sessionId parameter" },
+      { status: 400 }
+    );
+  }
+  if (sessionId !== "active" && !isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
       { status: 400 }
     );
   }

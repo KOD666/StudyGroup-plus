@@ -283,6 +283,33 @@ describe("Active Session Lifecycle API Routes (Bug 3 Fix)", () => {
   });
 
   describe("POST /api/groups/[groupId]/sessions/[sessionId]/end", () => {
+    it("returns 400 when sessionId is not 'active' or a valid UUID", async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_user_a" } as any);
+      vi.mocked(db.select).mockReturnValue({
+        from: () => ({
+          where: () => ({
+            limit: async () => [mockUserA],
+          }),
+        }),
+      } as any);
+      vi.mocked(isGroupMember).mockResolvedValue(true);
+
+      const req = new NextRequest(
+        "http://localhost/api/groups/group-uuid-1/sessions/not-a-uuid/end",
+        { method: "POST" }
+      );
+      const res = await endSession(req, {
+        params: Promise.resolve({
+          groupId: "group-uuid-1",
+          sessionId: "not-a-uuid",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toContain("Invalid sessionId");
+    });
+
     it("marks active session ended", async () => {
       vi.mocked(auth).mockResolvedValue({ userId: "clerk_user_a" } as any);
       vi.mocked(db.select).mockReturnValue({
@@ -296,7 +323,7 @@ describe("Active Session Lifecycle API Routes (Bug 3 Fix)", () => {
       vi.mocked(isGroupMember).mockResolvedValue(true);
 
       const endedSession = {
-        id: "session-new-1",
+        id: "00000000-0000-4000-8000-000000000001",
         groupId: "group-uuid-1",
         endedAt: new Date(),
       };
@@ -310,7 +337,7 @@ describe("Active Session Lifecycle API Routes (Bug 3 Fix)", () => {
       } as any);
 
       const req = new NextRequest(
-        "http://localhost/api/groups/group-uuid-1/sessions/session-new-1/end",
+        "http://localhost/api/groups/group-uuid-1/sessions/00000000-0000-4000-8000-000000000001/end",
         {
           method: "POST",
         }
@@ -319,7 +346,7 @@ describe("Active Session Lifecycle API Routes (Bug 3 Fix)", () => {
       const res = await endSession(req, {
         params: Promise.resolve({
           groupId: "group-uuid-1",
-          sessionId: "session-new-1",
+          sessionId: "00000000-0000-4000-8000-000000000001",
         }),
       });
 

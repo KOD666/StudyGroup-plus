@@ -118,6 +118,29 @@ describe("Assets API Suite (Item 8)", () => {
       expect(json.error).toContain("Validation Error");
     });
 
+    it("returns 400 for non-object JSON bodies (null, primitives, arrays)", async () => {
+      for (const rawBody of ["null", "123", "[]", '"hello"']) {
+        vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+        vi.mocked(db.select).mockReturnValue({
+          from: () => ({
+            where: () => ({
+              limit: async () => [mockUser],
+            }),
+          }),
+        } as any);
+
+        const req = new NextRequest("http://localhost/api/assets", {
+          method: "POST",
+          body: rawBody,
+        });
+
+        const res = await createAsset(req);
+        expect(res.status).toBe(400);
+        const json = await res.json();
+        expect(json.error).toContain("Invalid JSON body");
+      }
+    });
+
     it("returns 400 when fileType is invalid", async () => {
       vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
       vi.mocked(db.select).mockReturnValue({
