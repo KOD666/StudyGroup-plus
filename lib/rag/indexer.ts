@@ -1,8 +1,15 @@
 import { createHash } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
+import { getConfiguredProviders } from "@/lib/ai/router";
 import { db, type DatabaseInstance } from "@/lib/db";
 import { extractPptxToMarkdown } from "@/lib/doc-to-md";
-import { extractPdfTextWithOcr } from "@/lib/ocr/extract-text";
+import {
+  LOUNGE_DAILY_AI_CAP,
+  consumeLoungeAiDailyQuota,
+} from "@/lib/exam-prep/challenges/daily-cap";
+import { extractImageText, extractPdfTextWithOcr } from "@/lib/ocr/extract-text";
+import { createPdfPageRenderer } from "@/lib/ocr/render-pdf-page";
+import { MAX_OCR_PAGES_PER_PDF, type OcrImageResult } from "@/lib/ocr/types";
 import { getR2Blob } from "@/lib/r2";
 import { assets, assetChunks } from "@/models";
 import { chunkMarkdownDocument, chunkPages } from "./chunker";
@@ -16,6 +23,8 @@ export interface BuildChunksParams {
   title: string;
   fileType: string;
   buffer: Buffer;
+  database?: DatabaseInstance;
+  maxOcrPages?: number;
 }
 
 export interface IndexAssetOptions {
@@ -35,6 +44,44 @@ function toArrayBuffer(buffer: Buffer | Uint8Array): ArrayBuffer {
   return ab;
 }
 
+function createQuotaAwarePdfOcr(
+  groupId: string,
+  database?: DatabaseInstance
+): (img: Uint8Array) => Promise<OcrImageResult> {
+  const providers = getConfiguredProviders();
+  const hasAiProvider = Boolean(providers.gemini || providers.groq);
+  let quotaExhausted = false;
+
+  return async (img: Uint8Array): Promise<OcrImageResult> => {
+    let mode: "auto" | "local-only" =
+      hasAiProvider && !quotaExhausted ? "auto" : "local-only";
+
+    if (mode === "auto" && groupId && groupId !== "eval") {
+      try {
+        const quota = await consumeLoungeAiDailyQuota(
+          groupId,
+          LOUNGE_DAILY_AI_CAP,
+          database,
+          1
+        );
+        if (!quota.allowed) {
+          quotaExhausted = true;
+          mode = "local-only";
+        }
+      } catch {
+        quotaExhausted = true;
+        mode = "local-only";
+      }
+    }
+
+    try {
+      return await extractImageText(img, "image/png", { mode });
+    } catch {
+      return { text: "", source: "ocr-tesseract" };
+    }
+  };
+}
+
 /** Extracts and chunks an asset buffer according to its file type. */
 export async function buildChunksForAssetBuffer(
   params: BuildChunksParams
@@ -49,8 +96,19 @@ export async function buildChunksForAssetBuffer(
   let chunks: DocumentChunkInput[];
   switch (params.fileType) {
     case "pdf": {
-      const extracted = await extractPdfTextWithOcr(new Uint8Array(params.buffer));
-      chunks = chunkPages(extracted.pages, meta);
+      const pdfBytes = new Uint8Array(params.buffer);
+      const pageRenderer = createPdfPageRenderer(pdfBytes);
+      const ocrPageImage = createQuotaAwarePdfOcr(params.groupId, params.database);
+      try {
+        const extracted = await extractPdfTextWithOcr(pdfBytes, {
+          maxOcrPages: params.maxOcrPages ?? MAX_OCR_PAGES_PER_PDF,
+          renderPageToImage: pageRenderer.renderPageToImage,
+          ocrPageImage,
+        });
+        chunks = chunkPages(extracted.pages, meta);
+      } finally {
+        await pageRenderer.cleanup();
+      }
       break;
     }
     case "pptx": {
@@ -130,6 +188,7 @@ export async function indexAssetChunks(
     title: asset.title,
     fileType: asset.fileType,
     buffer: blob.buffer,
+    database: d,
   });
 
   await d.delete(assetChunks).where(eq(assetChunks.assetId, assetId));

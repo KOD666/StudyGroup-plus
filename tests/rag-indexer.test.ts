@@ -8,13 +8,26 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: { select: vi.fn(), insert: vi.fn(), delete: vi.fn() },
 }));
-vi.mock("@/lib/ocr/extract-text", () => ({ extractPdfTextWithOcr: vi.fn() }));
+vi.mock("@/lib/ocr/extract-text", () => ({
+  extractPdfTextWithOcr: vi.fn(),
+  extractImageText: vi.fn(),
+}));
+vi.mock("@/lib/ai/router", () => ({
+  getConfiguredProviders: vi.fn(() => ({ groq: null, gemini: null })),
+}));
 vi.mock("@/lib/doc-to-md", () => ({ extractPptxToMarkdown: vi.fn() }));
 vi.mock("@/lib/r2", () => ({ getR2Blob: vi.fn() }));
 
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
-import { extractPdfTextWithOcr } from "@/lib/ocr/extract-text";
+import { getConfiguredProviders } from "@/lib/ai/router";
+import {
+  LOUNGE_DAILY_AI_CAP,
+  consumeLoungeAiDailyQuota,
+  resetInMemoryDailyQuotas,
+} from "@/lib/exam-prep/challenges/daily-cap";
+import { extractImageText, extractPdfTextWithOcr } from "@/lib/ocr/extract-text";
+import { MAX_OCR_PAGES_PER_PDF } from "@/lib/ocr/types";
 import { extractPptxToMarkdown } from "@/lib/doc-to-md";
 import { getR2Blob } from "@/lib/r2";
 import {
@@ -40,7 +53,11 @@ const req = (id: string) =>
   ] as const;
 
 describe("RAG Indexer", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetInMemoryDailyQuotas();
+    vi.mocked(getConfiguredProviders).mockReturnValue({ groq: null, gemini: null });
+  });
 
   it("computes deterministic SHA-256 hex content hashes", () => {
     const h1 = computeContentHash(Buffer.from("hello world"));
@@ -63,6 +80,14 @@ describe("RAG Indexer", () => {
       assetId: "a1", groupId: "g1", title: "OS.pdf", fileType: "pdf", buffer: Buffer.from("%PDF-1.4"),
     });
     expect(pdf.chunks[0]).toMatchObject({ pageStart: 2, pageEnd: 2, section: "Virtual Memory" });
+    expect(extractPdfTextWithOcr).toHaveBeenCalledWith(
+      expect.any(Uint8Array),
+      expect.objectContaining({
+        maxOcrPages: MAX_OCR_PAGES_PER_PDF,
+        renderPageToImage: expect.any(Function),
+        ocrPageImage: expect.any(Function),
+      })
+    );
 
     const pptx = await buildChunksForAssetBuffer({
       assetId: "a2", groupId: "g1", title: "Net.pptx", fileType: "pptx", buffer: Buffer.from("PK\x03\x04"),
@@ -173,6 +198,66 @@ describe("RAG Indexer", () => {
     const res200 = await reindexAsset(...req("a1"));
     expect(res200.status).toBe(200);
     expect(await res200.json()).toEqual({ indexed: 1, skipped: false });
+  });
+
+  it("switches ocrPageImage to local-only when daily lounge AI quota is exhausted without crashing", async () => {
+    vi.mocked(getConfiguredProviders).mockReturnValue({
+      groq: null,
+      gemini: { apiKey: "k", model: "gemini-3.5-flash-lite" },
+    });
+
+    // Leave 1 remaining call in the lounge's daily quota
+    for (let i = 0; i < LOUNGE_DAILY_AI_CAP - 1; i++) {
+      const q = await consumeLoungeAiDailyQuota("g-quota", LOUNGE_DAILY_AI_CAP);
+      expect(q.allowed).toBe(true);
+    }
+
+    vi.mocked(extractImageText)
+      .mockResolvedValueOnce({ text: "Page 1 Vision", source: "ocr-gemini" })
+      .mockResolvedValueOnce({ text: "Page 2 Local", source: "ocr-tesseract" })
+      .mockRejectedValueOnce(new Error("local ocr unavailable"));
+
+    vi.mocked(extractPdfTextWithOcr).mockImplementationOnce(async (_bytes, opts) => {
+      const img = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+      const r1 = await opts!.ocrPageImage!(img);
+      const r2 = await opts!.ocrPageImage!(img);
+      const r3 = await opts!.ocrPageImage!(img);
+      return {
+        numPages: 3,
+        ocrPagesCount: 3,
+        fullText: "",
+        pages: [
+          { pageNumber: 1, text: r1.text, source: r1.source },
+          { pageNumber: 2, text: r2.text, source: r2.source },
+          { pageNumber: 3, text: r3.text, source: r3.source },
+        ],
+      };
+    });
+
+    const built = await buildChunksForAssetBuffer({
+      assetId: "a-scanned",
+      groupId: "g-quota",
+      title: "Scanned.pdf",
+      fileType: "pdf",
+      buffer: Buffer.from("%PDF-1.4"),
+    });
+
+    expect(extractImageText).toHaveBeenNthCalledWith(1, expect.any(Uint8Array), "image/png", {
+      mode: "auto",
+    });
+    expect(extractImageText).toHaveBeenNthCalledWith(2, expect.any(Uint8Array), "image/png", {
+      mode: "local-only",
+    });
+    expect(extractImageText).toHaveBeenNthCalledWith(3, expect.any(Uint8Array), "image/png", {
+      mode: "local-only",
+    });
+    const combined = built.chunks.map((c) => c.content).join("\n");
+    expect(combined).toContain("Page 1 Vision");
+    expect(combined).toContain("Page 2 Local");
+
+    // Confirm quota was not breached beyond LOUNGE_DAILY_AI_CAP
+    const after = await consumeLoungeAiDailyQuota("g-quota", LOUNGE_DAILY_AI_CAP);
+    expect(after.allowed).toBe(false);
   });
 
   it("runRetrievalEval computes recall@3, recall@5, and MRR against retrieval-corpus.json", async () => {

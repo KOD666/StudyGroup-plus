@@ -1,7 +1,13 @@
 import { callVisionOcr, getConfiguredProviders } from "../ai/router.ts";
-import type { OcrImageResult, OcrPageResult, PdfExtractionResult } from "./types.ts";
+import {
+  MAX_OCR_PAGES_PER_PDF,
+  type OcrImageResult,
+  type OcrPageResult,
+  type PdfExtractionResult,
+} from "./types.ts";
 import { runTesseractOcr } from "./tesseract-ocr.ts";
 
+export { MAX_OCR_PAGES_PER_PDF };
 export const LOW_TEXT_PAGE_THRESHOLD = 50;
 
 export type SupportedImageMimeType = "image/png" | "image/jpeg" | "image/webp";
@@ -88,6 +94,7 @@ export async function extractImageText(
 
 export interface ExtractPdfTextOptions {
   maxPages?: number;
+  maxOcrPages?: number;
   renderPageToImage?: (pageNum: number) => Promise<Uint8Array | null>;
   ocrPageImage?: (img: Uint8Array) => Promise<OcrImageResult>;
 }
@@ -277,6 +284,10 @@ export async function extractPdfTextWithOcr(
       options?.maxPages !== undefined
         ? Math.min(doc.numPages, Math.max(0, options.maxPages))
         : doc.numPages;
+    const maxOcrPages =
+      options?.maxOcrPages !== undefined
+        ? Math.max(0, Math.floor(options.maxOcrPages))
+        : MAX_OCR_PAGES_PER_PDF;
 
     for (let p = 1; p <= limit; p++) {
       const page = await doc.getPage(p);
@@ -289,7 +300,7 @@ export async function extractPdfTextWithOcr(
         continue;
       }
 
-      if (options?.renderPageToImage) {
+      if (options?.renderPageToImage && ocrPagesCount < maxOcrPages) {
         const img = await options.renderPageToImage(p);
         if (img) {
           const ocrFn =

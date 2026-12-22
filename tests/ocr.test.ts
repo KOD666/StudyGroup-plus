@@ -16,8 +16,16 @@ import { isGroupMember } from "@/lib/permissions";
 import { resetRateLimits } from "@/lib/ratelimit";
 import { runTesseractOcr } from "@/lib/ocr/tesseract-ocr";
 import {
-  LOW_TEXT_PAGE_THRESHOLD, detectImageMimeType, extractImageText, extractPdfTextWithOcr,
+  LOW_TEXT_PAGE_THRESHOLD,
+  MAX_OCR_PAGES_PER_PDF,
+  detectImageMimeType,
+  extractImageText,
+  extractPdfTextWithOcr,
 } from "@/lib/ocr/extract-text";
+import {
+  MAX_RENDER_IMAGE_DIMENSION,
+  renderPdfPageToImage,
+} from "@/lib/ocr/render-pdf-page";
 import { chunkPages } from "@/lib/rag/chunker";
 import { POST as ocrPost, maxDuration } from "@/app/api/ocr/route";
 
@@ -120,6 +128,128 @@ describe("OCR pipeline & /api/ocr", () => {
     expect(res.fullText).toContain("--- Page 2 ---");
     expect(res.fullText).toContain("Scanned Two");
     expect(doc.cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("extractPdfTextWithOcr enforces maxOcrPages while still extracting native text on later pages", async () => {
+    const longText = "B".repeat(LOW_TEXT_PAGE_THRESHOLD + 10);
+    const doc = {
+      numPages: 4,
+      getPage: vi.fn(async (p: number) => ({
+        getTextContent: async () => ({
+          items: p === 4 ? [{ str: longText }] : [],
+        }),
+      })),
+      cleanup: vi.fn(),
+    };
+    mockGetDocument.mockReturnValueOnce({ promise: Promise.resolve(doc) });
+    const renderPageToImage = vi.fn(async () => PNG);
+    const ocrPageImage = vi.fn(async () => ({
+      text: "OCR Page",
+      source: "ocr-tesseract" as const,
+    }));
+
+    expect(MAX_OCR_PAGES_PER_PDF).toBe(25);
+    const res = await extractPdfTextWithOcr(BAD, {
+      maxOcrPages: 2,
+      renderPageToImage,
+      ocrPageImage,
+    });
+
+    expect(renderPageToImage).toHaveBeenCalledTimes(2);
+    expect(renderPageToImage).toHaveBeenNthCalledWith(1, 1);
+    expect(renderPageToImage).toHaveBeenNthCalledWith(2, 2);
+    expect(ocrPageImage).toHaveBeenCalledTimes(2);
+    expect(res.ocrPagesCount).toBe(2);
+    expect(res.pages).toEqual([
+      { pageNumber: 1, text: "OCR Page", source: "ocr-tesseract" },
+      { pageNumber: 2, text: "OCR Page", source: "ocr-tesseract" },
+      { pageNumber: 3, text: "", source: "none" },
+      { pageNumber: 4, text: longText, source: "pdf-text" },
+    ]);
+  });
+
+  it("renderPdfPageToImage extracts largest raster image, ignores 1x1 spacers, handles 1bpp/RGB/RGBA, and caps width", async () => {
+    const sharp = (await import("sharp")).default;
+
+    // 1x1 spacer + 32x16 RGB image -> should pick 32x16 and return valid PNG
+    const rgbData = new Uint8Array(32 * 16 * 3).fill(180);
+    const objsMap = new Map<string, unknown>([
+      ["img_spacer", { width: 1, height: 1, kind: 3, data: new Uint8Array([255, 255, 255, 255]) }],
+      ["img_scan", { width: 32, height: 16, kind: 2, data: rgbData }],
+    ]);
+    const pageRgb = {
+      getOperatorList: async () => ({
+        fnArray: [85, 85],
+        argsArray: [["img_spacer", 1, 1], ["img_scan", 32, 16]],
+      }),
+      objs: {
+        has: (id: string) => objsMap.has(id),
+        get: (id: string) => objsMap.get(id),
+      },
+      commonObjs: { has: () => false, get: () => null },
+    };
+
+    const pngBuf = await renderPdfPageToImage(pageRgb as never);
+    expect(pngBuf).not.toBeNull();
+    expect(detectImageMimeType(pngBuf!)).toBe("image/png");
+    const meta = await sharp(Buffer.from(pngBuf!)).metadata();
+    expect(meta.width).toBe(32);
+    expect(meta.height).toBe(16);
+
+    // 1bpp packed grayscale (16x8 => 2 bytes per row, 16 bytes total)
+    const monoData = new Uint8Array(16).fill(0b10101010);
+    const pageMono = {
+      getOperatorList: async () => ({
+        fnArray: [86],
+        argsArray: [[{ width: 16, height: 8, kind: 1, data: monoData }]],
+      }),
+      objs: { has: () => false, get: () => null },
+      commonObjs: { has: () => false, get: () => null },
+    };
+    const monoPng = await renderPdfPageToImage(pageMono as never);
+    expect(monoPng).not.toBeNull();
+    const monoMeta = await sharp(Buffer.from(monoPng!)).metadata();
+    expect(monoMeta.width).toBe(16);
+    expect(monoMeta.height).toBe(8);
+
+    // Oversized image (2600x40 RGBA) -> resized to <= MAX_RENDER_IMAGE_DIMENSION (2048)
+    const wideData = new Uint8Array(2600 * 40 * 4).fill(200);
+    const pageWide = {
+      getOperatorList: async () => ({
+        fnArray: [85],
+        argsArray: [["g_wide", 2600, 40]],
+      }),
+      objs: { has: () => false, get: () => null },
+      commonObjs: {
+        has: () => false,
+        get: (_id: string, cb?: (v: unknown) => void) => {
+          const val = { width: 2600, height: 40, kind: 3, data: wideData };
+          if (cb) {
+            queueMicrotask(() => cb(val));
+            return null;
+          }
+          return val;
+        },
+      },
+    };
+    const widePng = await renderPdfPageToImage(pageWide as never);
+    expect(widePng).not.toBeNull();
+    const wideMeta = await sharp(Buffer.from(widePng!)).metadata();
+    expect(wideMeta.width).toBeLessThanOrEqual(MAX_RENDER_IMAGE_DIMENSION);
+
+    // Spacer-only page returns null
+    const pageSpacerOnly = {
+      getOperatorList: async () => ({
+        fnArray: [85],
+        argsArray: [["img_spacer", 1, 1]],
+      }),
+      objs: {
+        has: (id: string) => objsMap.has(id),
+        get: (id: string) => objsMap.get(id),
+      },
+      commonObjs: { has: () => false, get: () => null },
+    };
+    expect(await renderPdfPageToImage(pageSpacerOnly as never)).toBeNull();
   });
 
   it("reconstructs line breaks from hasEOL, handles empty EOL markers, and trims horizontal whitespace without collapsing newlines", async () => {
