@@ -4,7 +4,11 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { groups } from "@/models";
 import { isGroupMember } from "@/lib/permissions";
-import { createLiveKitToken, getLiveKitConfig } from "@/lib/livekit";
+import {
+  createLiveKitToken,
+  getLiveKitConfig,
+  LIVEKIT_TOKEN_TTL_SECONDS,
+} from "@/lib/livekit";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 
 interface TokenRequestBody {
@@ -79,7 +83,7 @@ export async function POST(req: NextRequest) {
       roomName: groupId,
       identity: currentUserId,
       name: currentUser.name || "Member",
-      ttlSeconds: 3600,
+      ttlSeconds: LIVEKIT_TOKEN_TTL_SECONDS,
     });
 
     const { url } = getLiveKitConfig();
@@ -92,7 +96,7 @@ export async function POST(req: NextRequest) {
         livekitUrl: url,
         identity: currentUserId,
         name: currentUser.name || "Member",
-        expiresIn: 3600,
+        expiresIn: LIVEKIT_TOKEN_TTL_SECONDS,
       },
       { status: 200 }
     );

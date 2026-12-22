@@ -1,4 +1,7 @@
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient, ServerError } from "livekit-server-sdk";
+
+// 15 minutes — limits window of stale tokens after membership revocation
+export const LIVEKIT_TOKEN_TTL_SECONDS = 900;
 
 export interface GenerateLiveKitTokenParams {
   roomName: string;
@@ -26,6 +29,13 @@ export function getLiveKitConfig() {
 }
 
 /**
+ * Normalizes a LiveKit WebSocket URL (ws:// or wss://) to HTTP(S) for RoomServiceClient Twirp calls.
+ */
+export function toLiveKitHttpUrl(url: string): string {
+  return url.replace(/^ws(s?):\/\//i, "http$1://");
+}
+
+/**
  * Creates a signed JWT AccessToken for a LiveKit room
  * Scoped to roomJoin, publishing audio/video, subscribing, and data-channel chat.
  */
@@ -38,7 +48,7 @@ export async function createLiveKitToken(
     identity: params.identity,
     name: params.name,
     metadata: params.metadata,
-    ttl: params.ttlSeconds ?? 3600,
+    ttl: params.ttlSeconds ?? LIVEKIT_TOKEN_TTL_SECONDS,
   });
 
   token.addGrant({
@@ -50,4 +60,47 @@ export async function createLiveKitToken(
   });
 
   return await token.toJwt();
+}
+
+/**
+ * Disconnects a participant from an active LiveKit room.
+ * Tolerates missing rooms/participants (404 / not_found) and LiveKit outages so
+ * membership removal in the database still succeeds.
+ */
+export async function removeLiveKitParticipant(
+  roomName: string,
+  identity: string
+): Promise<void> {
+  try {
+    const { url, apiKey, apiSecret } = getLiveKitConfig();
+    const roomService = new RoomServiceClient(
+      toLiveKitHttpUrl(url),
+      apiKey,
+      apiSecret
+    );
+    await roomService.removeParticipant(roomName, identity);
+  } catch (error: unknown) {
+    if (
+      error instanceof ServerError &&
+      (error.status === 404 || error.code === "not_found")
+    ) {
+      return;
+    }
+
+    const status =
+      error instanceof ServerError ? error.status : undefined;
+    const code =
+      error instanceof ServerError
+        ? error.code
+        : error && typeof error === "object" && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : undefined;
+
+    console.warn("Failed to disconnect participant from LiveKit room", {
+      roomName,
+      identity,
+      ...(status !== undefined ? { status } : {}),
+      ...(code !== undefined ? { code } : {}),
+    });
+  }
 }

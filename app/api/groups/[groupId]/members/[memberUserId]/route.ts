@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { memberships } from "@/models";
 import { getGroupMembership, isGroupCreator } from "@/lib/permissions";
+import { removeLiveKitParticipant } from "@/lib/livekit";
 
 // DELETE /api/groups/[groupId]/members/[memberUserId] - Remove a member or leave group
 export async function DELETE(
@@ -66,6 +67,9 @@ export async function DELETE(
           eq(memberships.userId, memberUserId)
         )
       );
+
+    // 5. Disconnect removed/departed user from any active LiveKit room
+    await removeLiveKitParticipant(groupId, memberUserId);
 
     return NextResponse.json(
       {
