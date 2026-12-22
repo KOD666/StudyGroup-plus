@@ -1,4 +1,9 @@
 import { describe, it, expect } from "vitest";
+import {
+  parseInCallChatDataPacket,
+  parseRoomModeDataPacket,
+  parseTranscriptDataPacket,
+} from "@/lib/room-data";
 
 describe("Meeting Room Features (Items 3, 4, 5)", () => {
   describe("Feature 3: Open notes and docs in meeting", () => {
@@ -183,6 +188,117 @@ describe("Meeting Room Features (Items 3, 4, 5)", () => {
       expect(md).toContain("Welcome to the study room");
       expect(md).toContain("### Bob — 10:05 AM");
       expect(md).toContain("Starting chapter 4");
+    });
+  });
+
+  describe("LiveKit Data-Channel Identity Verification (S9-2)", () => {
+    const encoder = new TextEncoder();
+
+    it("ignores spoofed senderId and senderName in chat packets and derives identity from LiveKit participant", () => {
+      const payload = encoder.encode(
+        JSON.stringify({
+          type: "chat",
+          id: "msg-1",
+          senderId: "victim-user-id",
+          senderName: "Group Creator",
+          text: "Fake message",
+          time: "10:00 AM",
+        })
+      );
+
+      const parsed = parseInCallChatDataPacket(
+        payload,
+        { identity: "attacker-id", name: "Mallory" },
+        "victim-user-id",
+        { requireId: true }
+      );
+
+      expect(parsed).toEqual({
+        id: "msg-1",
+        senderId: "attacker-id",
+        senderName: "Mallory",
+        text: "Fake message",
+        time: "10:00 AM",
+        isSelf: false,
+      });
+    });
+
+    it("falls back to participant.identity or Member and sets isSelf only from verified participant.identity", () => {
+      const payload = encoder.encode(
+        JSON.stringify({
+          type: "chat",
+          id: "msg-2",
+          senderId: "someone-else",
+          senderName: "Spoofed",
+          text: "Hello",
+        })
+      );
+
+      expect(
+        parseInCallChatDataPacket(
+          payload,
+          { identity: "user-1", name: "" },
+          "user-1",
+          { requireId: true }
+        )
+      ).toMatchObject({
+        senderId: "user-1",
+        senderName: "user-1",
+        isSelf: true,
+      });
+
+      expect(
+        parseInCallChatDataPacket(payload, undefined, "someone-else", {
+          requireId: true,
+        })
+      ).toMatchObject({
+        senderId: undefined,
+        senderName: "Member",
+        isSelf: false,
+      });
+    });
+
+    it("ignores spoofed speaker in transcript packets and uses verified participant identity", () => {
+      const payload = encoder.encode(
+        JSON.stringify({
+          type: "transcript",
+          id: "tr-1",
+          speaker: "Admin Spoof",
+          text: "Let's review chapter 2",
+          time: "10:05:00 AM",
+        })
+      );
+
+      expect(
+        parseTranscriptDataPacket(payload, {
+          identity: "user-2",
+          name: "Bob",
+        })
+      ).toEqual({
+        id: "tr-1",
+        speaker: "Bob",
+        text: "Let's review chapter 2",
+        time: "10:05:00 AM",
+      });
+
+      expect(parseTranscriptDataPacket(payload, undefined)).toMatchObject({
+        speaker: "Participant",
+      });
+    });
+
+    it("requires verified participant identity for room_mode packets", () => {
+      const payload = encoder.encode(
+        JSON.stringify({ type: "room_mode", mode: "quiet" })
+      );
+
+      expect(parseRoomModeDataPacket(payload, undefined)).toBeNull();
+      expect(
+        parseRoomModeDataPacket(payload, { identity: "user-3", name: "Alice" })
+      ).toEqual({
+        mode: "quiet",
+        actorName: "Alice",
+        actorId: "user-3",
+      });
     });
   });
 });

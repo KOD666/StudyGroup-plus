@@ -42,6 +42,11 @@ import {
   ParticipantEvent,
   LocalVideoTrack,
 } from "livekit-client";
+import {
+  parseInCallChatDataPacket,
+  parseRoomModeDataPacket,
+  parseTranscriptDataPacket,
+} from "@/lib/room-data";
 import type {
   BackgroundProcessorWrapper,
   SwitchBackgroundProcessorOptions,
@@ -634,85 +639,49 @@ export default function MeetingRoomPage() {
           RoomEvent.DataReceived,
           (payload: Uint8Array, participant?: RemoteParticipant) => {
             if (isCancelled) return;
-            try {
-              const text = new TextDecoder().decode(payload);
-              const data = JSON.parse(text);
-              if (data.type === "transcript") {
-                setTranscript(data.text);
-                const now = new Date();
-                const timeStr =
-                  data.time ||
-                  now.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
+            const transcriptMsg = parseTranscriptDataPacket(payload, participant);
+            if (transcriptMsg) {
+              setTranscript(transcriptMsg.text);
+              setTranscriptTime(transcriptMsg.time);
+              setTranscriptLog((prev) => [...prev, transcriptMsg]);
+              return;
+            }
+
+            const chatMsg = parseInCallChatDataPacket(payload, participant);
+            if (chatMsg) {
+              setInCallMessages((prev) => [
+                ...prev,
+                {
+                  ...chatMsg,
+                  isSelf: false,
+                },
+              ]);
+              return;
+            }
+
+            const modeUpdate = parseRoomModeDataPacket(payload, participant);
+            if (modeUpdate) {
+              setRoomMode(modeUpdate.mode);
+              if (modeUpdate.mode === "quiet") {
+                setIsMuted(true);
+                if (localStreamRef.current) {
+                  localStreamRef.current.getAudioTracks().forEach((track) => {
+                    track.enabled = false;
                   });
-                setTranscriptTime(timeStr);
-                setTranscriptLog((prev) => [
-                  ...prev,
-                  {
-                    id:
-                      data.id ||
-                      `transcript-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-                    time: timeStr,
-                    speaker: data.speaker || "AI Transcript",
-                    text: data.text,
-                  },
-                ]);
-              } else if (data.type === "chat" && data.text) {
-                const now = new Date();
-                const timeStr =
-                  data.time ||
-                  now.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                const sender =
-                  data.senderName ||
-                  participant?.name ||
-                  participant?.identity ||
-                  "Member";
-                setInCallMessages((prev) => [
-                  ...prev,
-                  {
-                    id:
-                      data.id ||
-                      `incall-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-                    senderName: sender,
-                    senderId: data.senderId || participant?.identity,
-                    text: data.text,
-                    time: timeStr,
-                    isSelf: false,
-                  },
-                ]);
-              } else if (
-                data.type === "room_mode" &&
-                (data.mode === "quiet" || data.mode === "discussion")
-              ) {
-                setRoomMode(data.mode);
-                if (data.mode === "quiet") {
-                  setIsMuted(true);
-                  if (localStreamRef.current) {
-                    localStreamRef.current.getAudioTracks().forEach((track) => {
-                      track.enabled = false;
-                    });
-                  }
-                  if (roomRef.current?.localParticipant) {
-                    roomRef.current.localParticipant
-                      .setMicrophoneEnabled(false)
-                      .catch(() => {});
-                  }
-                  setSilentStudyNotice(
-                    "Silent Study mode activated — microphones muted for focus."
-                  );
-                } else {
-                  setSilentStudyNotice(
-                    "Discussion mode activated — microphones can be unmuted."
-                  );
                 }
+                if (roomRef.current?.localParticipant) {
+                  roomRef.current.localParticipant
+                    .setMicrophoneEnabled(false)
+                    .catch(() => {});
+                }
+                setSilentStudyNotice(
+                  `${modeUpdate.actorName} activated Silent Study mode — microphones muted for focus.`
+                );
+              } else {
+                setSilentStudyNotice(
+                  `${modeUpdate.actorName} activated Discussion mode — microphones can be unmuted.`
+                );
               }
-            } catch {
-              // ignore non-json data
             }
           }
         );

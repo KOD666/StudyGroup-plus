@@ -183,4 +183,74 @@ describe("Pass Blueprint API endpoints", () => {
     expect(errRes.status).toBe(500);
     expect(JSON.stringify(await errRes.json())).not.toContain("secret db crash");
   });
+
+  it("redacts restricted sourceAssetId on POST and forbids non-creator passMark overwrite (S9-4)", async () => {
+    const state = mkState();
+    wireDb(state);
+    vi.mocked(auth).mockResolvedValue({ userId: "clerk-a" } as never);
+    vi.mocked(getR2Blob).mockResolvedValueOnce({ buffer: Buffer.from("pdf") });
+    vi.mocked(extractPdfTextWithOcr).mockResolvedValueOnce({
+      numPages: 1,
+      ocrPagesCount: 0,
+      pages: [{ pageNumber: 1, text: "Q1. Explain TCP congestion control [15]", source: "pdf-text" }],
+      fullText: "2023 Midsem\nQ1. Explain TCP congestion control [15]",
+    });
+
+    // User A creates blueprint referencing A's private asset
+    const createRes = await createPost(
+      mkReq("http://localhost/api/groups/g1/exam-prep/blueprint", "POST", {
+        subject: "Networks",
+        passMark: 40,
+        papers: [{ assetId: "asset-a-own", year: 2023 }],
+      }),
+      { params: Promise.resolve({ groupId: "g1" }) }
+    );
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    expect(created.blueprint.papers[0].sourceAssetId).toBe("asset-a-own");
+
+    // User B (ordinary member) attempts to overwrite passMark on User A's blueprint -> 403
+    vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk-b" } as never);
+    const forbidPassMarkRes = await createPost(
+      mkReq("http://localhost/api/groups/g1/exam-prep/blueprint", "POST", {
+        blueprintId: created.blueprint.id,
+        passMark: 99,
+        papers: [{ rawText: "Q1. Explain UDP [10]", year: 2024 }],
+      }),
+      { params: Promise.resolve({ groupId: "g1" }) }
+    );
+    expect(forbidPassMarkRes.status).toBe(403);
+    expect(state.blueprints.find((b) => b.id === created.blueprint.id)?.passMark).toBe(40);
+    expect(state.papers.filter((p) => p.blueprintId === created.blueprint.id)).toHaveLength(1);
+
+    // User B adds a rawText paper without modifying passMark -> 201, with A's sourceAssetId redacted
+    vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk-b" } as never);
+    const appendRes = await createPost(
+      mkReq("http://localhost/api/groups/g1/exam-prep/blueprint", "POST", {
+        blueprintId: created.blueprint.id,
+        papers: [{ rawText: "Q1. Explain UDP [10]", year: 2024 }],
+      }),
+      { params: Promise.resolve({ groupId: "g1" }) }
+    );
+    expect(appendRes.status).toBe(201);
+    const appended = await appendRes.json();
+    expect(appended.blueprint.papers).toHaveLength(2);
+    expect(
+      appended.blueprint.papers.every((p: { sourceAssetId: string | null }) => p.sourceAssetId === null)
+    ).toBe(true);
+
+    // Group creator (u-c) CAN update passMark on User A's blueprint -> 201
+    vi.mocked(auth).mockResolvedValueOnce({ userId: "clerk-c" } as never);
+    const creatorUpdateRes = await createPost(
+      mkReq("http://localhost/api/groups/g1/exam-prep/blueprint", "POST", {
+        blueprintId: created.blueprint.id,
+        passMark: 50,
+        papers: [{ rawText: "Q1. Explain BGP [10]", year: 2025 }],
+      }),
+      { params: Promise.resolve({ groupId: "g1" }) }
+    );
+    expect(creatorUpdateRes.status).toBe(201);
+    const creatorUpdated = await creatorUpdateRes.json();
+    expect(creatorUpdated.blueprint.passMark).toBe(50);
+  });
 });

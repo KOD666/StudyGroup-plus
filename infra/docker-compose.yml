@@ -8,12 +8,16 @@ services:
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
     environment:
-      - LIVEKIT_KEYS=devkey: secret
+      - LIVEKIT_KEYS=${LIVEKIT_KEYS:?LIVEKIT_KEYS must be set}
 
   coturn:
     image: coturn/coturn:4.6.2
     container_name: studygroup-coturn
     restart: unless-stopped
     network_mode: "host"
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --static-auth-secret=${TURN_STATIC_AUTH_SECRET:?TURN_STATIC_AUTH_SECRET must be set}
     volumes:
       - ./coturn.conf:/etc/coturn/turnserver.conf:ro

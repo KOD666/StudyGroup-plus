@@ -340,7 +340,7 @@ describe("getLiveKitConfig", () => {
     }
   });
 
-  it("uses dev fallback credentials outside production", async () => {
+  it("uses dev fallback credentials in development and test", async () => {
     const actual = await vi.importActual<typeof import("@/lib/livekit")>(
       "@/lib/livekit"
     );
@@ -353,8 +353,78 @@ describe("getLiveKitConfig", () => {
         apiKey: "devkey",
         apiSecret: "secret",
       });
+
+      vi.stubEnv("NODE_ENV", "development");
+      expect(actual.getLiveKitConfig()).toEqual({
+        url: "http://localhost:7880",
+        apiKey: "devkey",
+        apiSecret: "secret",
+      });
     } finally {
       vi.unstubAllEnvs();
+    }
+  });
+
+  it("throws when LIVEKIT_API_KEY or LIVEKIT_API_SECRET is missing in staging or unset NODE_ENV", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/livekit")>(
+      "@/lib/livekit"
+    );
+    try {
+      vi.stubEnv("LIVEKIT_API_KEY", "");
+      vi.stubEnv("LIVEKIT_API_SECRET", "");
+
+      vi.stubEnv("NODE_ENV", "staging");
+      expect(() => actual.getLiveKitConfig()).toThrow(
+        "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be configured"
+      );
+
+      vi.stubEnv("NODE_ENV", "");
+      expect(() => actual.getLiveKitConfig()).toThrow(
+        "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be configured"
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("infra config hardening (S9-1)", () => {
+  it("removes hardcoded secrets from infra configs and enforces Coturn peer blocks", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const root = process.cwd();
+
+    const livekitYaml = fs.readFileSync(path.join(root, "infra/livekit.yaml"), "utf8");
+    const dockerCompose = fs.readFileSync(path.join(root, "infra/docker-compose.yml"), "utf8");
+    const coturnConf = fs.readFileSync(path.join(root, "infra/coturn.conf"), "utf8");
+
+    expect(livekitYaml).not.toMatch(/^\s*devkey\s*:\s*secret\b/m);
+    expect(livekitYaml).toContain("LIVEKIT_KEYS");
+
+    expect(dockerCompose).not.toContain("devkey: secret");
+    expect(dockerCompose).not.toContain("studygroup_turn_secret_dev");
+    expect(dockerCompose).toContain("${LIVEKIT_KEYS:?");
+    expect(dockerCompose).toContain("${TURN_STATIC_AUTH_SECRET:?");
+
+    expect(coturnConf).not.toContain("studygroup_turn_secret_dev");
+    expect(coturnConf).not.toMatch(/^\s*static-auth-secret\s*=/m);
+    expect(coturnConf).toMatch(/^\s*no-multicast-peers\b/m);
+    expect(coturnConf).toMatch(/^\s*no-loopback-peers\b/m);
+    expect(coturnConf).toMatch(/^\s*no-tlsv1\b/m);
+    expect(coturnConf).toMatch(/^\s*no-tlsv1_1\b/m);
+
+    for (const cidr of [
+      "0.0.0.0-0.255.255.255",
+      "10.0.0.0-10.255.255.255",
+      "127.0.0.0-127.255.255.255",
+      "169.254.0.0-169.254.255.255",
+      "172.16.0.0-172.31.255.255",
+      "192.168.0.0-192.168.255.255",
+      "::1",
+      "fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+      "fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+    ]) {
+      expect(coturnConf).toContain(`denied-peer-ip=${cidr}`);
     }
   });
 });
