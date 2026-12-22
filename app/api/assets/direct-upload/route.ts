@@ -4,12 +4,17 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { assets, groups, SupportedFileType } from "@/models";
 import { isGroupMember } from "@/lib/permissions";
-import { generateRandomR2Key, putR2Blob } from "@/lib/r2";
+import {
+  MAX_FILE_SIZE_BYTES,
+  deleteR2Object,
+  generateRandomR2Key,
+  isValidAssetR2Key,
+  putR2Blob,
+  validateUploadedFileContent,
+} from "@/lib/r2";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { notifyAssetUploaded } from "@/lib/notifications";
 import { indexAssetSafe } from "@/lib/rag/indexer";
-
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 const EXTENSION_MAP: Record<string, { type: SupportedFileType; mime: string }> =
   {
@@ -134,91 +139,80 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Read file buffer and inspect content
+    // 5. Read file buffer and inspect real size + content
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const actualSizeBytes = buffer.length;
 
-    // Deep content inspection: check magic bytes and reject embedded script/HTML/SVG
-    const textToInspect = lowerFilename.endsWith(".md")
-      ? buffer.toString("utf-8").toLowerCase()
-      : buffer.subarray(0, 512).toString("utf-8").toLowerCase();
-
-    if (
-      textToInspect.includes("<script") ||
-      textToInspect.includes("<html") ||
-      textToInspect.includes("<!doctype html") ||
-      textToInspect.includes("<svg") ||
-      textToInspect.includes("javascript:") ||
-      textToInspect.includes("onerror=") ||
-      textToInspect.includes("onload=")
-    ) {
+    if (actualSizeBytes <= 0 || actualSizeBytes > MAX_FILE_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "Validation Error: Malicious or executable content detected" },
+        {
+          error: `Validation Error: File size must be between 1 byte and ${MAX_FILE_SIZE_BYTES} bytes (5MB)`,
+        },
         { status: 400 }
       );
     }
 
-    // PDF magic bytes check (%PDF-)
-    if (lowerFilename.endsWith(".pdf")) {
-      const isPdf =
-        buffer.length >= 5 &&
-        buffer[0] === 0x25 && // %
-        buffer[1] === 0x50 && // P
-        buffer[2] === 0x44 && // D
-        buffer[3] === 0x46 && // F
-        buffer[4] === 0x2d; // -
-      if (!isPdf) {
-        return NextResponse.json(
-          { error: "Validation Error: File content is not a valid PDF" },
-          { status: 400 }
-        );
-      }
+    const contentCheck = validateUploadedFileContent(fileConfig.type, buffer);
+    if (!contentCheck.valid) {
+      return NextResponse.json(
+        { error: contentCheck.error },
+        { status: 400 }
+      );
     }
 
-    // PPTX magic bytes check (ZIP format: PK\x03\x04)
-    if (lowerFilename.endsWith(".pptx")) {
-      const isZip =
-        buffer.length >= 4 &&
-        buffer[0] === 0x50 && // P
-        buffer[1] === 0x4b && // K
-        buffer[2] === 0x03 &&
-        buffer[3] === 0x04;
-      if (!isZip) {
-        return NextResponse.json(
-          {
-            error:
-              "Validation Error: File content is not a valid PPTX document",
-          },
-          { status: 400 }
-        );
-      }
-    }
-
-    // 6. Generate unguessable random R2 key
+    // 6. Generate unguessable random R2 key (strictly assets/ prefix)
     const r2Key = generateRandomR2Key("assets", matchedExt);
+    if (!isValidAssetR2Key(r2Key)) {
+      return NextResponse.json(
+        { error: "Internal Server Error: Invalid generated storage key" },
+        { status: 500 }
+      );
+    }
 
     // 7. Save file directly to storage (S3/B2/R2 or local fallback)
     await putR2Blob(r2Key, buffer, fileConfig.mime);
 
-    // 8. Register asset record in database
+    // 8. Register asset record in database (roll back stored blob on failure)
     const documentTitle = (
       typeof title === "string" && title.trim() ? title.trim() : filename
     ).slice(0, 255);
 
-    const [newAsset] = await db
-      .insert(assets)
-      .values({
-        groupId,
-        uploaderId: currentUserId,
-        title: documentTitle,
-        fileType: fileConfig.type,
-        sizeBytes,
-        r2Key,
-        mimeType: fileConfig.mime,
-      })
-      .returning();
+    let newAsset;
+    try {
+      const [inserted] = await db
+        .insert(assets)
+        .values({
+          groupId,
+          uploaderId: currentUserId,
+          title: documentTitle,
+          fileType: fileConfig.type,
+          sizeBytes: actualSizeBytes,
+          r2Key,
+          mimeType: fileConfig.mime,
+        })
+        .returning();
+      newAsset = inserted;
+    } catch (insertErr: unknown) {
+      const pgCode =
+        (insertErr as { code?: string; cause?: { code?: string } })?.code ||
+        (insertErr as { cause?: { code?: string } })?.cause?.code;
+      if (pgCode === "23505") {
+        return NextResponse.json(
+          { error: "Conflict: Storage key is already registered" },
+          { status: 409 }
+        );
+      }
+      await deleteR2Object(r2Key).catch((delErr) => {
+        console.error("Failed to roll back uploaded blob:", delErr);
+      });
+      throw insertErr;
+    }
 
     if (!newAsset) {
+      await deleteR2Object(r2Key).catch((delErr) => {
+        console.error("Failed to roll back uploaded blob:", delErr);
+      });
       return NextResponse.json(
         { error: "Internal Server Error: Failed to create asset record" },
         { status: 500 }

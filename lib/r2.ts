@@ -2,6 +2,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   DeleteObjectCommand,
   PutBucketCorsCommand,
 } from "@aws-sdk/client-s3";
@@ -9,6 +10,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import type { SupportedFileType } from "@/models";
 import {
   assertNotSymlink,
   getLocalStorageDir,
@@ -253,6 +255,303 @@ export async function putR2Blob(
       ContentType: contentType,
     })
   );
+}
+
+export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+export const SAFE_ASSET_KEY_REGEX = /^assets\/[a-zA-Z0-9._-]+$/;
+
+const DANGEROUS_TEXT_PATTERNS = [
+  "<script",
+  "<html",
+  "<!doctype html",
+  "<svg",
+  "javascript:",
+  "onerror=",
+  "onload=",
+] as const;
+
+export type FileValidationResult =
+  | { valid: true }
+  | { valid: false; error: string };
+
+export type VerifyUploadedObjectResult =
+  | { valid: true; sizeBytes: number }
+  | { valid: false; missing: boolean; error: string };
+
+/**
+ * Validates that an asset storage key is strictly scoped under `assets/`
+ * and contains no path traversal or unsafe characters.
+ */
+export function isValidAssetR2Key(key: string): boolean {
+  const trimmed = key.trim();
+  return (
+    Boolean(trimmed) &&
+    !trimmed.includes("..") &&
+    !trimmed.includes("\\") &&
+    !trimmed.includes("\0") &&
+    SAFE_ASSET_KEY_REGEX.test(trimmed)
+  );
+}
+
+function containsDangerousText(textLower: string): boolean {
+  return DANGEROUS_TEXT_PATTERNS.some((pattern) => textLower.includes(pattern));
+}
+
+/**
+ * Validates uploaded file content against magic bytes (PDF/PPTX) or strict
+ * UTF-8 text without HTML/script/SVG payloads (Markdown/transcript).
+ */
+export function validateUploadedFileContent(
+  fileType: SupportedFileType,
+  buffer: Buffer
+): FileValidationResult {
+  if (buffer.length <= 0) {
+    return { valid: false, error: "Validation Error: File cannot be empty" };
+  }
+
+  if (fileType === "pdf") {
+    const isPdf =
+      buffer.length >= 5 &&
+      buffer[0] === 0x25 && // %
+      buffer[1] === 0x50 && // P
+      buffer[2] === 0x44 && // D
+      buffer[3] === 0x46 && // F
+      buffer[4] === 0x2d; // -
+    if (!isPdf) {
+      return {
+        valid: false,
+        error: "Validation Error: File content is not a valid PDF",
+      };
+    }
+    const headerText = buffer.subarray(0, 512).toString("utf-8").toLowerCase();
+    if (containsDangerousText(headerText)) {
+      return {
+        valid: false,
+        error: "Validation Error: Malicious or executable content detected",
+      };
+    }
+    return { valid: true };
+  }
+
+  if (fileType === "pptx") {
+    const isZip =
+      buffer.length >= 4 &&
+      buffer[0] === 0x50 && // P
+      buffer[1] === 0x4b && // K
+      buffer[2] === 0x03 &&
+      buffer[3] === 0x04;
+    if (!isZip) {
+      return {
+        valid: false,
+        error: "Validation Error: File content is not a valid PPTX document",
+      };
+    }
+    const headerText = buffer.subarray(0, 512).toString("utf-8").toLowerCase();
+    if (containsDangerousText(headerText)) {
+      return {
+        valid: false,
+        error: "Validation Error: Malicious or executable content detected",
+      };
+    }
+    return { valid: true };
+  }
+
+  // "md" | "transcript": must be valid UTF-8 without null bytes or active HTML/script payloads
+  if (buffer.includes(0x00)) {
+    return {
+      valid: false,
+      error: "Validation Error: File content is not valid UTF-8 text",
+    };
+  }
+
+  let decodedText: string;
+  try {
+    decodedText = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return {
+      valid: false,
+      error: "Validation Error: File content is not valid UTF-8 text",
+    };
+  }
+
+  if (containsDangerousText(decodedText.toLowerCase())) {
+    return {
+      valid: false,
+      error: "Validation Error: Malicious or executable content detected",
+    };
+  }
+
+  return { valid: true };
+}
+
+function validateObjectSize(
+  actualSize: number,
+  expectedSizeBytes?: number
+): string | null {
+  if (!Number.isFinite(actualSize) || actualSize <= 0) {
+    return "Validation Error: Uploaded file cannot be empty";
+  }
+  if (actualSize > MAX_FILE_SIZE_BYTES) {
+    return `Validation Error: Uploaded file exceeds maximum allowed limit of ${MAX_FILE_SIZE_BYTES} bytes (5MB)`;
+  }
+  if (expectedSizeBytes !== undefined && actualSize !== expectedSizeBytes) {
+    return "Validation Error: Uploaded file size does not match declared size";
+  }
+  return null;
+}
+
+function isS3NotFoundError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as {
+    name?: string;
+    Code?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  return (
+    e.name === "NotFound" ||
+    e.name === "NoSuchKey" ||
+    e.Code === "NotFound" ||
+    e.Code === "NoSuchKey" ||
+    e.$metadata?.httpStatusCode === 404
+  );
+}
+
+/**
+ * Inspects a stored object's real metadata size and content bytes (local disk or R2/S3)
+ * without buffering oversized objects into memory.
+ */
+export async function verifyUploadedR2Object(
+  key: string,
+  fileType: SupportedFileType,
+  expectedSizeBytes?: number
+): Promise<VerifyUploadedObjectResult> {
+  const isText = fileType === "md" || fileType === "transcript";
+
+  if (isLocalStorage()) {
+    const filePath = resolveSafeLocalPath(key);
+    const exists = await assertNotSymlink(filePath);
+    if (!exists) {
+      return {
+        valid: false,
+        missing: true,
+        error: "Validation Error: Uploaded file not found in storage",
+      };
+    }
+
+    let stat: fs.Stats;
+    try {
+      stat = await fs.promises.stat(filePath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return {
+          valid: false,
+          missing: true,
+          error: "Validation Error: Uploaded file not found in storage",
+        };
+      }
+      throw err;
+    }
+
+    if (!stat.isFile()) {
+      return {
+        valid: false,
+        missing: true,
+        error: "Validation Error: Uploaded path is not a file",
+      };
+    }
+
+    const sizeError = validateObjectSize(stat.size, expectedSizeBytes);
+    if (sizeError) {
+      return { valid: false, missing: false, error: sizeError };
+    }
+
+    let buffer: Buffer;
+    if (isText) {
+      buffer = await fs.promises.readFile(filePath);
+    } else {
+      const fh = await fs.promises.open(filePath, "r");
+      try {
+        const readLen = Math.min(stat.size, 512);
+        const temp = Buffer.alloc(readLen);
+        const { bytesRead } = await fh.read(temp, 0, readLen, 0);
+        buffer = temp.subarray(0, bytesRead);
+      } finally {
+        await fh.close();
+      }
+    }
+
+    const contentCheck = validateUploadedFileContent(fileType, buffer);
+    if (!contentCheck.valid) {
+      return { valid: false, missing: false, error: contentCheck.error };
+    }
+
+    return { valid: true, sizeBytes: stat.size };
+  }
+
+  const client = getR2Client();
+  const bucket = getR2BucketName();
+
+  let actualSize: number;
+  try {
+    const head = await client.send(
+      new HeadObjectCommand({ Bucket: bucket, Key: key })
+    );
+    actualSize = head.ContentLength ?? 0;
+  } catch (err) {
+    if (isS3NotFoundError(err)) {
+      return {
+        valid: false,
+        missing: true,
+        error: "Validation Error: Uploaded file not found in storage",
+      };
+    }
+    throw err;
+  }
+
+  const sizeError = validateObjectSize(actualSize, expectedSizeBytes);
+  if (sizeError) {
+    return { valid: false, missing: false, error: sizeError };
+  }
+
+  const rangeEnd = isText
+    ? Math.min(actualSize, MAX_FILE_SIZE_BYTES) - 1
+    : Math.min(actualSize, 512) - 1;
+
+  let buffer: Buffer;
+  try {
+    const res = await client.send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Range: `bytes=0-${rangeEnd}`,
+      })
+    );
+    if (!res.Body) {
+      return {
+        valid: false,
+        missing: true,
+        error: "Validation Error: Uploaded file not found in storage",
+      };
+    }
+    const byteArray = await res.Body.transformToByteArray();
+    buffer = Buffer.from(byteArray);
+  } catch (err) {
+    if (isS3NotFoundError(err)) {
+      return {
+        valid: false,
+        missing: true,
+        error: "Validation Error: Uploaded file not found in storage",
+      };
+    }
+    throw err;
+  }
+
+  const contentCheck = validateUploadedFileContent(fileType, buffer);
+  if (!contentCheck.valid) {
+    return { valid: false, missing: false, error: contentCheck.error };
+  }
+
+  return { valid: true, sizeBytes: actualSize };
 }
 
 /**
