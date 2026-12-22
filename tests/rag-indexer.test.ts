@@ -2,8 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { NextRequest } from "next/server";
+import { NextRequest, after as nextAfter } from "next/server";
 
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return { ...actual, after: vi.fn() };
+});
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: { select: vi.fn(), insert: vi.fn(), delete: vi.fn() },
@@ -37,6 +41,8 @@ import {
   indexAssetChunks,
   indexAssetSafe,
   deleteAssetChunksSafe,
+  scheduleAssetIndexing,
+  toPlainIndexError,
 } from "@/lib/rag/indexer";
 import { POST as reindexAsset } from "@/app/api/assets/[assetId]/reindex/route";
 import { runRetrievalEval } from "../evals/runners/retrieval.ts";
@@ -279,5 +285,283 @@ describe("RAG Indexer", () => {
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("sanitizes secrets, SQL, and stack traces in toPlainIndexError and caps at 240 chars", () => {
+    const raw = new Error(
+      `Failed query: insert into "asset_chunks" values ('secret') with Bearer eyJhbGciOiJIUzI1NiJ9 and AIzaSyD1234567890secretKey\n    at Object.run (/app/lib/rag/indexer.ts:100:5)`
+    );
+    const plain = toPlainIndexError(raw);
+    expect(plain).not.toContain("eyJhbGci");
+    expect(plain).not.toContain("AIzaSyD");
+    expect(plain).not.toContain("insert into");
+    expect(plain).not.toContain("at Object.run");
+    expect(plain.length).toBeLessThanOrEqual(240);
+
+    const longErr = toPlainIndexError(new Error("X".repeat(400)));
+    expect(longErr.length).toBeLessThanOrEqual(240);
+  });
+
+  it("preserves existing chunks and marks failed when extraction or blob loading fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const storedChunks = [{ id: "old-chunk-1", assetId: "a1", content: "Old kept content" }];
+    const assetRow = {
+      id: "a1",
+      groupId: "g1",
+      title: "Slides.pptx",
+      fileType: "pptx",
+      r2Key: "assets/slides.pptx",
+      indexStatus: "indexed",
+      indexError: null as string | null,
+    };
+    const statusUpdates: Array<Record<string, unknown>> = [];
+
+    const fakeDb = {
+      select: vi.fn(() => sel([assetRow])),
+      update: vi.fn(() => ({
+        set: (vals: Record<string, unknown>) => {
+          statusUpdates.push(vals);
+          return { where: async () => [] };
+        },
+      })),
+      delete: vi.fn(() => ({
+        where: async () => {
+          storedChunks.length = 0;
+          return [];
+        },
+      })),
+      insert: vi.fn(),
+      transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(fakeDb)),
+    } as any;
+
+    vi.mocked(extractPptxToMarkdown).mockRejectedValueOnce(
+      new Error("PPTX parse failed with token gsk_secret_token_123\n    at parse (/src/pptx.ts:12:3)")
+    );
+
+    await expect(
+      indexAssetChunks("a1", {
+        database: fakeDb,
+        getBlob: async () => ({ buffer: Buffer.from("PK\x03\x04") }),
+      })
+    ).rejects.toThrow("PPTX parse failed");
+
+    expect(fakeDb.delete).not.toHaveBeenCalled();
+    expect(storedChunks).toHaveLength(1);
+    expect(statusUpdates[0]).toMatchObject({ indexStatus: "indexing", indexError: null });
+    const lastUpdate = statusUpdates[statusUpdates.length - 1];
+    expect(lastUpdate?.indexStatus).toBe("failed");
+    expect(String(lastUpdate?.indexError)).not.toContain("gsk_secret_token_123");
+    expect(String(lastUpdate?.indexError)).not.toContain("at parse");
+
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    const logged = JSON.parse(String(errSpy.mock.calls[0]?.[0]));
+    expect(logged).toMatchObject({
+      event: "asset_index_failed",
+      assetId: "a1",
+      groupId: "g1",
+      status: "failed",
+    });
+    expect(String(logged.error)).not.toContain("gsk_secret_token_123");
+    errSpy.mockRestore();
+  });
+
+  it("rolls back transaction on insert failure so old chunks remain and sets indexStatus=failed", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    let committedChunks = [{ id: "old-1", assetId: "a1", content: "Old chunk" }];
+    const statusUpdates: Array<Record<string, unknown>> = [];
+    const assetRow = {
+      id: "a1",
+      groupId: "g1",
+      title: "Doc.md",
+      fileType: "md",
+      r2Key: "assets/doc.md",
+    };
+
+    let selectCount = 0;
+    const makeTx = (workingChunks: typeof committedChunks) => ({
+      delete: vi.fn(() => ({
+        where: async () => {
+          workingChunks.length = 0;
+          return [];
+        },
+      })),
+      insert: vi.fn(() => ({
+        values: async () => {
+          throw new Error("Failed query: insert into asset_chunks params: supersecret");
+        },
+      })),
+      update: vi.fn(() => ({
+        set: (vals: Record<string, unknown>) => ({
+          where: async () => {
+            statusUpdates.push(vals);
+            return [];
+          },
+        }),
+      })),
+    });
+
+    const fakeDb = {
+      select: vi.fn(() => sel(++selectCount === 1 ? [assetRow] : [])),
+      update: vi.fn(() => ({
+        set: (vals: Record<string, unknown>) => {
+          statusUpdates.push(vals);
+          return { where: async () => [] };
+        },
+      })),
+      transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+        const snapshot = [...committedChunks];
+        const tx = makeTx(snapshot);
+        const out = await fn(tx);
+        committedChunks = snapshot;
+        return out;
+      }),
+    } as any;
+
+    await expect(
+      indexAssetChunks("a1", {
+        database: fakeDb,
+        getBlob: async () => ({ buffer: Buffer.from("# New Heading\nNew body") }),
+      })
+    ).rejects.toThrow("Failed query");
+
+    expect(committedChunks).toEqual([{ id: "old-1", assetId: "a1", content: "Old chunk" }]);
+    expect(statusUpdates[0]).toMatchObject({ indexStatus: "indexing", indexError: null });
+    const finalUpdate = statusUpdates[statusUpdates.length - 1];
+    expect(finalUpdate?.indexStatus).toBe("failed");
+    expect(String(finalUpdate?.indexError)).not.toContain("supersecret");
+    errSpy.mockRestore();
+  });
+
+  it("replaces chunks atomically inside transaction, sets indexed status, and updates skipped hash status", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    let committedChunks = [{ id: "old-1", assetId: "a1", content: "Old" }];
+    const statusUpdates: Array<Record<string, unknown>> = [];
+    const assetRow = { id: "a1", groupId: "g1", title: "Doc.md", fileType: "md", r2Key: "assets/doc.md" };
+
+    let selectCount = 0;
+    const fakeDb = {
+      select: vi.fn(() => sel(++selectCount === 1 ? [assetRow] : [])),
+      update: vi.fn(() => ({
+        set: (vals: Record<string, unknown>) => {
+          statusUpdates.push(vals);
+          return { where: async () => [] };
+        },
+      })),
+      transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+        const working = [...committedChunks];
+        const tx = {
+          delete: vi.fn(() => ({
+            where: async () => {
+              working.length = 0;
+              return [];
+            },
+          })),
+          insert: vi.fn(() => ({
+            values: async (rows: Array<Record<string, unknown>>) => {
+              working.push(...rows.map((r, i) => ({ id: `new-${i}`, assetId: "a1", content: String(r.content) })));
+              return [];
+            },
+          })),
+          update: vi.fn(() => ({
+            set: (vals: Record<string, unknown>) => {
+              statusUpdates.push(vals);
+              return { where: async () => [] };
+            },
+          })),
+        };
+        const out = await fn(tx);
+        committedChunks = working;
+        return out;
+      }),
+    } as any;
+
+    const buf = Buffer.from("# Updated\nFresh content");
+    const res = await indexAssetChunks("a1", {
+      database: fakeDb,
+      getBlob: async () => ({ buffer: buf }),
+    });
+
+    expect(res).toEqual({ indexed: 1, skipped: false });
+    expect(fakeDb.transaction).toHaveBeenCalledTimes(1);
+    expect(committedChunks).toHaveLength(1);
+    expect(committedChunks[0]?.content).toContain("Fresh content");
+    expect(statusUpdates[statusUpdates.length - 1]).toMatchObject({
+      indexStatus: "indexed",
+      indexError: null,
+      indexedAt: expect.any(Date),
+    });
+    const infoLog = JSON.parse(String(infoSpy.mock.calls[0]?.[0]));
+    expect(infoLog).toMatchObject({
+      event: "asset_index_completed",
+      assetId: "a1",
+      groupId: "g1",
+      status: "indexed",
+      indexedCount: 1,
+    });
+
+    // Matching contentHash should skip chunk rebuild and ensure indexStatus='indexed'
+    const hash = computeContentHash(buf);
+    selectCount = 0;
+    statusUpdates.length = 0;
+    fakeDb.select.mockImplementation(() => sel(++selectCount === 1 ? [assetRow] : [{ contentHash: hash }]));
+    const skippedRes = await indexAssetChunks("a1", {
+      database: fakeDb,
+      getBlob: async () => ({ buffer: buf }),
+    });
+    expect(skippedRes).toEqual({ indexed: 0, skipped: true });
+    expect(statusUpdates[statusUpdates.length - 1]).toMatchObject({
+      indexStatus: "indexed",
+      indexError: null,
+    });
+
+    infoSpy.mockRestore();
+  });
+
+  it("scheduleAssetIndexing uses Next after() and falls back outside request scope", async () => {
+    const callbacks: Array<() => void> = [];
+    vi.mocked(nextAfter).mockImplementation((cb: any) => {
+      callbacks.push(cb);
+    });
+
+    scheduleAssetIndexing("asset-after-1");
+    expect(nextAfter).toHaveBeenCalledTimes(1);
+    expect(db.select).not.toHaveBeenCalled();
+
+    // Outside request scope: after() throws synchronously -> falls back cleanly
+    vi.mocked(nextAfter).mockImplementationOnce(() => {
+      throw new Error("after() was called outside a request scope");
+    });
+    vi.mocked(db.select).mockReturnValue(sel([]));
+    vi.mocked(db.delete).mockReturnValue({ where: async () => [] } as any);
+
+    expect(() => scheduleAssetIndexing("asset-fallback-1")).not.toThrow();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(db.select).toHaveBeenCalled();
+  });
+
+  it("POST /api/assets/[assetId]/reindex returns 502 with plain error and indexStatus=failed on indexing failure", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+    const myAsset = { id: "a1", groupId: "g1", uploaderId: "u1", title: "N.md", fileType: "md", r2Key: "k1" };
+    let call = 0;
+    vi.mocked(db.select).mockImplementation(() => {
+      call++;
+      if (call === 1) return sel([{ id: "u1" }]);
+      if (call === 2 || call === 3 || call === 7) return sel([myAsset]);
+      if (call === 5) return sel([{ id: "m1", userId: "u1", groupId: "g1", role: "member", assetAccess: [] }]);
+      return sel([{ creatorId: "other-creator" }]);
+    });
+    vi.mocked(getR2Blob).mockRejectedValueOnce(
+      new Error("R2 failed with Bearer secret_token_xyz\n    at getR2Blob (/src/r2.ts:10:2)")
+    );
+
+    const res = await reindexAsset(...req("a1"));
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.indexStatus).toBe("failed");
+    expect(body.indexError).toBeTruthy();
+    expect(body.error).not.toContain("secret_token_xyz");
+    expect(body.error).not.toContain("at getR2Blob");
+    errSpy.mockRestore();
   });
 });

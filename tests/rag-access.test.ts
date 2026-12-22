@@ -74,7 +74,8 @@ const memberships: Membership[] = [
 ];
 const mkAsset = (id: string, uploaderId: string, deletedAt: Date | null = null): Asset => ({
   id, groupId: "g1", uploaderId, title: id, fileType: "md", sizeBytes: 100,
-  r2Key: `r2/${id}`, mimeType: "text/markdown", createdAt: now, updatedAt: now, deletedAt,
+  r2Key: `r2/${id}`, mimeType: "text/markdown", indexStatus: "indexed", indexError: null, indexedAt: null,
+  createdAt: now, updatedAt: now, deletedAt,
 });
 const assets: Asset[] = [
   mkAsset("asset-a-private", "user-a"),

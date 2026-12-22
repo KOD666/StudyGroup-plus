@@ -4,6 +4,9 @@ export interface LoungeFileItem {
   fileType: string;
   sizeBytes: number;
   mimeType: string | null;
+  indexStatus?: string;
+  indexError?: string | null;
+  indexedAt?: string | null;
   createdAt: string;
   uploaderId: string;
   uploaderName: string | null;

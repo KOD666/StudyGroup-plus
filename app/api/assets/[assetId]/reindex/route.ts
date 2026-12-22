@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canAccessAsset, isGroupCreator } from "@/lib/permissions";
-import { indexAssetChunks } from "@/lib/rag/indexer";
+import { indexAssetChunks, toPlainIndexError } from "@/lib/rag/indexer";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { assets } from "@/models";
 
@@ -66,11 +66,30 @@ export async function POST(
       );
     }
 
-    const result = await indexAssetChunks(assetId, { force: true });
-    return NextResponse.json(
-      { indexed: result.indexed, skipped: result.skipped },
-      { status: 200 }
-    );
+    try {
+      const result = await indexAssetChunks(assetId, { force: true });
+      return NextResponse.json(
+        { indexed: result.indexed, skipped: result.skipped },
+        { status: 200 }
+      );
+    } catch (indexErr) {
+      const plainError = toPlainIndexError(indexErr);
+      if (typeof (db as { update?: unknown }).update === "function") {
+        await db
+          .update(assets)
+          .set({ indexStatus: "failed", indexError: plainError })
+          .where(eq(assets.id, assetId))
+          .catch(() => {});
+      }
+      return NextResponse.json(
+        {
+          error: plainError,
+          indexStatus: "failed",
+          indexError: plainError,
+        },
+        { status: 502 }
+      );
+    }
   } catch (error) {
     console.error("Failed to reindex asset:", error);
     return NextResponse.json(

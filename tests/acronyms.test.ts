@@ -102,9 +102,9 @@ const mkState = () => ({
     { id: "m3", userId: "u-b", groupId: "g1", role: "member" as const, assetAccess: [], joinedAt: now },
   ],
   assets: [
-    { id: "asset-a-own", groupId: "g1", uploaderId: "u-a", title: "Cloud.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/a.pdf", mimeType: "application/pdf", createdAt: now, updatedAt: now, deletedAt: null },
-    { id: "asset-b-private", groupId: "g1", uploaderId: "u-b", title: "Secret.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/b.pdf", mimeType: "application/pdf", createdAt: now, updatedAt: now, deletedAt: null },
-    { id: "asset-empty", groupId: "g1", uploaderId: "u-a", title: "Empty.pdf", fileType: "pdf", sizeBytes: 80, r2Key: "r2/e.pdf", mimeType: "application/pdf", createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-a-own", groupId: "g1", uploaderId: "u-a", title: "Cloud.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/a.pdf", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-b-private", groupId: "g1", uploaderId: "u-b", title: "Secret.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/b.pdf", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-empty", groupId: "g1", uploaderId: "u-a", title: "Empty.pdf", fileType: "pdf", sizeBytes: 80, r2Key: "r2/e.pdf", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
   chunks: [
     { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "Cloud", section: "Intro", pageStart: 3, pageEnd: 3, chunkIndex: 0, content: "Teams use Cyber Threat Intelligence (CTI) and Infrastructure as a Service (IaaS). RBAC (Role-Based Access Control) limits access.", tokenEstimate: 20, contentHash: "h1", createdAt: now, updatedAt: now },

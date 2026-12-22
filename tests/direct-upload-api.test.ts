@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
+
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return { ...actual, after: vi.fn() };
+});
 
 // Mock @clerk/nextjs/server
 vi.mock("@clerk/nextjs/server", () => ({
@@ -303,6 +308,7 @@ describe("Direct Upload & Raw Asset APIs", () => {
       expect.any(Buffer),
       "application/pdf"
     );
+    expect(after).toHaveBeenCalledTimes(1);
   });
 
   it("GET /api/assets/[assetId]/raw streams asset with correct headers when user has access", async () => {

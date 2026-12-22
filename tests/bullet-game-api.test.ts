@@ -83,8 +83,8 @@ const mkState = (): TestState => ({
     { id: "m3", userId: "u-other", groupId: "g1", role: "member", assetAccess: [], joinedAt: now },
   ],
   assets: [
-    { id: "asset-own", groupId: "g1", uploaderId: "u-owner", title: "OS.pdf", fileType: "pdf", sizeBytes: 100, r2Key: "r2/os", mimeType: "application/pdf", createdAt: now, updatedAt: now, deletedAt: null },
-    { id: "asset-priv", groupId: "g2", uploaderId: "u-other", title: "Priv.md", fileType: "md", sizeBytes: 50, r2Key: "r2/p", mimeType: "text/markdown", createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-own", groupId: "g1", uploaderId: "u-owner", title: "OS.pdf", fileType: "pdf", sizeBytes: 100, r2Key: "r2/os", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-priv", groupId: "g2", uploaderId: "u-other", title: "Priv.md", fileType: "md", sizeBytes: 50, r2Key: "r2/p", mimeType: "text/markdown", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
   chunks: [{ id: "c1", assetId: "asset-own", groupId: "g1", title: "OS", section: "Deadlock", pageStart: 1, pageEnd: 1, chunkIndex: 0, content: "Coffman conditions: mutual exclusion, hold and wait, no preemption, circular wait.", tokenEstimate: 12, contentHash: "h1", createdAt: now, updatedAt: now }],
   presets: [], attempts: [],

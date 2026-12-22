@@ -17,6 +17,7 @@ import { LoungeSubNav, MIN_MEMBERS_FOR_FILES } from "@/components/lounge/LoungeS
 import { UploadAssetModal } from "@/components/lounges/UploadAssetModal";
 import { InviteModal } from "@/components/lounges/InviteModal";
 import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toaster";
 import { RouteTransition } from "@/components/motion/RouteTransition";
 import { useLoungeFiles } from "@/components/files/useLoungeFiles";
 import { FilesTable } from "@/components/files/FilesTable";
@@ -49,6 +50,7 @@ export default function LoungeFilesPage() {
   );
   const [isPageDragging, setIsPageDragging] = useState(false);
   const [driveError, setDriveError] = useState<string | null>(null);
+  const [retryingAssetId, setRetryingAssetId] = useState<string | null>(null);
 
   const {
     files,
@@ -84,6 +86,38 @@ export default function LoungeFilesPage() {
   useEffect(() => {
     fetchGroupData();
   }, [fetchGroupData]);
+
+  const handleRetryIndex = useCallback(
+    async (file: LoungeFileItem) => {
+      if (retryingAssetId) return;
+      setRetryingAssetId(file.id);
+      try {
+        const res = await fetch(`/api/assets/${file.id}/reindex`, {
+          method: "POST",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(
+            "Re-index failed",
+            typeof data.error === "string"
+              ? data.error
+              : "Could not re-index file."
+          );
+          return;
+        }
+        toast.success(
+          "Indexed",
+          `${file.title} (${typeof data.indexed === "number" ? data.indexed : 0} chunks)`
+        );
+      } catch {
+        toast.error("Re-index failed", "Network error while re-indexing file.");
+      } finally {
+        setRetryingAssetId(null);
+        reload();
+      }
+    },
+    [retryingAssetId, reload]
+  );
 
   const filterTabs: { key: FileTypeFilter; label: string }[] = [
     { key: "all", label: "All" },
@@ -291,6 +325,8 @@ export default function LoungeFilesPage() {
               groupId={groupId}
               files={files}
               isLoading={isFilesLoading}
+              retryingAssetId={retryingAssetId}
+              onRetryIndex={handleRetryIndex}
               onConvertToMarkdown={(file) => {
                 setDroppedConvertFile(null);
                 setConvertTargetAsset(file);

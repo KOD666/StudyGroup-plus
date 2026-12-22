@@ -21,7 +21,11 @@ vi.mock("@/lib/permissions", () => ({
 vi.mock("@/lib/notifications", () => ({ notifyAssetUploaded: vi.fn(async () => {}) }));
 vi.mock("@/lib/rag/indexer", () => ({
   indexAssetSafe: vi.fn(async () => {}),
+  scheduleAssetIndexing: vi.fn(),
   indexAssetChunks: vi.fn(async () => ({ indexed: 1, skipped: false })),
+  toPlainIndexError: vi.fn((err: unknown) =>
+    err instanceof Error ? err.message : "Document indexing failed"
+  ),
 }));
 vi.mock("@/lib/db", () => ({ db: { select: vi.fn(), insert: vi.fn(), update: vi.fn() } }));
 

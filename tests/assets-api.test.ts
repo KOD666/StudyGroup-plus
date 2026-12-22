@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
+
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return { ...actual, after: vi.fn() };
+});
 
 // Mock @clerk/nextjs/server
 vi.mock("@clerk/nextjs/server", () => ({
@@ -613,6 +618,8 @@ describe("Assets API Suite (Item 8)", () => {
       const json = await res.json();
       expect(json.asset.id).toBe("asset-1");
       expect(json.asset.title).toBe("Operating Systems Notes.pdf");
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(db.select).toHaveBeenCalledTimes(6);
     });
   });
 
@@ -722,6 +729,62 @@ describe("Assets API Suite (Item 8)", () => {
       expect(json.assets).toHaveLength(2);
       expect(json.assets[0].canAccess).toBe(true);
       expect(json.assets[1].canAccess).toBe(false);
+    });
+
+    it("exposes indexStatus and indexError on GET /api/assets?groupId=...", async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: "clerk_1" } as any);
+
+      let selectCount = 0;
+      vi.mocked(db.select).mockImplementation(() => {
+        selectCount++;
+        if (selectCount === 1) {
+          return {
+            from: () => ({ where: () => ({ limit: async () => [mockUser] }) }),
+          } as any;
+        }
+        if (selectCount === 2) {
+          return {
+            from: () => ({
+              innerJoin: () => ({
+                where: () => ({
+                  limit: async () => [
+                    { id: "mem-1", userId: "user-1", groupId: "group-1", role: "member", assetAccess: [] },
+                  ],
+                }),
+              }),
+            }),
+          } as any;
+        }
+        if (selectCount === 3) {
+          return {
+            from: () => ({
+              where: () => ({ limit: async () => [{ id: "group-1", creatorId: "creator-99" }] }),
+            }),
+          } as any;
+        }
+        return {
+          from: () => ({
+            where: () => ({
+              orderBy: async () => [
+                {
+                  ...mockAsset,
+                  indexStatus: "failed",
+                  indexError: "Could not parse PDF",
+                  indexedAt: null,
+                },
+              ],
+            }),
+          }),
+        } as any;
+      });
+
+      const res = await listAssets(new NextRequest("http://localhost/api/assets?groupId=group-1"));
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.assets[0]).toMatchObject({
+        indexStatus: "failed",
+        indexError: "Could not parse PDF",
+      });
     });
   });
 

@@ -22,6 +22,8 @@ interface FilesTableProps {
   files: LoungeFileItem[];
   isLoading: boolean;
   onConvertToMarkdown?: (file: LoungeFileItem) => void;
+  onRetryIndex?: (file: LoungeFileItem) => void;
+  retryingAssetId?: string | null;
 }
 
 function formatBytes(bytes: number): string {
@@ -68,6 +70,8 @@ export function FilesTable({
   files,
   isLoading,
   onConvertToMarkdown,
+  onRetryIndex,
+  retryingAssetId,
 }: FilesTableProps) {
   if (isLoading) {
     return <TableRowsSkeleton rows={4} columns={6} label="Loading lounge files" />;
@@ -119,6 +123,39 @@ export function FilesTable({
                       {file.title}
                     </span>
                   </Link>
+                  {(file.indexStatus === "pending" ||
+                    file.indexStatus === "indexing") && (
+                    <div className="mt-1.5 pl-6">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-secondary)]">
+                        Indexing…
+                      </span>
+                    </div>
+                  )}
+                  {file.indexStatus === "failed" && (
+                    <div className="mt-1.5 pl-6 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hover)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-primary)]">
+                        Index failed
+                      </span>
+                      {file.indexError && (
+                        <span
+                          className="text-[0.6875rem] font-normal text-[var(--text-secondary)] truncate max-w-xs"
+                          title={file.indexError}
+                        >
+                          {file.indexError}
+                        </span>
+                      )}
+                      {onRetryIndex && (
+                        <button
+                          type="button"
+                          disabled={retryingAssetId === file.id}
+                          onClick={() => onRetryIndex(file)}
+                          className="inline-flex items-center px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-primary)] disabled:opacity-50 transition-colors cursor-pointer"
+                        >
+                          {retryingAssetId === file.id ? "Retrying…" : "Retry"}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </td>
 
                 {/* Type Badge */}

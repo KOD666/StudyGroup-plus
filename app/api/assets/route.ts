@@ -9,7 +9,7 @@ import {
   isGroupMember,
 } from "@/lib/permissions";
 import { notifyAssetUploaded } from "@/lib/notifications";
-import { indexAssetSafe } from "@/lib/rag/indexer";
+import { scheduleAssetIndexing } from "@/lib/rag/indexer";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import {
   MAX_FILE_SIZE_BYTES,
@@ -85,6 +85,9 @@ export async function GET(req: NextRequest) {
           fileType: assets.fileType,
           sizeBytes: assets.sizeBytes,
           mimeType: assets.mimeType,
+          indexStatus: assets.indexStatus,
+          indexError: assets.indexError,
+          indexedAt: assets.indexedAt,
           createdAt: assets.createdAt,
         })
         .from(assets)
@@ -306,7 +309,7 @@ export async function POST(req: NextRequest) {
       uploaderUserId: currentUserId,
     });
 
-    await indexAssetSafe(newAsset.id);
+    scheduleAssetIndexing(newAsset.id);
 
     return NextResponse.json({ asset: newAsset }, { status: 201 });
   } catch (error) {

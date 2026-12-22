@@ -85,6 +85,13 @@
       "when": 1797957112052,
       "tag": "0011_add_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797959520841,
+      "tag": "0012_add_asset_index_status",
+      "breakpoints": true
     }
   ]
 }

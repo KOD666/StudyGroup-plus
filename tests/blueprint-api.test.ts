@@ -98,8 +98,8 @@ const mkState = () => ({
     { id: "m3", userId: "u-b", groupId: "g1", role: "member" as const, assetAccess: [], joinedAt: now },
   ],
   assets: [
-    { id: "asset-a-own", groupId: "g1", uploaderId: "u-a", title: "A PYQ.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/a.pdf", mimeType: "application/pdf", createdAt: now, updatedAt: now, deletedAt: null },
-    { id: "asset-b-private", groupId: "g1", uploaderId: "u-b", title: "B Secret.md", fileType: "md", sizeBytes: 50, r2Key: "r2/b.md", mimeType: "text/markdown", createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-a-own", groupId: "g1", uploaderId: "u-a", title: "A PYQ.pdf", fileType: "pdf", sizeBytes: 120, r2Key: "r2/a.pdf", mimeType: "application/pdf", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
+    { id: "asset-b-private", groupId: "g1", uploaderId: "u-b", title: "B Secret.md", fileType: "md", sizeBytes: 50, r2Key: "r2/b.md", mimeType: "text/markdown", indexStatus: "indexed", indexError: null, indexedAt: null, createdAt: now, updatedAt: now, deletedAt: null },
   ],
   chunks: [
     { id: "ch-a", assetId: "asset-a-own", groupId: "g1", title: "A Notes", section: "TCP Congestion", pageStart: 2, pageEnd: 2, chunkIndex: 0, content: "TCP congestion control AIMD slow start.", tokenEstimate: 8, contentHash: "h1", createdAt: now, updatedAt: now },

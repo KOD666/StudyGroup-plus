@@ -14,7 +14,7 @@ import {
 } from "@/lib/r2";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { notifyAssetUploaded } from "@/lib/notifications";
-import { indexAssetSafe } from "@/lib/rag/indexer";
+import { scheduleAssetIndexing } from "@/lib/rag/indexer";
 
 const EXTENSION_MAP: Record<string, { type: SupportedFileType; mime: string }> =
   {
@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
       uploaderUserId: currentUserId,
     });
 
-    await indexAssetSafe(newAsset.id);
+    scheduleAssetIndexing(newAsset.id);
 
     return NextResponse.json(
       {
