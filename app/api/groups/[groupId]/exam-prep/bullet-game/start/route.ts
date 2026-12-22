@@ -6,11 +6,13 @@ import { isGroupCreator, isGroupMember } from "@/lib/permissions";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import {
   BULLET_GAME_MODES,
+  GAME_INPUT_MODES,
   INTENSITY_MULTIPLIERS,
   MIN_BULLET_LENGTH,
   TAB_SWITCH_NOTICE,
   computeTimeLimitSeconds,
   type BulletGameMode,
+  type GameInputMode,
   type IntensityLevel,
 } from "@/lib/exam-prep/grader/constants";
 import { examBulletAttempts, examChallenges, examRubrics } from "@/models";
@@ -58,6 +60,21 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }
     const validIntensity = intensity as IntensityLevel;
 
+    const rawInputMode = parsed.body.inputMode;
+    let validInputMode: GameInputMode = "typed";
+    if (rawInputMode !== undefined && rawInputMode !== null) {
+      if (
+        typeof rawInputMode !== "string" ||
+        !(GAME_INPUT_MODES as readonly string[]).includes(rawInputMode)
+      ) {
+        return jsonError(
+          "Validation Error: inputMode must be 'typed' or 'dictated'",
+          400
+        );
+      }
+      validInputMode = rawInputMode as GameInputMode;
+    }
+
     const challengeId =
       parsed.body.challengeId !== undefined && parsed.body.challengeId !== null
         ? trimNonEmpty(parsed.body.challengeId, 128)
@@ -104,7 +121,9 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }
 
     const startedAt = new Date();
-    const timeLimitSeconds = computeTimeLimitSeconds(validMode, validIntensity);
+    const timeLimitSeconds = computeTimeLimitSeconds(validMode, validIntensity, {
+      inputMode: validInputMode,
+    });
     const deadlineAt = new Date(startedAt.getTime() + timeLimitSeconds * 1000);
     const bulletCount = BULLET_GAME_MODES[validMode].bulletCount;
 
@@ -133,6 +152,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
         questionText: rubric.questionText,
         mode: validMode,
         intensity: validIntensity,
+        inputMode: validInputMode,
         bulletCount,
         minBulletLength: MIN_BULLET_LENGTH,
         timeLimitSeconds,
