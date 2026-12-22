@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { extractPdfTextWithOcr } from "../../lib/ocr/extract-text.ts";
-import { rankChunksWithBm25 } from "../../lib/rag/bm25.ts";
 import { chunkPages } from "../../lib/rag/chunker.ts";
+import { rankChunksHybridLexical } from "../../lib/rag/ranking.ts";
 import type { DocumentChunkInput } from "../../lib/rag/types.ts";
 import { randomRetrievalBaseline } from "../lib/baselines.ts";
 import { DEFAULT_DATA_DIR, loadGoldDataset } from "../lib/io.ts";
@@ -131,8 +131,9 @@ export async function runRetrievalEval(
       .filter((chunk) => item.relevantTargets.some((t) => chunkMatchesTarget(chunk, t)))
       .map((chunk) => chunk.id);
 
-    const bm25Ranked = rankChunksWithBm25(item.question, corpus, {
+    const bm25Ranked = rankChunksHybridLexical(item.question, corpus, {
       topK: corpus.length,
+      candidatePool: corpus.length,
     }).map((r) => r.chunk.id);
     const randRanked = randomRetrievalBaseline(candidateKeys, 42 + i);
 
