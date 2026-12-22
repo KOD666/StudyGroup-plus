@@ -15,19 +15,19 @@ Reviewed 2026-12-22 at commit `b9bac1b` by reading selected code. This is not a 
 ### Findings
 `SEC-CRITICAL` fix now · `SEC-HIGH` fix before next release · `SEC-MEDIUM` fix this cycle · `SEC-LOW` track
 
-## 2. Open findings
+## 2. Findings status
 
-| ID | Label | Finding | Fix |
+| ID | Label | Finding | Fix / Status |
 |---|---|---|---|
-| F1 | `SEC-HIGH` | `POST /api/assets` checks `uploadToken` only if one is sent. A member who knows a storage key (the API returns keys) can register that object in a lounge they control and read it, including after losing access. `chat/` and `transcripts/` keys are accepted too | Require the token, accept only `assets/` keys, reject a key already registered. Add a test for each |
-| F2 | `SEC-MEDIUM` | Upload size is checked from what the client claims. The presigned R2 URL does not limit size, and indexing then loads the object | Read the real object size and type after upload; delete and reject if wrong |
-| F3 | `SEC-MEDIUM` | Rate limits live in one server instance's memory, so they weaken across serverless instances (join-code guessing, AI cost) | Shared store (database or Redis) |
-| F4 | `SEC-MEDIUM` | `npm audit` reports 16 vulnerabilities (11 high, 1 critical) | Run `npm audit fix`; review the Next and Excalidraw upgrades separately, as they are breaking |
-| F5 | `SEC-MEDIUM` | CSP allows `'unsafe-inline'` scripts | Move to nonces |
-| F6 | `SEC-MEDIUM` | Removing a member does not disconnect them from a live room; their room token lasts up to 1 hour | Remove the participant through LiveKit and shorten the token |
-| F7 | `SEC-LOW` | Storage signing falls back to `CLERK_SECRET_KEY` | Set a separate `STORAGE_SIGNING_SECRET` and require it |
-| F8 | `SEC-LOW` | Ask AI accepts `assistant` messages written by the client | Keep history on the server, or treat all of it as untrusted |
-| F9 | `SEC-MEDIUM` | `tests/`, `scripts/` and `.github/` are in `.gitignore`, so security tests are not versioned or shared | Track them and run them on every pull request |
+| F1 | `SEC-HIGH` | `POST /api/assets` checked `uploadToken` only if sent, and accepted `chat/` and `transcripts/` keys without rejecting duplicate keys | **Fixed on `hardening` (`cb94664`)**: `uploadToken` required, `assets/` prefix enforced, unique registered key enforced, tests added |
+| F2 | `SEC-MEDIUM` | Upload size was checked from client claim; presigned R2 URL did not enforce size before indexing | **Fixed on `hardening` (`cb94664`)**: Post-upload object size and content verification implemented with cleanup on mismatch |
+| F3 | `SEC-MEDIUM` | Rate limits lived in one server instance's memory | **Fixed on `hardening` (`61b6f1f`)**: Shared PostgreSQL `rate_limits` store via `lib/ratelimit.ts`. Note: `drizzle/0011_add_rate_limits.sql` still awaits `npm run db:migrate` on the live DB |
+| F4 | `SEC-MEDIUM` | `npm audit` reports 16 vulnerabilities (11 high, 1 critical) | **Open (pending S8)**: `npm audit fix` and major Next / Excalidraw dependency upgrades await dependency check/approval |
+| F5 | `SEC-MEDIUM` | CSP allowed `'unsafe-inline'` scripts | **Fixed on `hardening` (`61a8fa1`)**: Per-request nonce CSP in `middleware.ts`, `lib/csp.ts`, and `app/layout.tsx` |
+| F6 | `SEC-MEDIUM` | Removing a member did not disconnect them from a live room; room token lasted up to 1 hour | **Fixed on `hardening` (`e270d9c`)**: Removed members disconnected from LiveKit and token TTL shortened |
+| F7 | `SEC-LOW` | Storage signing fell back to `CLERK_SECRET_KEY` | **Fixed on `hardening`**: `lib/storage-security.ts` now requires dedicated `STORAGE_SIGNING_SECRET` outside `development`/`test` (documented in `.env.example`) |
+| F8 | `SEC-LOW` | Ask AI accepted `assistant` messages written by the client | **Fixed on `hardening`**: `app/api/groups/[groupId]/ask-ai/route.ts` now accepts only client `user` turns and sanitizes delimiter sequences |
+| F9 | `SEC-MEDIUM` | `tests/`, `scripts/` and `.github/` were in `.gitignore` | **Fixed on `hardening` (`47757ce`)**: Tracked in git and CI workflow `.github/workflows/ci.yml` runs checks on PRs |
 
 ## 3. Already in place (keep)
 - Routes reviewed require a Clerk session and check lounge membership.
@@ -74,5 +74,17 @@ Reviewed 2026-12-22 at commit `b9bac1b` by reading selected code. This is not a 
 4. Tell affected users, and check what data-protection law requires (for users in India, the DPDP Act).
 5. Fix, add a test, record it here.
 
-## 8. Not reviewed
-Chat, quiz and exam-prep routes individually, the Google Drive flow, LiveKit and TURN server settings, database and R2 account settings, and git history for old secrets.
+## 8. S9 audit coverage and remaining validation
+
+Reviewed on branch `hardening` (starting from commit `b9bac1b`):
+- **Clean areas verified:** group and in-call chat routes (`app/api/groups/[groupId]/messages/**`, `app/api/groups/[groupId]/sessions/[sessionId]/messages/**`), quiz routes and helpers (`app/api/groups/[groupId]/quizzes/**`, `lib/quizzes.ts`), exam-prep routes and helpers (`app/api/groups/[groupId]/exam-prep/**`, `lib/exam-prep/**`), Google Drive client flow (`lib/google-drive.ts` and Drive picker/download/export components), and git history (85 commits across branches/tags; no committed `.env*`, API keys, DB credentials, or Clerk/R2 secrets found).
+- **S9 findings and fixes on `hardening`:**
+  - `S9-1` (`SEC-HIGH`): Removed hardcoded LiveKit/TURN dev secrets from `infra/docker-compose.yml`, `infra/livekit.yaml`, and `infra/coturn.conf`; added env injection (`LIVEKIT_KEYS`, `TURN_STATIC_AUTH_SECRET`), Coturn peer restrictions (`no-multicast-peers`, `no-loopback-peers`, `denied-peer-ip`), and TLS configuration (`4d96768`).
+  - `S9-2` (`SEC-LOW`): Ignored spoofable `senderId`/`senderName` in LiveKit `DataReceived` handlers (`components/room/chat/InCallChatProvider.tsx`, `app/lounges/[groupId]/room/page.tsx`) via `lib/room-data.ts`, deriving sender identity from `participant` (`4d96768`).
+  - `S9-3` (`SEC-LOW`): Restricted `getLiveKitConfig()` dev secret fallback in `lib/livekit.ts` to `NODE_ENV === "development"` or `"test"` (`4d96768`).
+  - `S9-4` (`SEC-LOW`): Redacted inaccessible `sourceAssetId` in `POST /api/groups/[groupId]/exam-prep/blueprint` responses and restricted `passMark` updates on existing blueprints to the creator/owner (`4d96768`).
+  - `S9-5` (`SEC-LOW`): Sanitized untrusted prompt delimiter sequences via `sanitizeUntrustedDelimiterText(cappedText)` in `app/api/groups/[groupId]/quizzes/ai-draft/route.ts`.
+  - `S9-6` (`SEC-LOW`): Enforced `isNull(sessions.endedAt)` for explicit `sessionId` lookups in `resolveSession`, validated `clientMessageId` format/length (`<= 128`, `/^[a-zA-Z0-9_-]+$/`), and returned `200` for idempotent same-sender/session retries or `409 Conflict` on ID collisions in `app/api/groups/[groupId]/sessions/[sessionId]/messages/route.ts`.
+- **Remaining unverified / `needs_validation` against production:**
+  - Live VPS LiveKit and Coturn deployment configuration (`needs_validation` on production host)
+  - Live Neon PostgreSQL database and Cloudflare R2 account/bucket settings (`needs_validation` against production)
