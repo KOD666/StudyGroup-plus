@@ -5,6 +5,13 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { streamGroqCompletion, ChatMessagePayload } from "@/lib/groq";
 import { sanitizeUntrustedDelimiterText } from "@/lib/ai/types";
 import {
+  ASK_AI_CITATIONS_HEADER,
+  ASK_AI_TEMPERATURE,
+  buildAskAiGroundedPrompt,
+  encodeCitationsHeader,
+} from "@/lib/rag/ask-ai-context";
+import { retrieveAccessibleChunks } from "@/lib/rag/retriever";
+import {
   consumeLoungeAiDailyQuota,
   dailyCapExceededResponse,
 } from "@/lib/exam-prep/challenges/daily-cap";
@@ -113,10 +120,35 @@ export async function POST(
     return dailyCapExceededResponse(dailyQuota.limit);
   }
 
+  const latestUserQuery = boundedMessages[boundedMessages.length - 1]!.content;
+  let retrievedResults: Awaited<ReturnType<typeof retrieveAccessibleChunks>>["results"] = [];
+  try {
+    const retrieved = await retrieveAccessibleChunks({
+      userId: currentUserId,
+      groupId,
+      query: latestUserQuery,
+      topK: 5,
+      consumeQuota: false,
+    });
+    retrievedResults = retrieved.results;
+  } catch (retrievalErr) {
+    console.warn("Ask AI retrieval failed; continuing with empty context:", {
+      groupId,
+      userId: currentUserId,
+      error: retrievalErr instanceof Error ? retrievalErr.message : "unknown_error",
+    });
+  }
+
+  const grounded = buildAskAiGroundedPrompt(retrievedResults);
+
   try {
     const groqRes = await streamGroqCompletion(
       boundedMessages,
-      MAX_OUTPUT_TOKENS
+      MAX_OUTPUT_TOKENS,
+      {
+        systemPrompt: grounded.systemPrompt,
+        temperature: ASK_AI_TEMPERATURE,
+      }
     );
 
     if (groqRes.status === 429) {
@@ -193,11 +225,18 @@ export async function POST(
       },
     });
 
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+    };
+    if (grounded.citations.length > 0) {
+      responseHeaders[ASK_AI_CITATIONS_HEADER] = encodeCitationsHeader(
+        grounded.citations
+      );
+    }
+
     return new Response(stream, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-      },
+      headers: responseHeaders,
     });
   } catch (err: unknown) {
     const errorObj = err as Error;

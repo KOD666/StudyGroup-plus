@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import {
+  ASK_AI_CITATIONS_HEADER,
+  parseCitationsHeader,
+} from "@/lib/rag/ask-ai-context";
 import { AiChatMessage } from "./types";
 
 interface UseAskAiProps {
@@ -79,6 +83,17 @@ export function useAskAi({ groupId }: UseAskAiProps) {
           );
           setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
           return;
+        }
+
+        const citations = parseCitationsHeader(
+          res.headers.get(ASK_AI_CITATIONS_HEADER)
+        );
+        if (citations.length > 0) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, citations } : m
+            )
+          );
         }
 
         const reader = res.body.getReader();
