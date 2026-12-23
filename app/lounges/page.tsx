@@ -21,7 +21,9 @@ import {
 import { AppHeader } from "@/components/layout/AppHeader";
 import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { CreateLoungeModal } from "@/components/lounges/CreateLoungeModal";
+import { LoungeCover } from "@/components/lounges/LoungeCover";
 import { SharedFilesDrivePanel } from "@/components/files/SharedFilesDrivePanel";
+import type { CoverStyle } from "@/lib/theme-options";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
@@ -42,6 +44,7 @@ interface GroupItem {
   description: string | null;
   code: string;
   creatorId: string;
+  coverStyle?: CoverStyle;
   createdAt: string;
   role: "creator" | "member";
   joinedAt: string;
@@ -508,8 +511,13 @@ export default function LoungesDashboardPage() {
                         >
                           <Card
                             variant="elevated"
-                            className="group flex flex-col justify-between h-full hover:border-[var(--border-hover)] transition-colors duration-[var(--dur-fast)]"
+                            className="group flex flex-col justify-between h-full overflow-hidden hover:border-[var(--border-hover)] transition-colors duration-[var(--dur-fast)]"
                           >
+                            <LoungeCover
+                              name={group.name}
+                              style={group.coverStyle}
+                              className="h-20 w-full shrink-0 rounded-t-[var(--radius-card)] border-b border-[var(--border-hairline)]"
+                            />
                             <CardHeader className="pb-3">
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-[0.6875rem] uppercase tracking-wider px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">

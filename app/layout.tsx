@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { BackgroundEngine } from "@/components/backgrounds/BackgroundEngine";
 import { CustomCursor } from "@/components/motion/CustomCursor";
 import { SmoothScrollProvider } from "@/components/motion/SmoothScroll";
 import { Toaster } from "@/components/ui/Toaster";
@@ -57,6 +58,10 @@ const themeInitScript = `
       document.documentElement.setAttribute('data-theme', 'light');
       document.documentElement.style.colorScheme = 'light';
     }
+    const bg = localStorage.getItem('sg-background-style');
+    if (bg) {
+      document.documentElement.setAttribute('data-sg-bg', bg);
+    }
   } catch (e) {}
 })();
 `;
@@ -81,11 +86,12 @@ export default async function RootLayout({
             dangerouslySetInnerHTML={{ __html: themeInitScript }}
           />
         </head>
-        <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] overflow-x-hidden">
+        <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] overflow-x-clip">
           <ThemeProvider>
+            <BackgroundEngine />
             <SmoothScrollProvider>
               <CustomCursor />
-              {children}
+              <div className="relative z-10">{children}</div>
               <Toaster />
             </SmoothScrollProvider>
           </ThemeProvider>

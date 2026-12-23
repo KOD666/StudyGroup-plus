@@ -28,6 +28,7 @@ import { UploadAssetModal } from "@/components/lounges/UploadAssetModal";
 import { MemberAccessModal } from "@/components/lounges/MemberAccessModal";
 import { InviteModal } from "@/components/lounges/InviteModal";
 import { LoungeSettingsModal } from "@/components/lounges/LoungeSettingsModal";
+import { LoungeCover } from "@/components/lounges/LoungeCover";
 import { ScheduleMeetingModal } from "@/components/lounge/ScheduleMeetingModal";
 import { EmojiPickerButton } from "@/components/chat/EmojiPickerButton";
 import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
@@ -562,6 +563,13 @@ export default function LoungeWorkspacePage() {
 
         {/* Group Title Row & Member Presence Strip */}
         <div className="pb-8 border-b border-[var(--border-hairline)] mb-8">
+          <div className="mb-5 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+            <LoungeCover
+              name={group.name}
+              style={group.coverStyle}
+              className="h-20 sm:h-24 w-full"
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-3 mb-3">
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] leading-tight font-normal text-[var(--text-primary)]">
               {group.name}

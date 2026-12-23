@@ -23,6 +23,7 @@ vi.mock("@clerk/nextjs/server", () => ({
 }));
 
 vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ isLoaded: false, isSignedIn: false }),
   ClerkProvider: ({
     children,
     ...props
