@@ -129,7 +129,7 @@ export default function LoungeFilesPage() {
   ];
 
   return (
-    <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
+    <RouteTransition className="bg-transparent flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
       <AppHeader />
 
       <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8">

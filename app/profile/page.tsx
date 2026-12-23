@@ -67,7 +67,7 @@ export default function ProfilePage() {
     : "Recently joined";
 
   return (
-    <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
+    <RouteTransition className="min-h-screen bg-transparent flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
       <AppHeader activeLoungesCount={groups.length} />
 
       <div className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10 flex gap-8 xl:gap-10 items-start">
@@ -364,7 +364,7 @@ export default function ProfilePage() {
                   headerSubtitle:
                     "font-sans text-xs text-[var(--text-secondary)]",
                   formButtonPrimary:
-                    "bg-[var(--invert-bg)] hover:bg-white text-[var(--invert-text)] font-sans text-xs font-semibold rounded-[var(--radius-button)] transition-colors shadow-none",
+                    "bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] font-sans text-xs font-semibold rounded-[var(--radius-button)] transition-opacity shadow-none",
                   badge:
                     "bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)]",
                 },

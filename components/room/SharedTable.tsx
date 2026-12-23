@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { MicOff, Send, X } from "lucide-react";
-import { Room, RoomEvent, type RemoteParticipant } from "livekit-client";
+import { Room, RoomEvent } from "livekit-client";
 import {
   parseQuestionPacket,
   QUESTION_MAX_LENGTH,
@@ -51,8 +51,8 @@ export function SharedTable({
       }
     };
 
-    const onData = (payload: Uint8Array, participant?: RemoteParticipant) => {
-      const q = parseQuestionPacket(payload, participant);
+    const onQuestion = (metadata: string) => {
+      const q = parseQuestionPacket(metadata);
       if (!q) return;
       const speaker = lastSpeakerRef.current.find(
         (s) =>
@@ -106,11 +106,11 @@ export function SharedTable({
     };
 
     room.on(RoomEvent.ActiveSpeakersChanged, onSpeakers);
-    room.on(RoomEvent.DataReceived, onData);
+    room.on(RoomEvent.RoomMetadataChanged, onQuestion);
     return () => {
       alive = false;
       room.off(RoomEvent.ActiveSpeakersChanged, onSpeakers);
-      room.off(RoomEvent.DataReceived, onData);
+      room.off(RoomEvent.RoomMetadataChanged, onQuestion);
       lastSpeakerRef.current = [];
       setQuestions([]);
     };

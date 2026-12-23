@@ -11,17 +11,15 @@ export interface FlyQuestion {
 }
 
 /**
- * Accepts only server-sent packets: LiveKit attaches a participant to anything a
- * client publishes, so a packet with one is a member bypassing the rate limit.
+ * Parses LiveKit room metadata. Only the server can write it (member tokens have
+ * no roomAdmin grant), so the asker fields can be trusted. Never accept these
+ * from the data channel, which any member can publish to.
  */
-export function parseQuestionPacket(
-  payload: Uint8Array,
-  participant?: unknown
-): FlyQuestion | null {
-  if (participant || payload.byteLength > MAX_PACKET_BYTES) return null;
+export function parseQuestionPacket(metadata: string): FlyQuestion | null {
+  if (metadata.length > MAX_PACKET_BYTES) return null;
   let data: unknown;
   try {
-    data = JSON.parse(new TextDecoder().decode(payload));
+    data = JSON.parse(metadata);
   } catch {
     return null;
   }

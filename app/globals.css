@@ -17,7 +17,7 @@
   /* Text */
   --text-primary: #ededed; /* never pure #fff */
   --text-secondary: #8a8a8a; /* metadata, timestamps, captions */
-  --text-disabled: #808080;
+  --text-disabled: #8a8a8a;
 
   /* Structure */
   --border-hairline: rgba(237, 237, 237, 0.08);
@@ -135,7 +135,7 @@ html.dark,
   /* Text */
   --text-primary: #ededed;
   --text-secondary: #8a8a8a;
-  --text-disabled: #808080;
+  --text-disabled: #8a8a8a;
 
   /* Structure */
   --border-hairline: rgba(237, 237, 237, 0.08);

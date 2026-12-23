@@ -13,11 +13,11 @@ export function LandingFooter() {
           <div className="lg:col-span-6 space-y-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 font-serif text-2xl font-normal tracking-tight text-[var(--text-primary)] hover:opacity-80 transition-opacity"
+              className="inline-flex items-center gap-2 font-serif text-2xl font-normal tracking-tight text-[var(--text-primary)] hover:opacity-80 transition-opacity rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
               <StudyGroupLogo
                 size={24}
-                className="text-[var(--text-primary)]"
+                className="text-[var(--text-primary)] shrink-0"
               />
               <span>
                 StudyGroup<span className="font-normal opacity-60">+</span>
@@ -31,24 +31,24 @@ export function LandingFooter() {
 
           {/* Navigation Column (capped at 2 real links) */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-[var(--text-primary)]">
+            <h4 className="font-sans text-xs font-medium text-[var(--text-primary)]">
               Navigation
             </h4>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li>
                 <Link
                   href="/lounges"
-                  className="hover:text-[var(--text-primary)] transition-colors"
+                  className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                 >
-                  Study Groups Dashboard
+                  Study groups dashboard
                 </Link>
               </li>
               <li>
                 <Link
                   href="/"
-                  className="hover:text-[var(--text-primary)] transition-colors"
+                  className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                 >
-                  Home &amp; Overview
+                  Home and overview
                 </Link>
               </li>
             </ul>
@@ -56,24 +56,24 @@ export function LandingFooter() {
 
           {/* Account Column (capped at 2 real links) */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-[var(--text-primary)]">
+            <h4 className="font-sans text-xs font-medium text-[var(--text-primary)]">
               Account
             </h4>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li>
                 <Link
                   href="/profile"
-                  className="hover:text-[var(--text-primary)] transition-colors"
+                  className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                 >
-                  Profile &amp; Account Settings
+                  Profile and account settings
                 </Link>
               </li>
               <li>
                 <Link
                   href="/sign-in"
-                  className="hover:text-[var(--text-primary)] transition-colors"
+                  className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                 >
-                  Sign In
+                  Sign in
                 </Link>
               </li>
             </ul>
@@ -81,24 +81,23 @@ export function LandingFooter() {
         </div>
 
         {/* Legal & Status Bottom Bar (only real links and facts) */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[var(--text-secondary)]">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-sans text-[var(--text-secondary)]">
           <p>
             © 2026 StudyGroup+. Built with Next.js, Neon PostgreSQL, LiveKit,
             and Clerk.
           </p>
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex items-center gap-6 text-xs">
             <Link
               href="/lounges"
-              className="hover:text-[var(--text-primary)] transition-colors"
+              className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
-              Go to Dashboard
+              Go to dashboard
             </Link>
-            <span>•</span>
             <a
               href="#"
-              className="hover:text-[var(--text-primary)] transition-colors"
+              className="hover:text-[var(--text-primary)] transition-colors rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
-              Back to top ↑
+              Back to top
             </a>
           </div>
         </div>

@@ -308,15 +308,15 @@ export function AppHeader({}: AppHeaderProps) {
               }`
         }`}
       >
-        <div className="w-full px-6 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand Logo */}
-          <div className="flex items-center gap-4 shrink-0">
-            <Link href="/lounges" className="flex items-center gap-2 group">
+          <div className="flex items-center gap-3 shrink-0">
+            <Link href="/lounges" className="flex items-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)] rounded-[var(--radius-button)]">
               <StudyGroupLogo
                 size={24}
                 className="text-[var(--text-primary)] group-hover:opacity-80 transition-opacity shrink-0"
               />
-              <span className="font-serif text-2xl font-normal tracking-tight text-[var(--text-primary)] group-hover:opacity-80 transition-opacity whitespace-nowrap">
+              <span className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-[var(--text-primary)] group-hover:opacity-80 transition-opacity whitespace-nowrap">
                 StudyGroup<span className="italic font-normal">+</span>
               </span>
             </Link>
@@ -329,7 +329,7 @@ export function AppHeader({}: AppHeaderProps) {
               type="button"
               onClick={() => setIsPaletteOpen(true)}
               aria-label="Open command palette"
-              className="inline-flex items-center justify-between gap-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-xs py-2 px-2 sm:px-3 sm:w-56 md:w-64 lg:w-72 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-[border-color,color] duration-[var(--dur-fast)] font-sans cursor-pointer"
+              className="inline-flex items-center justify-between gap-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-xs py-2 px-2 sm:px-3 sm:w-56 md:w-64 lg:w-72 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-[border-color,color] duration-[var(--dur-fast)] font-sans cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <Search className="w-3.5 h-3.5 shrink-0" />
@@ -348,7 +348,7 @@ export function AppHeader({}: AppHeaderProps) {
                 type="button"
                 aria-label="Notifications"
                 onClick={() => setIsNotificationOpen(!isNotificationOpen)}
-                className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] rounded-[var(--radius-button)] transition-colors duration-[var(--dur-fast)] relative cursor-pointer"
+                className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] rounded-[var(--radius-button)] transition-colors duration-[var(--dur-fast)] relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
               >
                 <Bell className="w-4 h-4" />
                 {/* Unread count badge */}
@@ -360,7 +360,7 @@ export function AppHeader({}: AppHeaderProps) {
               </button>
 
               {isNotificationOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[var(--bg-overlay)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] shadow-xl z-50 font-sans text-xs overflow-hidden">
+                <div className="fixed inset-x-4 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-[var(--bg-overlay)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] shadow-xl z-50 font-sans text-xs overflow-hidden">
                   <div className="flex items-center justify-between p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] uppercase font-semibold">
@@ -390,7 +390,7 @@ export function AppHeader({}: AppHeaderProps) {
                         <p className="font-sans text-xs">
                           No notifications yet
                         </p>
-                        <p className="font-mono text-[0.625rem] text-[var(--text-disabled)] mt-1">
+                        <p className="font-mono text-[0.6875rem] text-[var(--text-secondary)] mt-1">
                           Updates on meetings and uploaded material will appear
                           here
                         </p>
@@ -422,7 +422,7 @@ export function AppHeader({}: AppHeaderProps) {
                                 >
                                   {n.title}
                                 </p>
-                                <span className="font-mono text-[0.625rem] text-[var(--text-disabled)] shrink-0">
+                                <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] shrink-0">
                                   {formatRelativeTime(n.createdAt)}
                                 </span>
                               </div>

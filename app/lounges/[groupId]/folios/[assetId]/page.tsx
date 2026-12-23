@@ -852,7 +852,7 @@ export default function FolioReaderPage() {
 
   if (isLoading) {
     return (
-      <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)]">
+      <RouteTransition className="min-h-screen bg-transparent flex flex-col font-sans text-[var(--text-primary)]">
         <AppHeader />
         <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-10 space-y-6">
           <div className="h-6 w-1/4 rounded-[var(--radius-button)] skeleton-shimmer" />
@@ -865,7 +865,7 @@ export default function FolioReaderPage() {
 
   if (error || !asset) {
     return (
-      <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)]">
+      <RouteTransition className="min-h-screen bg-transparent flex flex-col font-sans text-[var(--text-primary)]">
         <AppHeader />
         <main className="flex-1 max-w-2xl mx-auto px-4 py-16 text-center">
           <AlertCircle className="w-12 h-12 text-[var(--text-primary)] mx-auto mb-4" />
@@ -928,7 +928,7 @@ export default function FolioReaderPage() {
   const completedCount = checklist.filter((item) => item.completed).length;
 
   return (
-    <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
+    <RouteTransition className="min-h-screen bg-transparent flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
       {!isFocusMode && <AppHeader />}
 
       {/* Top Secondary Navigation Bar */}

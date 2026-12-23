@@ -51,7 +51,7 @@ export function ThemeToggle({
           ? "Dark mode active. Switch to light mode"
           : "Light mode active. Switch to dark mode"
       }
-      className={`relative inline-flex items-center justify-center rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors duration-[var(--dur-fast)] cursor-pointer select-none focus:outline-hidden focus:border-[var(--border-focus)] ${sizeClasses} ${className}`}
+      className={`relative inline-flex items-center justify-center rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors duration-[var(--dur-fast)] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)] ${sizeClasses} ${className}`}
     >
       <span className="relative flex items-center justify-center">
         <Sun

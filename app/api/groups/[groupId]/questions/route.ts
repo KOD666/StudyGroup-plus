@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DataPacket_Kind, RoomServiceClient } from "livekit-server-sdk";
+import { RoomServiceClient } from "livekit-server-sdk";
 import { requireAuth } from "@/lib/auth";
 import { getLiveKitConfig, toLiveKitHttpUrl } from "@/lib/livekit";
 import { isGroupMember } from "@/lib/permissions";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import { QUESTION_MAX_LENGTH, QUESTION_RATE_LIMIT } from "@/lib/question-packet";
+import { UUID_RE, fail } from "@/lib/study-api";
 import { parseJsonObject } from "@/lib/utils";
 
 // POST /api/groups/[groupId]/questions - relay a question to the lounge's live room
@@ -16,6 +17,8 @@ export async function POST(
   if (!authResult.success) return authResult.response;
   const { userId, user } = authResult.context;
   const { groupId } = await params;
+
+  if (!UUID_RE.test(groupId)) return fail(400, "Invalid lounge id");
 
   const limit = await checkRateLimit(
     `fly_question:${userId}`,
@@ -53,12 +56,7 @@ export async function POST(
       toLiveKitHttpUrl(url),
       apiKey,
       apiSecret
-    ).sendData(
-      groupId,
-      new TextEncoder().encode(JSON.stringify(packet)),
-      DataPacket_Kind.RELIABLE,
-      {}
-    );
+    ).updateRoomMetadata(groupId, JSON.stringify(packet));
     return NextResponse.json({ id: packet.id }, { status: 201 });
   } catch (error) {
     console.error("Failed to send question to room:", error);

@@ -404,7 +404,7 @@ export default function LoungeWorkspacePage() {
 
   if (isLoading) {
     return (
-      <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
+      <RouteTransition className="bg-transparent flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
         <AppHeader />
         <main className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-10 space-y-8">
           <div className="h-6 w-1/4 rounded-[var(--radius-button)] skeleton-shimmer" />
@@ -420,7 +420,7 @@ export default function LoungeWorkspacePage() {
 
   if (error || !group) {
     return (
-      <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
+      <RouteTransition className="bg-transparent flex flex-col font-sans min-h-screen text-[var(--text-primary)]">
         <AppHeader />
         <main className="flex-1 max-w-2xl mx-auto px-4 py-16 text-center">
           <AlertCircle className="w-12 h-12 text-[var(--text-primary)] mx-auto mb-4" />
@@ -448,7 +448,7 @@ export default function LoungeWorkspacePage() {
   const isCreator = callerRole === "creator";
 
   return (
-    <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans min-h-screen text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
+    <RouteTransition className="bg-transparent flex flex-col font-sans min-h-screen text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
       <AppHeader />
 
       <main
@@ -500,11 +500,11 @@ export default function LoungeWorkspacePage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {activeSession ? (
               <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
-                <span className="text-[var(--accent-live)] font-semibold">
+                <span className="text-[var(--text-primary)] font-semibold">
                   Live meeting in progress
                 </span>
               </div>
@@ -538,7 +538,7 @@ export default function LoungeWorkspacePage() {
                 onClick={handleStartMeeting}
                 className={`magnetic-cta px-4 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] active:scale-[0.97] transition-[background-color,color,transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] shadow-none flex items-center gap-2 cursor-pointer disabled:opacity-70 ${
                   activeSession
-                    ? "bg-[var(--accent-live)] text-white hover:opacity-90"
+                    ? "bg-[var(--accent-live)] text-[#0a0a0a] hover:opacity-90"
                     : "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90"
                 }`}
               >
@@ -686,7 +686,7 @@ export default function LoungeWorkspacePage() {
               </div>
 
               {/* Filter Tabs (§5, §6.2): Animated active pill + sequential cross-fade */}
-              <div className="flex items-center gap-1 p-1 bg-[var(--bg-inset)] rounded-[var(--radius-button)] border border-[var(--border-hairline)] text-xs font-mono">
+              <div className="flex items-center gap-1 p-1 bg-[var(--bg-inset)] rounded-[var(--radius-button)] border border-[var(--border-hairline)] text-xs font-mono max-w-full overflow-x-auto">
                 {[
                   { key: "all", label: `All (${assets.length})` },
                   { key: "md", label: "Notes" },
@@ -1147,7 +1147,7 @@ export default function LoungeWorkspacePage() {
                   type="submit"
                   aria-label="Send message"
                   disabled={isSendingMessage || !chatInput.trim()}
-                  className="p-2 bg-[var(--invert-bg)] hover:bg-white text-[var(--invert-text)] rounded-[var(--radius-button)] transition-colors duration-[var(--dur-fast)] shrink-0 cursor-pointer disabled:opacity-50"
+                  className="p-2 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] rounded-[var(--radius-button)] transition-[background-color,opacity] duration-[var(--dur-fast)] shrink-0 cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

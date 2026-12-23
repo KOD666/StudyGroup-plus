@@ -225,7 +225,7 @@ export default function LoungesDashboardPage() {
   };
 
   return (
-    <RouteTransition className="bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] min-h-screen">
+    <RouteTransition className="bg-transparent flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] min-h-screen">
       <AppHeader activeLoungesCount={groups.length} />
 
       <div className="flex-1 w-full px-6 sm:px-8 lg:px-10 xl:px-12 py-8 sm:py-10 flex gap-8 xl:gap-10 items-start">
@@ -340,7 +340,7 @@ export default function LoungesDashboardPage() {
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-3 max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-2 px-2 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[var(--accent-live-wash)] text-[var(--accent-live)] font-mono text-xs uppercase tracking-wider font-semibold">
+                    <span className="inline-flex items-center gap-2 px-2 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[var(--accent-live-wash)] text-[var(--text-primary)] font-mono text-xs font-medium">
                       <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
                       Live Study Room Active
                     </span>

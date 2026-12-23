@@ -111,22 +111,22 @@ void main() {
   vec3 col = uBg;
 
   if (uIsDark > 0.5) {
-    // Obsidian ground with delicate chalk ink diffusion
-    float baseStrength = smoothstep(0.28, 0.90, wash);
-    col = mix(col, uMuted, baseStrength * 0.095);
-    col = mix(col, uInk, smoothstep(0.52, 0.96, wash) * 0.068);
-    col = mix(col, uInk, edge * 0.055);
-    col = mix(col, uInk, ptrHalo * 0.045);
-    col = mix(col, uAccent, smoothstep(0.76, 0.98, field * poolA) * 0.022);
+    // Obsidian ground with calm chalk ink diffusion
+    float baseStrength = smoothstep(0.24, 0.88, wash);
+    col = mix(col, uMuted, baseStrength * 0.18);
+    col = mix(col, uInk, smoothstep(0.48, 0.94, wash) * 0.14);
+    col = mix(col, uInk, edge * 0.10);
+    col = mix(col, uInk, ptrHalo * 0.085);
+    col = mix(col, uAccent, smoothstep(0.72, 0.96, field * poolA) * 0.055);
   } else {
     // Riso archival paper with indigo ink wash
-    float baseStrength = smoothstep(0.24, 0.90, wash);
-    col = mix(col, uMuted, baseStrength * 0.11);
-    col = mix(col, uInk, smoothstep(0.46, 0.95, wash) * 0.082);
-    col = mix(col, uInk, edge * 0.062);
-    col = mix(col, uInk, ptrHalo * 0.038);
+    float baseStrength = smoothstep(0.20, 0.88, wash);
+    col = mix(col, uMuted, baseStrength * 0.20);
+    col = mix(col, uInk, smoothstep(0.42, 0.92, wash) * 0.15);
+    col = mix(col, uInk, edge * 0.11);
+    col = mix(col, uInk, ptrHalo * 0.075);
     // Faint warm vermilion bleed where ink pools overlap
-    col = mix(col, uAccent, smoothstep(0.72, 0.98, field * poolB) * 0.032);
+    col = mix(col, uAccent, smoothstep(0.68, 0.96, field * poolB) * 0.065);
   }
 
   // Subtle paper/film tooth (static under reduced motion)
@@ -218,15 +218,15 @@ export function createInkInWaterFallback2D(
       const grad = ctx.createRadialGradient(cx, cy, radius * 0.04, cx, cy, radius);
       if (palette.isDark) {
         const rgb = pool.warm ? palette.accentWarmRgb : palette.textPrimaryRgb;
-        const alpha = pool.warm ? 0.03 : 0.065;
+        const alpha = pool.warm ? 0.065 : 0.13;
         grad.addColorStop(0, rgba(rgb, alpha));
-        grad.addColorStop(0.55, rgba(palette.textSecondaryRgb, 0.028));
+        grad.addColorStop(0.55, rgba(palette.textSecondaryRgb, 0.06));
         grad.addColorStop(1, rgba(palette.bgPrimaryRgb, 0));
       } else {
         const rgb = pool.warm ? palette.accentWarmRgb : palette.textPrimaryRgb;
-        const alpha = pool.warm ? 0.032 : 0.072;
+        const alpha = pool.warm ? 0.07 : 0.14;
         grad.addColorStop(0, rgba(rgb, alpha));
-        grad.addColorStop(0.55, rgba(palette.textSecondaryRgb, 0.034));
+        grad.addColorStop(0.55, rgba(palette.textSecondaryRgb, 0.07));
         grad.addColorStop(1, rgba(palette.bgPrimaryRgb, 0));
       }
 
@@ -470,8 +470,6 @@ export function createInkInWaterRenderer(
         context.deleteProgram(program);
         context.deleteShader(vert);
         context.deleteShader(frag);
-        const loseExt = context.getExtension("WEBGL_lose_context");
-        loseExt?.loseContext();
       }
     },
   };

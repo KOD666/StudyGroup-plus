@@ -16,6 +16,8 @@ export interface RouteTransitionProps {
  * - SSR-visible: curtain defaults to scaleY(0) and content renders at opacity 1
  * - Reduced motion fallback: calm 150ms opacity fade, curtain skipped
  */
+let hasCompletedInitialMount = false;
+
 export function RouteTransition({
   children,
   className = "",
@@ -25,13 +27,18 @@ export function RouteTransition({
 
   useEffect(() => {
     const curtain = curtainRef.current;
+    // Skip full-screen curtain on first document load so LCP is never masked.
+    if (!hasCompletedInitialMount) {
+      hasCompletedInitialMount = true;
+      return;
+    }
     if (!curtain || shouldReduceMotion) return;
 
     const controls = animate(
       curtain,
       { scaleY: [1, 0] },
       {
-        duration: 0.55,
+        duration: 0.35,
         ease: [0.65, 0, 0.35, 1],
       }
     );

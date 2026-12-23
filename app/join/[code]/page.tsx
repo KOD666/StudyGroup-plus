@@ -87,7 +87,7 @@ export default function JoinGroupPage() {
   }, [isLoaded, isSignedIn, code, router]);
 
   return (
-    <RouteTransition className="min-h-screen bg-[var(--bg-primary)] flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
+    <RouteTransition className="min-h-screen bg-transparent flex flex-col font-sans text-[var(--text-primary)] selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)]">
       <AppHeader />
 
       <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">

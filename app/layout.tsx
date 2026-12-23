@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
+import { MotionConfig } from "framer-motion";
 import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { BackgroundEngine } from "@/components/backgrounds/BackgroundEngine";
@@ -87,14 +88,16 @@ export default async function RootLayout({
           />
         </head>
         <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--invert-bg)] selection:text-[var(--invert-text)] overflow-x-clip">
-          <ThemeProvider>
-            <BackgroundEngine />
-            <SmoothScrollProvider>
-              <CustomCursor />
-              <div className="relative z-10">{children}</div>
-              <Toaster />
-            </SmoothScrollProvider>
-          </ThemeProvider>
+          <MotionConfig reducedMotion="user">
+            <ThemeProvider>
+              <BackgroundEngine />
+              <SmoothScrollProvider>
+                <CustomCursor />
+                <div className="relative z-10">{children}</div>
+                <Toaster />
+              </SmoothScrollProvider>
+            </ThemeProvider>
+          </MotionConfig>
         </body>
       </html>
     </ClerkProvider>

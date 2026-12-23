@@ -54,18 +54,20 @@ export async function setSharingHeat(groupId: string, userId: string, share: boo
     await db.insert(readingHeatOptins).values({ groupId, userId }).onConflictDoNothing();
     return;
   }
-  await db
-    .delete(readingHeatOptins)
-    .where(and(eq(readingHeatOptins.groupId, groupId), eq(readingHeatOptins.userId, userId)));
-  await db.delete(readingHeat).where(
-    and(
-      eq(readingHeat.userId, userId),
-      inArray(
-        readingHeat.assetId,
-        db.select({ id: assets.id }).from(assets).where(eq(assets.groupId, groupId))
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(readingHeatOptins)
+      .where(and(eq(readingHeatOptins.groupId, groupId), eq(readingHeatOptins.userId, userId)));
+    await tx.delete(readingHeat).where(
+      and(
+        eq(readingHeat.userId, userId),
+        inArray(
+          readingHeat.assetId,
+          tx.select({ id: assets.id }).from(assets).where(eq(assets.groupId, groupId))
+        )
       )
-    )
-  );
+    );
+  });
 }
 
 /**

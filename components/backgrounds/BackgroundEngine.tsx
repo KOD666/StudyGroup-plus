@@ -363,7 +363,7 @@ export function BackgroundEngine() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 85% 75% at 50% 45%, color-mix(in srgb, var(--bg-primary) 26%, transparent) 0%, color-mix(in srgb, var(--bg-primary) 8%, transparent) 100%)",
+            "radial-gradient(ellipse 85% 75% at 50% 45%, color-mix(in srgb, var(--bg-primary) 12%, transparent) 0%, color-mix(in srgb, var(--bg-primary) 3%, transparent) 100%)",
         }}
       />
     </div>

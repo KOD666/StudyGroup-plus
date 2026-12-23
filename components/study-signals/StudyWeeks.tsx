@@ -22,15 +22,23 @@ export function StudyWeeks({ groupId }: { groupId: string }) {
   const [weeks, setWeeks] = useState<Week[] | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => {
+  const load = useCallback((signal?: AbortSignal) => {
     setFailed(false);
-    fetch(`/api/groups/${groupId}/attendance`)
+    fetch(`/api/groups/${groupId}/attendance`, { signal })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data: { weeks: Week[] }) => setWeeks(data.weeks))
-      .catch(() => setFailed(true));
+      .then((data: { weeks: Week[] }) => {
+        if (!signal?.aborted) setWeeks(data.weeks);
+      })
+      .catch(() => {
+        if (!signal?.aborted) setFailed(true);
+      });
   }, [groupId]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   const max = Math.max(1, ...(weeks ?? []).map((w) => w.myMinutes));
 
@@ -48,7 +56,7 @@ export function StudyWeeks({ groupId }: { groupId: string }) {
       {failed ? (
         <p role="alert" className="text-xs text-[var(--text-secondary)]">
           Could not load your study weeks.{" "}
-          <button type="button" onClick={load} className="underline cursor-pointer">
+          <button type="button" onClick={() => load()} className="underline cursor-pointer">
             Retry
           </button>
         </p>
@@ -61,7 +69,7 @@ export function StudyWeeks({ groupId }: { groupId: string }) {
       ) : (
         <ol className="space-y-2 font-mono text-[0.6875rem] tabular-nums text-[var(--text-secondary)]">
           {weeks.map((week) => (
-            <li key={week.weekStart} className="grid grid-cols-[4rem_1fr_auto] items-center gap-3">
+            <li key={week.weekStart} className="grid grid-cols-[auto_1fr] sm:grid-cols-[4rem_1fr_auto] items-center gap-x-3 gap-y-1">
               <span>{label(week.weekStart)}</span>
               <span aria-hidden="true" className="h-2 bg-[var(--bg-inset)] rounded-full overflow-hidden">
                 <span
@@ -69,7 +77,7 @@ export function StudyWeeks({ groupId }: { groupId: string }) {
                   style={{ transform: `scaleX(${week.myMinutes / max})` }}
                 />
               </span>
-              <span className="text-right">
+              <span className="col-span-2 sm:col-span-1 text-left sm:text-right">
                 {duration(week.myMinutes)}, {week.myDays} of {week.loungeDays} lounge days
               </span>
             </li>

@@ -1,13 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const sendData = vi.fn();
+const updateRoomMetadata = vi.fn();
 vi.mock("livekit-server-sdk", () => ({
   AccessToken: class {},
   ServerError: class extends Error {},
-  DataPacket_Kind: { RELIABLE: 0 },
   RoomServiceClient: class {
-    sendData = sendData;
+    updateRoomMetadata = updateRoomMetadata;
   },
 }));
 vi.mock("@/lib/auth", () => ({
@@ -28,29 +27,34 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { parseQuestionPacket } from "@/lib/question-packet";
 import { magnifyScale } from "@/components/room/useDockMagnify";
 
-const post = (body: unknown) =>
+const GROUP_ID = "11111111-1111-4111-8111-111111111111";
+
+const post = (body: unknown, groupId = GROUP_ID) =>
   POST(
-    new NextRequest("http://localhost/api/groups/grp-1/questions", {
+    new NextRequest(`http://localhost/api/groups/${groupId}/questions`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
-    { params: Promise.resolve({ groupId: "grp-1" }) }
+    { params: Promise.resolve({ groupId }) }
   );
-
-const encode = (data: unknown) =>
-  new TextEncoder().encode(JSON.stringify(data));
 
 describe("POST /api/groups/[groupId]/questions", () => {
   beforeEach(() => {
-    sendData.mockReset();
+    updateRoomMetadata.mockReset();
     vi.mocked(isGroupMember).mockResolvedValue(true);
     vi.mocked(checkRateLimit).mockResolvedValue({ success: true } as never);
+  });
+
+  it("rejects non-UUID lounge ids with 400", async () => {
+    expect((await post({ text: "hi" }, "not-a-uuid")).status).toBe(400);
+    expect(isGroupMember).not.toHaveBeenCalled();
+    expect(updateRoomMetadata).not.toHaveBeenCalled();
   });
 
   it("rejects non-members without sending", async () => {
     vi.mocked(isGroupMember).mockResolvedValue(false);
     expect((await post({ text: "hi" })).status).toBe(403);
-    expect(sendData).not.toHaveBeenCalled();
+    expect(updateRoomMetadata).not.toHaveBeenCalled();
   });
 
   it("rate limits per user without sending", async () => {
@@ -60,22 +64,22 @@ describe("POST /api/groups/[groupId]/questions", () => {
       "fly_question:user-1",
       expect.anything()
     );
-    expect(sendData).not.toHaveBeenCalled();
+    expect(updateRoomMetadata).not.toHaveBeenCalled();
   });
 
   it("rejects empty, oversized and non-string text", async () => {
     for (const text of ["  ", "x".repeat(201), 5]) {
       expect((await post({ text })).status).toBe(400);
     }
-    expect(sendData).not.toHaveBeenCalled();
+    expect(updateRoomMetadata).not.toHaveBeenCalled();
   });
 
   it("sends to the group's room with server-derived identity", async () => {
     const res = await post({ text: " Why? ", askerName: "Mallory" });
     expect(res.status).toBe(201);
-    const [room, bytes] = sendData.mock.calls[0] ?? [];
-    expect(room).toBe("grp-1");
-    expect(parseQuestionPacket(bytes)).toMatchObject({
+    const [room, metadata] = updateRoomMetadata.mock.calls[0] ?? [];
+    expect(room).toBe(GROUP_ID);
+    expect(parseQuestionPacket(metadata)).toMatchObject({
       askerId: "user-1",
       askerName: "Alice",
       text: "Why?",
@@ -92,12 +96,8 @@ describe("parseQuestionPacket", () => {
     text: "Why?",
   };
 
-  it("ignores packets published by a participant", () => {
-    expect(parseQuestionPacket(encode(good), { identity: "u" })).toBeNull();
-  });
-
   it("rejects malformed payloads", () => {
-    expect(parseQuestionPacket(new TextEncoder().encode("{"))).toBeNull();
+    expect(parseQuestionPacket("{")).toBeNull();
     for (const bad of [
       null,
       { ...good, type: "chat" },
@@ -105,7 +105,7 @@ describe("parseQuestionPacket", () => {
       { ...good, text: "x".repeat(201) },
       { ...good, askerName: 4 },
     ]) {
-      expect(parseQuestionPacket(encode(bad))).toBeNull();
+      expect(parseQuestionPacket(JSON.stringify(bad))).toBeNull();
     }
   });
 });
