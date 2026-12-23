@@ -56,6 +56,7 @@ work.md
 GUIDE.md
 
 # Local-only folders (not tracked in Git)
+/.jury/
 /scratch/
 
 # Eval gold data & past papers (never commit copyrighted material)
