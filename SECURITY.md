@@ -22,7 +22,7 @@ Reviewed 2026-12-22 at commit `b9bac1b` by reading selected code. This is not a 
 | F1 | `SEC-HIGH` | `POST /api/assets` checked `uploadToken` only if sent, and accepted `chat/` and `transcripts/` keys without rejecting duplicate keys | **Fixed on `hardening` (`cb94664`)**: `uploadToken` required, `assets/` prefix enforced, unique registered key enforced, tests added |
 | F2 | `SEC-MEDIUM` | Upload size was checked from client claim; presigned R2 URL did not enforce size before indexing | **Fixed on `hardening` (`cb94664`)**: Post-upload object size and content verification implemented with cleanup on mismatch |
 | F3 | `SEC-MEDIUM` | Rate limits lived in one server instance's memory | **Fixed on `hardening` (`61b6f1f`)**: Shared PostgreSQL `rate_limits` store via `lib/ratelimit.ts`. Note: `drizzle/0011_add_rate_limits.sql` still awaits `npm run db:migrate` on the live DB |
-| F4 | `SEC-MEDIUM` | `npm audit` reports 16 vulnerabilities (11 high, 1 critical) | **Open (pending S8)**: `npm audit fix` and major Next / Excalidraw dependency upgrades await dependency check/approval |
+| F4 | `SEC-MEDIUM` | `npm audit` originally reported 31 vulnerabilities (11 high, 4 critical) | **Partially fixed on `rag-accuracy` (S8)**: non-breaking `npm audit fix` resolved 10 advisories (`cross-spawn 7.1.2`, `vite 7.3.8`, `source-map-js 1.3.0`, `minimatch 11.0.22`, `brace-expansion 5.1.6`, `semver 6.3.2`, `@typescript-eslint/* 8.77.0`). Remaining 21 (2 low, 7 moderate, 10 high, 2 critical) are deferred dev/major advisories — see **Section 10** |
 | F5 | `SEC-MEDIUM` | CSP allowed `'unsafe-inline'` scripts | **Fixed on `hardening` (`61a8fa1`)**: Per-request nonce CSP in `middleware.ts`, `lib/csp.ts`, and `app/layout.tsx` |
 | F6 | `SEC-MEDIUM` | Removing a member did not disconnect them from a live room; room token lasted up to 1 hour | **Fixed on `hardening` (`e270d9c`)**: Removed members disconnected from LiveKit and token TTL shortened |
 | F7 | `SEC-LOW` | Storage signing fell back to `CLERK_SECRET_KEY` | **Fixed on `hardening`**: `lib/storage-security.ts` now requires dedicated `STORAGE_SIGNING_SECRET` outside `development`/`test` (documented in `.env.example`) |
@@ -95,3 +95,14 @@ Reviewed on branch `hardening` (starting from commit `b9bac1b`):
 - **Free-tier terms:** Under Google's Gemini API free-tier terms, unpaid/free-tier API inputs and outputs may be used by Google to improve Google products (including human review of disconnected data). Do not send `DATA-RESTRICTED` secrets; API keys and chunk text are never logged on failure.
 - **User disclosure:** The document upload modal (`components/lounges/UploadAssetModal.tsx`) displays a concise notice informing users before upload that excerpts may be processed under Google's Gemini API free-tier terms when free-tier embeddings are active.
 - **Opt-out & graceful degradation:** Set `DISABLE_GEMINI_EMBEDDINGS=true` (or omit `GEMINI_API_KEY`) to disable all Gemini embedding requests. Document indexing (`lib/rag/indexer.ts`) stores `embedding = null` when embeddings are disabled, rate-limited (`429`), or failing, ensuring keyword (BM25) search continues to work uninterrupted.
+
+## 10. Accepted / deferred dependency advisories (S8, review by 2027-01-31)
+
+Non-breaking `npm audit fix` was applied (reducing advisories from 31 to 21; **0 critical runtime dependencies**). The remaining advisories are deferred because npm's automatic remediation proposes either breaking major upgrades or **downgrades**:
+
+| Package | Severity | Proposed fix | Why deferred / mitigation |
+|---|---|---|---|
+| `vitest` (`tinypool`, `@vitest/mocker`) | Critical (2), Moderate (1) | Major bump `vitest@5.1.2` | **Dev/test-only** (`devDependencies`); never shipped to production or exposed to untrusted input. Revisit in a dedicated test-tooling PR. |
+| `drizzle-kit` (`esbuild`, `@esbuild-kit/*`) | Moderate (4) | **Downgrade** `0.31` → `0.18.1` | **Dev CLI only**; do not downgrade. Only runs locally/manually for schema migrations. |
+| `next` (`postcss`) | High (1), Moderate (1) | Major bump `next@16.5.3` | Build-time CSS parser (no untrusted user CSS processed in production). Next 16 upgrade needs dedicated migration (`next lint` removed, middleware/CSP/Clerk re-verification). |
+| `@excalidraw/excalidraw` (`nanoid`, `lodash-es`, `chevrotain*`, `langium`, `mermaid`, `katex`) | High (9), Moderate (1), Low (2) | **Downgrade** `0.18.1` → `0.17.6` | Do not downgrade. Client-only whiteboard; Mermaid/KaTeX/Chevrotain are internal transitive deps not exposed to server execution. Track upstream Excalidraw release. |
