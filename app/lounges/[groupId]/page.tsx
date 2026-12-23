@@ -28,6 +28,8 @@ import { UploadAssetModal } from "@/components/lounges/UploadAssetModal";
 import { MemberAccessModal } from "@/components/lounges/MemberAccessModal";
 import { InviteModal } from "@/components/lounges/InviteModal";
 import { LoungeSettingsModal } from "@/components/lounges/LoungeSettingsModal";
+import { AvatarFan } from "@/components/hover/AvatarFan";
+import { DogEar } from "@/components/hover/DogEar";
 import { LoungeCover } from "@/components/lounges/LoungeCover";
 import { ScheduleMeetingModal } from "@/components/lounge/ScheduleMeetingModal";
 import { EmojiPickerButton } from "@/components/chat/EmojiPickerButton";
@@ -471,7 +473,7 @@ export default function LoungeWorkspacePage() {
             <button
               type="button"
               onClick={() => setMeetingEndedNotice(false)}
-              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-mono cursor-pointer px-2.5 py-1 rounded-[var(--radius-button)] hover:bg-[var(--bg-inset)] transition-colors"
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-mono cursor-pointer px-2 py-1 rounded-[var(--radius-button)] hover:bg-[var(--bg-inset)] transition-colors"
             >
               Dismiss
             </button>
@@ -521,7 +523,7 @@ export default function LoungeWorkspacePage() {
                     setEditingScheduledSession(null);
                     setIsScheduleModalOpen(true);
                   }}
-                  className="px-3 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] border border-[var(--border-hairline)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer shadow-none"
+                  className="px-3 py-2 rounded-[var(--radius-button)] font-sans text-xs font-semibold uppercase tracking-[0.04em] border border-[var(--border-hairline)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] transition-colors flex items-center gap-2 cursor-pointer shadow-none"
                 >
                   <Calendar className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                   <span>Schedule</span>
@@ -593,7 +595,7 @@ export default function LoungeWorkspacePage() {
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
                 title="Configure lounge YouTube channel / stream"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)] text-xs font-mono transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-2 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)] text-xs font-mono transition-colors cursor-pointer"
               >
                 <Settings className="w-3 h-3" />
                 <span>{group.youtubeUrl ? "Edit Channel" : "Set Channel"}</span>
@@ -604,17 +606,13 @@ export default function LoungeWorkspacePage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             {/* Member Avatars */}
             <div className="flex items-center gap-3">
-              <div className="flex -space-x-2 overflow-hidden">
-                {members.slice(0, 5).map((m) => (
-                  <div
-                    key={m.userId}
-                    className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--bg-elevated)] text-[0.6875rem] font-mono font-semibold text-[var(--text-primary)] ring-2 ring-[var(--bg-primary)] border border-[var(--border-hairline)]"
-                    title={`${m.name} (${m.role})`}
-                  >
-                    {m.name.substring(0, 2).toUpperCase()}
-                  </div>
-                ))}
-              </div>
+              <AvatarFan
+                members={members.slice(0, 5).map((m) => ({
+                  id: m.userId,
+                  name: m.name,
+                  role: m.role,
+                }))}
+              />
 
               <span className="text-xs text-[var(--text-secondary)] font-sans">
                 <strong className="text-[var(--text-primary)] font-medium">
@@ -633,7 +631,7 @@ export default function LoungeWorkspacePage() {
                   rel="noopener noreferrer"
                   aria-label="Open YouTube live stream or video in new tab"
                   title="Watch on YouTube (opens in new tab)"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-overlay)] text-xs font-sans font-medium transition-colors duration-[var(--dur-fast)] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-overlay)] text-xs font-sans font-medium transition-colors duration-[var(--dur-fast)] cursor-pointer"
                 >
                   <YouTubeIcon className="w-3.5 h-3.5 text-[var(--text-primary)]" />
                   <span>YouTube</span>
@@ -788,8 +786,9 @@ export default function LoungeWorkspacePage() {
                             isLocked ? "cursor-not-allowed" : ""
                           }`}
                         >
-                          <div className="p-5 sm:p-6">
-                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                          <div className="relative p-5 sm:p-6">
+                            <DogEar id={asset.id} title={asset.title} />
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3 pr-8">
                               <div className="flex items-center gap-2">
                                 <Badge variant="neutral">{badgeText}</Badge>
                                 <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -804,7 +803,7 @@ export default function LoungeWorkspacePage() {
                               {/* Restricted document lock with shake feedback (§6.2) */}
                               {isLocked && (
                                 <span
-                                  className={`font-mono text-xs text-[var(--text-secondary)] flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] ${
+                                  className={`font-mono text-xs text-[var(--text-secondary)] flex items-center gap-2 px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] ${
                                     isShaking ? "animate-restricted-shake" : ""
                                   }`}
                                 >
@@ -847,7 +846,7 @@ export default function LoungeWorkspacePage() {
                                     href={`/lounges/${groupId}/folios/${asset.id}`}
                                   >
                                     <Button
-                                      variant="primary"
+                                      variant="secondary"
                                       size="sm"
                                       icon={
                                         <BookOpen className="w-3.5 h-3.5" />
@@ -1040,14 +1039,14 @@ export default function LoungeWorkspacePage() {
 
             {/* Synchronous Chat Stream (§6.2 Native scroll, 8px rise+fade, own messages right) */}
             <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] flex flex-col overflow-hidden">
-              <div className="px-5 py-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] flex items-center justify-between">
+              <div className="px-5 py-4 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                   <h4 className="font-mono text-xs uppercase tracking-[0.06em] text-[var(--text-primary)]">
                     Group Chat
                   </h4>
                 </div>
-                <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] flex items-center gap-1.5">
+                <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-primary)]" />
                   {members.length} Online
                 </span>
@@ -1100,7 +1099,7 @@ export default function LoungeWorkspacePage() {
                           <span>{time}</span>
                         </div>
                         <div
-                          className={`p-2.5 rounded-[var(--radius-button)] text-xs max-w-[85%] leading-relaxed ${
+                          className={`p-2 rounded-[var(--radius-button)] text-xs max-w-[85%] leading-relaxed ${
                             isSelf
                               ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans"
                               : "bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)] font-sans"

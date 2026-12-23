@@ -99,6 +99,20 @@
       "when": 1797959878194,
       "tag": "0013_add_chunk_embeddings",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797959978194,
+      "tag": "0014_add_user_preferences_and_group_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798025023084,
+      "tag": "0015_add_study_signals",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { NoteAgeChip, useReviewDates } from "@/components/study-signals/useNoteAges";
+import { setInkOrigin } from "@/components/hover/ink";
 import Link from "next/link";
 import {
   FileText,
@@ -73,6 +75,7 @@ export function FilesTable({
   onRetryIndex,
   retryingAssetId,
 }: FilesTableProps) {
+  const reviewDates = useReviewDates(groupId);
   if (isLoading) {
     return <TableRowsSkeleton rows={4} columns={6} label="Loading lounge files" />;
   }
@@ -110,30 +113,37 @@ export function FilesTable({
               <tr
                 key={file.id}
                 style={{ "--sg-i": idx } as React.CSSProperties}
-                className="sg-rise-in hover:bg-[var(--bg-inset)]/40 transition-colors group"
+                className="sg-rise-in sg-ink group"
+                onPointerEnter={setInkOrigin}
+                onPointerDown={setInkOrigin}
               >
                 {/* File Title & Icon */}
-                <td className="py-3.5 px-4 font-medium text-[var(--text-primary)]">
+                <td className="py-4 px-4 font-medium text-[var(--text-primary)]">
                   <Link
                     href={viewerUrl}
-                    className="flex items-center gap-2.5 hover:text-[var(--text-primary)] hover:underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:underline"
+                    className="flex items-center gap-2 hover:text-[var(--text-primary)] hover:underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:underline"
                   >
                     <BadgeIcon className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors flex-shrink-0" />
                     <span className="truncate max-w-[200px] sm:max-w-xs md:max-w-md">
                       {file.title}
                     </span>
                   </Link>
+                  {reviewDates && (file.fileType === "md" || file.fileType === "transcript") && (
+                    <div className="mt-2 pl-6">
+                      <NoteAgeChip createdAt={file.createdAt} reviewedAt={reviewDates.get(file.id)} />
+                    </div>
+                  )}
                   {(file.indexStatus === "pending" ||
                     file.indexStatus === "indexing") && (
-                    <div className="mt-1.5 pl-6">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-secondary)]">
+                    <div className="mt-2 pl-6">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-secondary)]">
                         Indexing…
                       </span>
                     </div>
                   )}
                   {file.indexStatus === "failed" && (
-                    <div className="mt-1.5 pl-6 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hover)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-primary)]">
+                    <div className="mt-2 pl-6 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hover)] font-mono text-[0.625rem] uppercase tracking-[0.02em] text-[var(--text-primary)]">
                         Index failed
                       </span>
                       {file.indexError && (
@@ -159,19 +169,19 @@ export function FilesTable({
                 </td>
 
                 {/* Type Badge */}
-                <td className="py-3.5 px-4">
+                <td className="py-4 px-4">
                   <Badge variant={badge.variant}>
                     {badge.label}
                   </Badge>
                 </td>
 
                 {/* Size */}
-                <td className="py-3.5 px-4 font-mono text-[var(--text-secondary)]">
+                <td className="py-4 px-4 font-mono text-[var(--text-secondary)]">
                   {formatBytes(file.sizeBytes)}
                 </td>
 
                 {/* Uploader */}
-                <td className="py-3.5 px-4">
+                <td className="py-4 px-4">
                   <div className="flex items-center gap-2">
                     <div className="w-5 h-5 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center font-mono text-[0.625rem] text-[var(--text-secondary)]">
                       {(file.uploaderName || "U").substring(0, 2).toUpperCase()}
@@ -183,13 +193,13 @@ export function FilesTable({
                 </td>
 
                 {/* Upload Date */}
-                <td className="py-3.5 px-4 font-mono text-[var(--text-secondary)]">
+                <td className="py-4 px-4 font-mono text-[var(--text-secondary)]">
                   {formatDate(file.createdAt)}
                 </td>
 
                 {/* Actions */}
-                <td className="py-3.5 px-4 text-right">
-                  <div className="inline-flex items-center justify-end gap-1.5">
+                <td className="py-4 px-4 text-right">
+                  <div className="inline-flex items-center justify-end gap-2">
                     {onConvertToMarkdown &&
                       (file.fileType.toLowerCase() === "pdf" ||
                         file.fileType.toLowerCase() === "pptx") && (
@@ -198,7 +208,7 @@ export function FilesTable({
                           onClick={() => onConvertToMarkdown(file)}
                           title="Convert to Markdown"
                           aria-label={`Convert ${file.title} to Markdown`}
-                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)] cursor-pointer"
+                          className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)] cursor-pointer"
                         >
                           <FileCode2 className="w-3.5 h-3.5" />
                         </button>
@@ -207,7 +217,7 @@ export function FilesTable({
                     <Link
                       href={viewerUrl}
                       title="Open in Document Viewer"
-                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
+                      className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </Link>
@@ -216,7 +226,7 @@ export function FilesTable({
                       href={downloadUrl}
                       download
                       title="Download File"
-                      className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
+                      className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--border-focus)]"
                     >
                       <Download className="w-3.5 h-3.5" />
                     </a>

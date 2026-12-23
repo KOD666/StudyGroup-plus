@@ -13,6 +13,8 @@ import {
   HelpCircle,
 } from "lucide-react";
 
+import { PenUnderline } from "@/components/hover/PenUnderline";
+
 interface WorkspaceSidebarProps {
   /** Active view highlighted in the sidebar ("overview" | "files" | "profile") */
   activeView?: "overview" | "files" | "profile";
@@ -70,7 +72,7 @@ export function WorkspaceSidebar({
               type="button"
               data-magnetic
               onClick={onCreateGroup}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
+              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] cursor-pointer flex items-center justify-center gap-2 shadow-none"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Group</span>
@@ -81,7 +83,7 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={onJoinGroup}
-              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-none"
+              className="w-full py-2 px-3 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-none"
             >
               <KeyRound className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
               <span>Join with Code</span>
@@ -99,12 +101,12 @@ export function WorkspaceSidebar({
             className={navLinkClass(currentView === "overview")}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Study Groups</span>
+            <PenUnderline>Study Groups</PenUnderline>
           </button>
         ) : (
           <Link href="/lounges" className={navLinkClass(currentView === "overview")}>
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Study Groups</span>
+            <PenUnderline>Study Groups</PenUnderline>
           </Link>
         )}
 
@@ -120,10 +122,10 @@ export function WorkspaceSidebar({
           >
             <span className="flex items-center gap-3">
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>Shared Files &amp; Drive</span>
+              <PenUnderline>Shared Files &amp; Drive</PenUnderline>
             </span>
             {recentFilesCount > 0 && (
-              <span className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+              <span className="font-mono text-[0.625rem] px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                 {recentFilesCount}
               </span>
             )}
@@ -134,7 +136,7 @@ export function WorkspaceSidebar({
             className={navLinkClass(currentView === "files")}
           >
             <FolderOpen className="w-3.5 h-3.5" />
-            <span>Shared Files &amp; Drive</span>
+            <PenUnderline>Shared Files &amp; Drive</PenUnderline>
           </Link>
         )}
 
@@ -169,7 +171,7 @@ export function WorkspaceSidebar({
 
         <Link href="/profile" className={navLinkClass(currentView === "profile")}>
           <User className="w-3.5 h-3.5" />
-          <span>Profile &amp; Settings</span>
+          <PenUnderline>Profile &amp; Settings</PenUnderline>
         </Link>
       </nav>
 
@@ -177,7 +179,7 @@ export function WorkspaceSidebar({
       <div className="pt-6 border-t border-[var(--border-hairline)] space-y-1 font-sans text-xs text-[var(--text-secondary)] mt-auto">
         <Link
           href="/"
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-[var(--radius-button)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+          className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-button)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
         >
           <HelpCircle className="w-3.5 h-3.5" />
           <span>Documentation</span>

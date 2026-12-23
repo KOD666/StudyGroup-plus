@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { fillIn, fillOut } from "@/components/hover/directional-fill";
 
 export type ButtonVariant =
   | "primary"
@@ -34,6 +35,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       doneLabel = "Done",
       className = "",
       disabled,
+      onPointerEnter,
+      onPointerLeave,
       ...props
     },
     ref
@@ -42,18 +45,18 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       status ?? (isLoading ? "busy" : "idle");
 
     const sizeClasses = {
-      sm: "text-xs px-3 py-1.5 gap-1.5 h-8 font-medium",
+      sm: "text-xs px-3 py-2 gap-2 h-8 font-medium",
       md: "text-sm px-4 py-2 gap-2 h-10 font-medium",
-      lg: "text-base px-6 py-2.5 gap-2.5 h-12 font-medium",
+      lg: "text-base px-6 py-2 gap-2 h-12 font-medium",
     }[size];
 
     // DESIGN.md §5: Primary button inverts on hover over --dur-fast --ease-out-quart. Press scales to 0.97.
     // Secondary/ghost has no fill at rest; hover adds --bg-elevated fill only.
     const variantClasses = {
       primary:
-        "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)] hover:bg-[var(--invert-bg)] hover:text-[var(--invert-text)] hover:border-transparent active:scale-[0.97] transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] rounded-[var(--radius-button)]",
+        "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-focus)] active:scale-[0.97] transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] rounded-[var(--radius-button)]",
       secondary:
-        "bg-transparent text-[var(--text-primary)] border border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-hover)] active:scale-[0.97] transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] rounded-[var(--radius-button)]",
+        "bg-transparent text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] active:scale-[0.97] transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] rounded-[var(--radius-button)]",
       ghost:
         "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] active:scale-[0.97] transition-[background-color,color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] rounded-[var(--radius-button)]",
       forest:
@@ -80,6 +83,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     );
 
     const isMorphMode = status !== undefined;
+    const directional = variant === "primary" || variant === "secondary";
 
     return (
       <button
@@ -89,14 +93,22 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-status={effectiveStatus}
         className={`cursor-element inline-flex items-center justify-center cursor-pointer select-none font-sans disabled:opacity-40 disabled:cursor-not-allowed shadow-none ${
           effectiveStatus === "done" ? "pointer-events-none" : ""
-        } ${variant === "editorial" ? "" : sizeClasses} ${variantClasses} ${className}`}
+        } ${variant === "editorial" ? "" : sizeClasses} ${directional ? "sg-dir" : ""} ${variantClasses} ${className}`}
         {...props}
+        onPointerEnter={(e) => {
+          if (directional) fillIn(e);
+          onPointerEnter?.(e);
+        }}
+        onPointerLeave={(e) => {
+          if (directional) fillOut(e);
+          onPointerLeave?.(e);
+        }}
       >
         {isMorphMode ? (
           <span className="grid place-items-center">
             <span
               aria-hidden={effectiveStatus !== "idle"}
-              className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-[opacity,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[opacity,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
                 effectiveStatus === "idle"
                   ? "opacity-100 translate-y-0"
                   : "opacity-0 translate-y-1.5 pointer-events-none"
@@ -121,7 +133,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
             <span
               aria-hidden={effectiveStatus !== "done"}
-              className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-[opacity,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[opacity,transform] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
                 effectiveStatus === "done"
                   ? "opacity-100 translate-y-0 sg-check-draw"
                   : "opacity-0 translate-y-1.5 pointer-events-none"

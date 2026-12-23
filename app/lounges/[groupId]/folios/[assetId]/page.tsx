@@ -42,11 +42,15 @@ import {
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AnalogStopwatch } from "@/components/study/AnalogStopwatch";
+import { ReadingLoupe } from "@/components/hover/ReadingLoupe";
+import { Redaction } from "@/components/hover/Redaction";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { RouteTransition } from "@/components/motion/RouteTransition";
 import { ReadingFocusBand } from "@/components/reader/ReadingFocusBand";
+import { MarkReviewedButton } from "@/components/study-signals/MarkReviewedButton";
+import { ReadingHeat } from "@/components/study-signals/ReadingHeat";
 
 export interface HighlightItem {
   id: string;
@@ -251,7 +255,7 @@ function MarkdownRenderer({ content }: { content: string }) {
       elements.push(
         <li
           key={elements.length}
-          className="font-serif text-base text-[var(--text-primary)] ml-6 list-disc mb-1.5"
+          className="font-serif text-base text-[var(--text-primary)] ml-6 list-disc mb-2"
         >
           {renderInlineFormatting(trimmed.replace(/^[-*]\s+/, ""))}
         </li>
@@ -289,7 +293,7 @@ function QuestionAnswerEditor({
   }
 
   return (
-    <div className="mt-2.5 pt-2 border-t border-[var(--border-hairline)] space-y-2">
+    <div className="mt-2 pt-2 border-t border-[var(--border-hairline)] space-y-2">
       <div className="flex items-center justify-between text-[0.6875rem] font-mono">
         <span className="text-[var(--text-secondary)] flex items-center gap-1">
           <BookOpen className="w-3 h-3 text-[var(--text-primary)]" />
@@ -308,7 +312,7 @@ function QuestionAnswerEditor({
         <button
           type="button"
           onClick={handleSave}
-          className="px-2.5 py-1 text-[0.6875rem] font-mono font-medium text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity cursor-pointer"
+          className="px-2 py-1 text-[0.6875rem] font-mono font-medium text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity cursor-pointer"
         >
           Save Notes
         </button>
@@ -928,7 +932,7 @@ export default function FolioReaderPage() {
       {!isFocusMode && <AppHeader />}
 
       {/* Top Secondary Navigation Bar */}
-      <div className="w-full bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 font-sans text-xs shrink-0 z-20">
+      <div className="w-full bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-4 font-sans text-xs shrink-0 z-20">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-[var(--text-secondary)] font-mono">
           <Link
@@ -947,7 +951,7 @@ export default function FolioReaderPage() {
         </div>
 
         {/* Center Controls: Zoom, File Type & Quick Study Timer */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* Zoom (§6.4 Centered scaling) */}
           <div className="flex items-center gap-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-2 py-0.5 text-[0.6875rem] font-mono">
             <button
@@ -974,14 +978,14 @@ export default function FolioReaderPage() {
           <Badge variant="neutral">{asset.fileType.toUpperCase()}</Badge>
 
           {/* Quick Study Timer in Navigation Bar */}
-          <div className="flex items-center gap-1.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-2.5 py-0.5 text-[0.6875rem] text-[var(--text-primary)]">
+          <div className="flex items-center gap-2 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-2 py-0.5 text-[0.6875rem] text-[var(--text-primary)]">
             <button
               type="button"
               onClick={() => {
                 if (!isSidebarOpen) setIsSidebarOpen(true);
                 setIsTimerExpanded(true);
               }}
-              className="flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               title="View Focus Timer in Study Tools"
             >
               <Timer className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
@@ -1018,13 +1022,13 @@ export default function FolioReaderPage() {
           <button
             type="button"
             onClick={() => setIsHighlightModalOpen(true)}
-            className="px-2.5 py-1 text-xs text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity flex items-center gap-1.5 font-medium cursor-pointer shadow-none"
+            className="px-2 py-1 text-xs text-[var(--invert-text)] bg-[var(--invert-bg)] hover:opacity-90 rounded-[var(--radius-button)] transition-opacity flex items-center gap-2 font-medium cursor-pointer shadow-none"
             title="Highlight passage in document"
           >
             <Highlighter className="w-3.5 h-3.5" />
             <span>Highlight</span>
             {highlights.length > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[var(--bg-primary)]/20 font-mono text-[0.625rem]">
+              <span className="ml-0.5 px-2 py-0.2 rounded-full bg-[var(--bg-primary)]/20 font-mono text-[0.625rem]">
                 {highlights.length}
               </span>
             )}
@@ -1034,7 +1038,7 @@ export default function FolioReaderPage() {
           <button
             type="button"
             onClick={() => setIsFocusMode(!isFocusMode)}
-            className={`p-1.5 rounded-[var(--radius-button)] border transition-colors cursor-pointer ${
+            className={`p-2 rounded-[var(--radius-button)] border transition-colors cursor-pointer ${
               isFocusMode
                 ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                 : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-hairline)]"
@@ -1058,7 +1062,7 @@ export default function FolioReaderPage() {
               download={asset.title}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition-colors flex items-center gap-1.5 font-mono cursor-pointer"
+              className="px-2 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition-colors flex items-center gap-2 font-mono cursor-pointer"
               title="Download file"
             >
               <Download className="w-3.5 h-3.5" />
@@ -1069,7 +1073,7 @@ export default function FolioReaderPage() {
           <button
             type="button"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className={`p-1.5 rounded-[var(--radius-button)] border transition-colors cursor-pointer ${
+            className={`p-2 rounded-[var(--radius-button)] border transition-colors cursor-pointer ${
               isSidebarOpen
                 ? "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-hairline)]"
                 : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hover)]"
@@ -1119,13 +1123,13 @@ export default function FolioReaderPage() {
                   <button
                     type="button"
                     onClick={() => setIsHighlightModalOpen(true)}
-                    className="px-2.5 py-1 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-2 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] font-medium flex items-center gap-2 transition-colors cursor-pointer"
                     title="Highlight text or passage from PDF"
                   >
                     <Highlighter className="w-3.5 h-3.5" />
                     <span>Highlight Passage</span>
                     {highlights.length > 0 && (
-                      <span className="ml-1 px-1.5 py-0.2 rounded-full bg-[var(--bg-primary)]/20 font-mono text-[0.625rem]">
+                      <span className="ml-1 px-2 py-0.2 rounded-full bg-[var(--bg-primary)]/20 font-mono text-[0.625rem]">
                         {highlights.length}
                       </span>
                     )}
@@ -1135,7 +1139,7 @@ export default function FolioReaderPage() {
                     href={`/api/assets/${assetId}/raw`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors flex items-center gap-1.5 font-mono text-xs cursor-pointer"
+                    className="px-2 py-1 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors flex items-center gap-2 font-mono text-xs cursor-pointer"
                     title="Open PDF directly in a new browser tab"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1147,7 +1151,7 @@ export default function FolioReaderPage() {
                       downloadUrl || `/api/assets/${assetId}/raw?download=true`
                     }
                     download={asset.title}
-                    className="px-2.5 py-1 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors flex items-center gap-1.5 font-mono text-xs cursor-pointer"
+                    className="px-2 py-1 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors flex items-center gap-2 font-mono text-xs cursor-pointer"
                     title="Download PDF to device"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -1197,6 +1201,7 @@ export default function FolioReaderPage() {
                     <span className="text-[var(--text-secondary)]">
                       Added {formattedDate}
                     </span>
+                    <MarkReviewedButton key={assetId} assetId={assetId} />
                     <button
                       type="button"
                       onClick={() => setIsHighlightModalOpen(true)}
@@ -1216,6 +1221,8 @@ export default function FolioReaderPage() {
                   {(asset.sizeBytes / 1024).toFixed(1)} KB • Markdown Document
                 </p>
 
+                <ReadingHeat groupId={groupId} assetId={assetId} articleRef={articleRef} />
+
                 {/* Real Markdown Content */}
                 {isLoadingContent ? (
                   <div className="space-y-4">
@@ -1224,7 +1231,9 @@ export default function FolioReaderPage() {
                     <div className="h-4 rounded-[var(--radius-button)] skeleton-shimmer w-4/6" />
                   </div>
                 ) : textContent ? (
-                  <MarkdownRenderer content={textContent} />
+                  <ReadingLoupe contentKey={textContent}>
+                    <MarkdownRenderer content={textContent} />
+                  </ReadingLoupe>
                 ) : (
                   <div className="p-8 bg-[var(--bg-inset)] border border-dashed border-[var(--border-hairline)] rounded-[var(--radius-card)] text-center text-xs text-[var(--text-secondary)]">
                     <FileText className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-2 opacity-50" />
@@ -1258,7 +1267,7 @@ export default function FolioReaderPage() {
                     <a
                       href={downloadUrl}
                       download={asset.title}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-sm font-semibold rounded-[var(--radius-button)] transition-opacity shadow-none"
+                      className="inline-flex items-center gap-2 px-5 py-2 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-sm font-semibold rounded-[var(--radius-button)] transition-opacity shadow-none"
                     >
                       <Download className="w-4 h-4" />
                       Download Presentation Deck
@@ -1295,7 +1304,7 @@ export default function FolioReaderPage() {
                 transform: "translate(-50%, -100%)",
                 zIndex: 40,
               }}
-              className="flex items-center gap-1.5 p-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shadow-none font-mono text-xs"
+              className="flex items-center gap-2 p-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shadow-none font-mono text-xs"
             >
               <button
                 type="button"
@@ -1304,7 +1313,7 @@ export default function FolioReaderPage() {
                   setIsHighlightModalOpen(true);
                   setSelectionToolbar(null);
                 }}
-                className="px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                className="px-2 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Highlight
               </button>
@@ -1317,7 +1326,7 @@ export default function FolioReaderPage() {
                   setSidebarTab("checklist");
                   setSelectionToolbar(null);
                 }}
-                className="px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors cursor-pointer"
+                className="px-2 py-1 rounded-[calc(var(--radius-button)-2px)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors cursor-pointer"
               >
                 + Question
               </button>
@@ -1350,8 +1359,8 @@ export default function FolioReaderPage() {
 
             {/* Study Focus Timer Widget */}
             <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-              <div className="p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+              <div className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
                   <div
                     className={`p-2 rounded-[var(--radius-button)] transition-colors ${
                       isTimerRunning
@@ -1366,7 +1375,7 @@ export default function FolioReaderPage() {
                       <span className="font-mono text-xl font-bold tracking-tight text-[var(--text-primary)]">
                         {formatTime(timerSecondsLeft)}
                       </span>
-                      <span className="font-mono text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                      <span className="font-mono text-[0.625rem] uppercase tracking-wider px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                         {timerMode === "focus"
                           ? "Focus"
                           : timerMode === "deep"
@@ -1381,14 +1390,14 @@ export default function FolioReaderPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       if (timerJustFinished) setTimerJustFinished(false);
                       setIsTimerRunning(!isTimerRunning);
                     }}
-                    className="px-2.5 py-1 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1 transition-opacity bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 cursor-pointer"
+                    className="px-2 py-1 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1 transition-colors border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-hover)] cursor-pointer"
                   >
                     {isTimerRunning ? (
                       <>
@@ -1406,7 +1415,7 @@ export default function FolioReaderPage() {
                   <button
                     type="button"
                     onClick={handleResetTimer}
-                    className="p-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    className="p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     title="Reset timer"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -1433,8 +1442,8 @@ export default function FolioReaderPage() {
 
               {/* Finished Alert */}
               {timerJustFinished && (
-                <div className="mx-3.5 mb-3 p-2.5 bg-[var(--bg-inset)] border border-[var(--border-hover)] rounded-[var(--radius-card)] flex items-center justify-between text-xs text-[var(--text-primary)]">
-                  <div className="flex items-center gap-1.5 font-medium">
+                <div className="mx-4 mb-3 p-2 bg-[var(--bg-inset)] border border-[var(--border-hover)] rounded-[var(--radius-card)] flex items-center justify-between text-xs text-[var(--text-primary)]">
+                  <div className="flex items-center gap-2 font-medium">
                     <span>🔔</span>
                     <span>Session completed! Time for a short break.</span>
                   </div>
@@ -1460,16 +1469,16 @@ export default function FolioReaderPage() {
 
               {/* Expanded Presets & Custom Duration */}
               {isTimerExpanded && (
-                <div className="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+                <div className="px-4 pb-4 pt-2 space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
                   <div>
-                    <span className="block font-mono text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                    <span className="block font-mono text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                       Session Presets
                     </span>
-                    <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
+                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                       <button
                         type="button"
                         onClick={() => handleSetPreset("focus")}
-                        className={`px-2 py-1.5 rounded-[var(--radius-button)] border text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`px-2 py-2 rounded-[var(--radius-button)] border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                           timerMode === "focus"
                             ? "bg-[var(--bg-elevated)] border-[var(--border-focus)] text-[var(--text-primary)]"
                             : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1481,7 +1490,7 @@ export default function FolioReaderPage() {
                       <button
                         type="button"
                         onClick={() => handleSetPreset("deep")}
-                        className={`px-2 py-1.5 rounded-[var(--radius-button)] border text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`px-2 py-2 rounded-[var(--radius-button)] border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                           timerMode === "deep"
                             ? "bg-[var(--bg-elevated)] border-[var(--border-focus)] text-[var(--text-primary)]"
                             : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1493,7 +1502,7 @@ export default function FolioReaderPage() {
                       <button
                         type="button"
                         onClick={() => handleSetPreset("shortBreak")}
-                        className={`px-2 py-1.5 rounded-[var(--radius-button)] border text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`px-2 py-2 rounded-[var(--radius-button)] border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                           timerMode === "shortBreak"
                             ? "bg-[var(--bg-elevated)] border-[var(--border-focus)] text-[var(--text-primary)]"
                             : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1505,7 +1514,7 @@ export default function FolioReaderPage() {
                       <button
                         type="button"
                         onClick={() => handleSetPreset("stopwatch")}
-                        className={`px-2 py-1.5 rounded-[var(--radius-button)] border text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`px-2 py-2 rounded-[var(--radius-button)] border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                           timerMode === "stopwatch"
                             ? "bg-[var(--bg-elevated)] border-[var(--border-focus)] text-[var(--text-primary)]"
                             : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1539,7 +1548,7 @@ export default function FolioReaderPage() {
                     </span>
                     <button
                       type="submit"
-                      className="px-2.5 py-1 text-xs bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-primary)] rounded-[var(--radius-button)] transition-colors cursor-pointer"
+                      className="px-2 py-1 text-xs bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-primary)] rounded-[var(--radius-button)] transition-colors cursor-pointer"
                     >
                       Set
                     </button>
@@ -1624,7 +1633,7 @@ export default function FolioReaderPage() {
 
                   {/* Highlight Classification Filter */}
                   {highlights.length > 0 && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[0.6875rem] font-mono">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 text-[0.6875rem] font-mono">
                       {[
                         { key: "all", label: `All (${highlights.length})` },
                         { key: "yellow", label: "[CONCEPT]" },
@@ -1683,11 +1692,11 @@ export default function FolioReaderPage() {
                         return (
                           <div
                             key={hl.id}
-                            className="p-3.5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2 animate-highlight-sweep"
+                            className="p-4 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2 animate-highlight-sweep"
                           >
                             <div className="flex items-center justify-between text-[0.6875rem] font-mono">
-                              <div className="flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded-[calc(var(--radius-button)-2px)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium text-[0.625rem]">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-[calc(var(--radius-button)-2px)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium text-[0.625rem]">
                                   [{categoryLabel}]
                                 </span>
                                 {hl.pageNumber && (
@@ -1706,7 +1715,7 @@ export default function FolioReaderPage() {
                             </p>
 
                             {hl.note && (
-                              <p className="text-[0.6875rem] text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] font-sans">
+                              <p className="text-[0.6875rem] text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] font-sans">
                                 <span className="font-medium text-[var(--text-primary)]">
                                   Note:
                                 </span>{" "}
@@ -1764,7 +1773,7 @@ export default function FolioReaderPage() {
                     <span className="uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                       Tasks &amp; Questions
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setIsQuestionModalOpen(true)}
@@ -1782,7 +1791,7 @@ export default function FolioReaderPage() {
 
                   {/* Filter Pills */}
                   {checklist.length > 0 && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[0.6875rem] font-mono">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 text-[0.6875rem] font-mono">
                       {[
                         { key: "all", label: `All (${checklist.length})` },
                         {
@@ -1848,15 +1857,15 @@ export default function FolioReaderPage() {
                         return (
                           <div
                             key={item.id}
-                            className={`p-3.5 rounded-[var(--radius-card)] border space-y-2.5 transition-all duration-[var(--dur-fast)] ${
+                            className={`p-4 rounded-[var(--radius-card)] border space-y-2 transition-all duration-[var(--dur-fast)] ${
                               item.completed
                                 ? "bg-[var(--bg-inset)] border-[var(--border-hairline)] opacity-70"
                                 : "bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
                             }`}
                           >
                             <div className="flex items-center justify-between text-[0.6875rem] font-mono">
-                              <div className="flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded-[calc(var(--radius-button)-2px)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium text-[0.625rem] uppercase">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-[calc(var(--radius-button)-2px)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium text-[0.625rem] uppercase">
                                   {isQuestion
                                     ? "QUESTION"
                                     : isReading
@@ -1896,7 +1905,7 @@ export default function FolioReaderPage() {
                               <div className="pt-1">
                                 {item.completed ? (
                                   <div className="p-2 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] flex items-center justify-between text-xs text-[var(--text-primary)]">
-                                    <div className="flex items-center gap-1.5 font-mono text-[0.6875rem]">
+                                    <div className="flex items-center gap-2 font-mono text-[0.6875rem]">
                                       <CheckCircle2 className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
                                       <span>
                                         Checked out{" "}
@@ -1921,7 +1930,7 @@ export default function FolioReaderPage() {
                                     onClick={() =>
                                       handleToggleChecklist(item.id)
                                     }
-                                    className="w-full py-1.5 px-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-primary)] rounded-[var(--radius-button)] text-xs font-mono flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    className="w-full py-2 px-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-primary)] rounded-[var(--radius-button)] text-xs font-mono flex items-center justify-center gap-2 transition-colors cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     <span>Check Out Question</span>
@@ -1985,9 +1994,13 @@ export default function FolioReaderPage() {
 
                                 {expandedAnswerTodoId !== item.id &&
                                   item.answerNote && (
-                                    <p className="mt-1.5 text-[0.6875rem] font-serif italic text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] line-clamp-2">
-                                      &ldquo;{item.answerNote}&rdquo;
-                                    </p>
+                                    <div className="mt-2">
+                                      <Redaction key={item.id}>
+                                        <span className="block text-[0.6875rem] font-serif italic text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] line-clamp-2">
+                                          &ldquo;{item.answerNote}&rdquo;
+                                        </span>
+                                      </Redaction>
+                                    </div>
                                   )}
                               </div>
                             )}
@@ -2000,7 +2013,7 @@ export default function FolioReaderPage() {
                   {/* Add Task Form with Todo Type Selector */}
                   <form
                     onSubmit={handleAddTask}
-                    className="p-3.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-2.5"
+                    className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-2"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
@@ -2098,7 +2111,7 @@ export default function FolioReaderPage() {
                             damping: 25,
                             duration: 0.25,
                           }}
-                          className="p-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-1.5"
+                          className="p-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-2"
                         >
                           <div className="flex items-center justify-between text-[0.625rem] font-mono text-[var(--text-secondary)]">
                             <span className="text-[var(--text-primary)] font-medium">
@@ -2128,7 +2141,7 @@ export default function FolioReaderPage() {
                       placeholder="Write a note or observation..."
                       value={newNoteText}
                       onChange={(e) => setNewNoteText(e.target.value)}
-                      className="w-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] resize-none transition-colors font-sans"
+                      className="w-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-2 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] resize-none transition-colors font-sans"
                     />
 
                     <div className="flex items-center justify-end pt-1">
@@ -2179,13 +2192,13 @@ export default function FolioReaderPage() {
               <button
                 type="button"
                 onClick={handleCopyCitation}
-                className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" /> Copy Citation
               </button>
               <Link
                 href={`/lounges/${groupId}`}
-                className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5"
+                className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-2"
               >
                 <Settings className="w-3.5 h-3.5" /> Workspace
               </Link>
@@ -2217,7 +2230,7 @@ export default function FolioReaderPage() {
               Repository Synced
             </span>
             <span className="text-[var(--text-disabled)]">•</span>
-            <span className="flex items-center gap-1.5 text-[#e5484d] font-semibold">
+            <span className="flex items-center gap-2 text-[#e5484d] font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-[#e5484d] animate-live-breathe" />
               <span>3 VIEWERS ACTIVE</span>
             </span>
@@ -2256,7 +2269,7 @@ export default function FolioReaderPage() {
               className="relative bg-[var(--bg-elevated)] rounded-[var(--radius-modal)] border border-[var(--border-hairline)] max-w-lg w-full p-6 text-[var(--text-primary)] space-y-4 z-10 font-sans shadow-none"
             >
               <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <div className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
                     <Highlighter className="w-4 h-4" />
                   </div>
@@ -2281,7 +2294,7 @@ export default function FolioReaderPage() {
 
               <form onSubmit={handleAddHighlight} className="space-y-4">
                 <div>
-                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                     Highlighted Quote / Passage *
                   </label>
                   <textarea
@@ -2296,7 +2309,7 @@ export default function FolioReaderPage() {
 
                 {/* Monochrome Classification Selector (Gate Resolution) */}
                 <div>
-                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                     Category Tag (Monochrome System)
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
@@ -2412,7 +2425,7 @@ export default function FolioReaderPage() {
               className="relative bg-[var(--bg-elevated)] rounded-[var(--radius-modal)] border border-[var(--border-hairline)] max-w-lg w-full p-6 text-[var(--text-primary)] space-y-4 z-10 font-sans shadow-none"
             >
               <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <div className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
                     <ListPlus className="w-4 h-4" />
                   </div>
@@ -2437,14 +2450,14 @@ export default function FolioReaderPage() {
 
               <form onSubmit={handleImportBulkQuestions} className="space-y-4">
                 <div>
-                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                  <label className="block font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                     Item Category
                   </label>
                   <div className="grid grid-cols-3 gap-2 font-mono">
                     <button
                       type="button"
                       onClick={() => setBulkQuestionsType("question")}
-                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         bulkQuestionsType === "question"
                           ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)] font-medium"
                           : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -2457,7 +2470,7 @@ export default function FolioReaderPage() {
                     <button
                       type="button"
                       onClick={() => setBulkQuestionsType("reading")}
-                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         bulkQuestionsType === "reading"
                           ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)] font-medium"
                           : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -2470,7 +2483,7 @@ export default function FolioReaderPage() {
                     <button
                       type="button"
                       onClick={() => setBulkQuestionsType("task")}
-                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`p-2 rounded-[var(--radius-button)] border text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         bulkQuestionsType === "task"
                           ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)] font-medium"
                           : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -2483,7 +2496,7 @@ export default function FolioReaderPage() {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5 font-mono">
+                  <div className="flex items-center justify-between mb-2 font-mono">
                     <label className="block text-xs text-[var(--text-secondary)] uppercase tracking-wider">
                       Paste Questions (One per line) *
                     </label>

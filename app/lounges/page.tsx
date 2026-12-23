@@ -21,6 +21,7 @@ import {
 import { AppHeader } from "@/components/layout/AppHeader";
 import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { CreateLoungeModal } from "@/components/lounges/CreateLoungeModal";
+import { BookHinge } from "@/components/hover/BookHinge";
 import { LoungeCover } from "@/components/lounges/LoungeCover";
 import { SharedFilesDrivePanel } from "@/components/files/SharedFilesDrivePanel";
 import type { CoverStyle } from "@/lib/theme-options";
@@ -254,7 +255,7 @@ export default function LoungesDashboardPage() {
             <button
               type="button"
               onClick={() => setActiveSection("overview")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3 py-2 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 activeSection === "overview"
                   ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -266,7 +267,7 @@ export default function LoungesDashboardPage() {
             <button
               type="button"
               onClick={() => setActiveSection("files")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3 py-2 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 activeSection === "files"
                   ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -277,7 +278,7 @@ export default function LoungesDashboardPage() {
             </button>
             <Link
               href="/profile"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-[calc(var(--radius-button)-2px)] whitespace-nowrap shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <User className="w-3.5 h-3.5 shrink-0" />
               <span>Profile</span>
@@ -308,7 +309,7 @@ export default function LoungesDashboardPage() {
             </div>
 
             {/* Right Header: Greeting Clock (Removed academic term 2025 per instruction) */}
-            <div className="flex items-center self-start lg:self-end px-3.5 py-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center self-start lg:self-end px-4 py-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
               <GreetingClock />
             </div>
           </div>
@@ -338,8 +339,8 @@ export default function LoungesDashboardPage() {
             <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] p-6 sm:p-7 relative overflow-hidden transition-[border-color]">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-3 max-w-3xl">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[var(--accent-live-wash)] text-[var(--accent-live)] font-mono text-xs uppercase tracking-wider font-semibold">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 px-2 py-1 rounded-[var(--radius-button)] border border-[rgba(229,72,77,0.4)] bg-[var(--accent-live-wash)] text-[var(--accent-live)] font-mono text-xs uppercase tracking-wider font-semibold">
                       <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
                       Live Study Room Active
                     </span>
@@ -365,7 +366,7 @@ export default function LoungesDashboardPage() {
                   <button
                     type="button"
                     data-magnetic
-                    className="magnetic-cta px-5 py-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
+                    className="magnetic-cta px-5 py-2 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-sans text-xs font-semibold uppercase tracking-wider hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-[var(--dur-fast)] shadow-none flex items-center gap-2 cursor-pointer"
                   >
                     <span>Enter Live Room</span>
                     <ArrowRight className="w-4 h-4" />
@@ -380,7 +381,7 @@ export default function LoungesDashboardPage() {
             {/* Main Study Groups Section */}
             <div className="lg:col-span-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-sans text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)]">
                     Active Study Groups
                   </h3>
@@ -436,7 +437,7 @@ export default function LoungesDashboardPage() {
                         <div className="h-3.5 w-full rounded-[4px] skeleton-shimmer" />
                         <div className="h-3.5 w-5/6 rounded-[4px] skeleton-shimmer" />
                       </div>
-                      <div className="px-5 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 flex items-center justify-between">
+                      <div className="px-5 py-4 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 flex items-center justify-between">
                         <div className="h-3 w-20 rounded-[4px] skeleton-shimmer" />
                         <div className="h-3 w-24 rounded-[4px] skeleton-shimmer" />
                       </div>
@@ -450,7 +451,7 @@ export default function LoungesDashboardPage() {
                   action={
                     <>
                       <Button
-                        variant="primary"
+                        variant="secondary"
                         size="sm"
                         icon={<Plus className="w-3.5 h-3.5" />}
                         onClick={() => {
@@ -530,11 +531,22 @@ export default function LoungesDashboardPage() {
                             variant="elevated"
                             className="group flex flex-col justify-between h-full overflow-hidden hover:border-[var(--border-hover)] transition-colors duration-[var(--dur-fast)]"
                           >
-                            <LoungeCover
-                              name={group.name}
-                              style={group.coverStyle}
-                              className="h-20 w-full shrink-0 rounded-t-[var(--radius-card)] border-b border-[var(--border-hairline)]"
-                            />
+                            <BookHinge
+                              inside={
+                                <>
+                                  <span>{group.role === "creator" ? "Your group" : "Member"}</span>
+                                  <span className="font-serif text-base text-[var(--text-primary)]">
+                                    Open the workspace
+                                  </span>
+                                </>
+                              }
+                            >
+                              <LoungeCover
+                                name={group.name}
+                                style={group.coverStyle}
+                                className="h-20 w-full shrink-0 rounded-t-[var(--radius-card)] border-b border-[var(--border-hairline)]"
+                              />
+                            </BookHinge>
                             <CardHeader className="pb-3">
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-[0.6875rem] uppercase tracking-wider px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
@@ -562,7 +574,7 @@ export default function LoungesDashboardPage() {
                               <span>
                                 {new Date(group.createdAt).toLocaleDateString()}
                               </span>
-                              <span className="flex items-center gap-1.5 group-hover:text-[var(--text-primary)] transition-colors text-xs font-mono">
+                              <span className="flex items-center gap-2 group-hover:text-[var(--text-primary)] transition-colors text-xs font-mono">
                                 Enter Workspace <ArrowHover size={14} />
                               </span>
                             </CardFooter>
@@ -630,14 +642,14 @@ export default function LoungesDashboardPage() {
                 </div>
 
                 {upcomingSessions.length > 0 ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {upcomingSessions.slice(0, 5).map((session) => (
                       <Link
                         key={session.id}
                         href={`/lounges/${session.groupId}`}
-                        className="p-2.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between gap-3 group hover:border-[var(--border-hover)] transition-colors cursor-pointer"
+                        className="p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between gap-3 group hover:border-[var(--border-hover)] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <Calendar className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                           <div className="min-w-0">
                             <div className="font-mono text-xs text-[var(--text-primary)] truncate group-hover:underline">
@@ -685,14 +697,14 @@ export default function LoungesDashboardPage() {
                 </div>
 
                 {recentAssets.length > 0 ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {recentAssets.slice(0, 5).map((asset) => (
                       <Link
                         key={asset.id}
                         href={`/lounges/${asset.groupId}/folios/${asset.id}`}
-                        className="p-2.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between gap-3 group hover:border-[var(--border-hover)] transition-colors cursor-pointer"
+                        className="p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between gap-3 group hover:border-[var(--border-hover)] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <FileText className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                           <div className="min-w-0">
                             <div className="font-mono text-xs text-[var(--text-primary)] truncate group-hover:underline">

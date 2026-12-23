@@ -825,3 +825,250 @@ select:focus {
     animation: none !important;
   }
 }
+
+/* ---- H1: hover effects ---- */
+@layer components {
+  .sg-dir {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+}
+.sg-dir::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--invert-bg);
+  transform: translate(-101%, 0);
+}
+.sg-dir[data-fill]::before,
+.sg-dir:focus-visible::before,
+.sg-dir:active:not(:disabled)::before {
+  transform: none;
+}
+.sg-dir[data-fill],
+.sg-dir:focus-visible,
+.sg-dir:active:not(:disabled) {
+  color: var(--invert-text);
+}
+
+.sg-ink {
+  position: relative;
+  z-index: 0;
+}
+.sg-ink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--border-hairline);
+  clip-path: circle(0 at var(--sg-x, 1rem) var(--sg-y, 50%));
+  transition: clip-path var(--dur-reveal) var(--ease-out-expo);
+}
+.sg-ink:hover::before,
+.sg-ink:focus-within::before,
+.sg-ink:active::before {
+  clip-path: circle(150% at var(--sg-x, 1rem) var(--sg-y, 50%));
+}
+
+.sg-fan {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  cursor: pointer;
+  border-radius: var(--radius-button);
+}
+.sg-fan span {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: -0.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: transform var(--dur-slow) var(--ease-out-expo);
+}
+.sg-fan:hover span,
+.sg-fan:focus-visible span,
+.sg-fan[data-open="true"] span {
+  transform: translateX(calc(var(--sg-i) * 0.75rem)) rotate(var(--sg-tilt));
+}
+
+.sg-pen {
+  position: relative;
+}
+.sg-pen svg {
+  position: absolute;
+  left: -4px;
+  bottom: -5px;
+  width: calc(100% + 8px);
+  height: 10px;
+  fill: none;
+  stroke: var(--accent-warm);
+  stroke-width: 2;
+  stroke-linecap: round;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-slow) var(--ease-out-expo);
+}
+:is(a, button):is(:hover, :focus-visible, :active) .sg-pen svg {
+  clip-path: inset(0);
+}
+
+.sg-ear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+}
+.sg-ear:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.sg-ear i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(225deg, var(--bg-primary) 50%, var(--border-hover) 50%);
+  border-bottom-left-radius: var(--radius-button);
+  transform-origin: top right;
+  transform: scale(0.35);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.sg-ear:hover i,
+.sg-ear:focus-visible i {
+  transform: scale(0.65);
+}
+.sg-ear[aria-pressed="true"] i {
+  transform: scale(1);
+  background: linear-gradient(225deg, var(--bg-primary) 50%, var(--accent-warm) 50%);
+}
+
+.sg-hinge {
+  position: relative;
+  perspective: 900px;
+}
+.sg-hinge-inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  padding: 0 1rem;
+  background: var(--bg-inset);
+  font-family: var(--font-mono);
+  font-size: var(--size-micro);
+  text-align: right;
+  color: var(--text-secondary);
+}
+.sg-hinge-cover {
+  position: relative;
+  background: var(--bg-elevated);
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transition: transform 700ms var(--ease-out-expo), opacity var(--dur-fast);
+}
+a:is(:hover, :focus-visible, :active) .sg-hinge-cover {
+  transform: rotateY(-112deg);
+}
+
+.sg-peek-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.sg-peek {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: min(15rem, 70vw);
+  padding: 0.75rem 0.875rem;
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96) rotate(1.5deg);
+  transform-origin: bottom left;
+  transition: opacity var(--dur-fast), transform var(--dur-base) var(--ease-out-expo),
+    visibility var(--dur-fast);
+}
+.sg-peek-mark {
+  justify-self: start;
+  font-size: var(--size-caption);
+  border-bottom: 2px solid var(--accent-warm);
+}
+.sg-peek-link:is(:hover, :focus-visible, [data-open="true"]) + .sg-peek {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.sg-redact {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+}
+.sg-redact i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--invert-bg);
+  color: var(--invert-text);
+  font-family: var(--font-mono);
+  font-size: var(--size-micro);
+  font-style: normal;
+  border-radius: var(--radius-button);
+  clip-path: inset(0);
+  transition: clip-path var(--dur-slow) var(--ease-in-out-soft);
+}
+.sg-redact:is(:hover, :focus-visible, [data-open="true"]) i {
+  clip-path: inset(0 100% 0 0);
+}
+
+.sg-lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--border-focus);
+  background: var(--bg-elevated);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-ink::before,
+  .sg-fan span,
+  .sg-pen svg,
+  .sg-ear i,
+  .sg-peek,
+  .sg-redact i,
+  .sg-hinge-cover {
+    transition: none;
+  }
+  a:is(:hover, :focus-visible, :active) .sg-hinge-cover {
+    transform: none;
+    opacity: 0;
+  }
+}
