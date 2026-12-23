@@ -124,7 +124,7 @@ export async function POST(
   }
 
   const currentUserId = authResult.context.userId;
-  const rateLimit = checkRateLimit(`quiz_contest_create:${currentUserId}`, {
+  const rateLimit = await checkRateLimit(`quiz_contest_create:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 15,
   });

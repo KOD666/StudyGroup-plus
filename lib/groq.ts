@@ -16,14 +16,22 @@ export interface ChatMessagePayload {
   content: string;
 }
 
+export interface StreamGroqOptions {
+  systemPrompt?: string;
+  temperature?: number;
+}
+
 /**
  * Creates a streaming chat completion from Groq's OpenAI-compatible API.
  */
 export async function streamGroqCompletion(
   messages: ChatMessagePayload[],
-  maxTokens = 1024
+  maxTokens = 1024,
+  options?: StreamGroqOptions
 ): Promise<Response> {
   const { apiKey, model } = getGroqConfig();
+  const systemPrompt = options?.systemPrompt ?? STUDY_BOT_SYSTEM_PROMPT;
+  const temperature = options?.temperature ?? 0.6;
 
   if (!apiKey) {
     const simulatedResponse = `Amdahl's law states that the theoretical speedup of a program on multiple processors is limited by the serial fraction of the computation: **$S_{latency} = \\frac{1}{(1 - p) + \\frac{p}{s}}$**.\n\n### Key Takeaways for Studying:\n1. **Serial Bottleneck**: Even with infinite processors, overall speedup cannot exceed $\\frac{1}{1 - p}$.\n2. **Optimization Priority**: Always optimize the serial component first before increasing hardware parallelism.`;
@@ -61,11 +69,11 @@ export async function streamGroqCompletion(
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: STUDY_BOT_SYSTEM_PROMPT },
+          { role: "system", content: systemPrompt },
           ...messages,
         ],
         max_tokens: maxTokens,
-        temperature: 0.6,
+        temperature,
         stream: true,
       }),
       signal: AbortSignal.timeout(25_000),

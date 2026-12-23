@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { rankChunksWithBm25 } from "../../lib/rag/bm25.ts";
+import { extractPdfTextWithOcr } from "../../lib/ocr/extract-text.ts";
 import { chunkPages } from "../../lib/rag/chunker.ts";
-import type { DocumentChunkInput, PageTextInput } from "../../lib/rag/types.ts";
+import { rankChunksHybridLexical } from "../../lib/rag/ranking.ts";
+import type { DocumentChunkInput } from "../../lib/rag/types.ts";
 import { randomRetrievalBaseline } from "../lib/baselines.ts";
 import { DEFAULT_DATA_DIR, loadGoldDataset } from "../lib/io.ts";
 import {
@@ -38,28 +39,6 @@ function chunkMatchesTarget(
   return target.page >= chunk.pageStart && target.page <= pageEnd;
 }
 
-async function extractPdfPages(filePath: string): Promise<PageTextInput[]> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const bytes = new Uint8Array(await fs.readFile(filePath));
-  const doc = await pdfjs.getDocument({ data: bytes, disableFontFace: true }).promise;
-  const pages: PageTextInput[] = [];
-  try {
-    for (let p = 1; p <= doc.numPages; p++) {
-      const page = await doc.getPage(p);
-      const content = await page.getTextContent();
-      const text = content.items
-        .map((item) => ("str" in item && typeof item.str === "string" ? item.str : ""))
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (text) pages.push({ pageNumber: p, text });
-    }
-  } finally {
-    await doc.cleanup?.();
-  }
-  return pages;
-}
-
 async function loadNotesPdfCorpus(): Promise<NormalizedChunk[]> {
   const notesDir = path.resolve(process.cwd(), "assets/Notes");
   let entries;
@@ -76,8 +55,9 @@ async function loadNotesPdfCorpus(): Promise<NormalizedChunk[]> {
 
   const chunks: NormalizedChunk[] = [];
   for (const name of pdfNames) {
-    const pages = await extractPdfPages(path.join(notesDir, name));
-    const docChunks = chunkPages(pages, { assetId: name, groupId: "eval", title: name });
+    const bytes = new Uint8Array(await fs.readFile(path.join(notesDir, name)));
+    const extracted = await extractPdfTextWithOcr(bytes);
+    const docChunks = chunkPages(extracted.pages, { assetId: name, groupId: "eval", title: name });
     for (const chunk of docChunks) {
       chunks.push({ ...chunk, id: `${chunk.assetId}:${chunk.chunkIndex}` });
     }
@@ -151,8 +131,9 @@ export async function runRetrievalEval(
       .filter((chunk) => item.relevantTargets.some((t) => chunkMatchesTarget(chunk, t)))
       .map((chunk) => chunk.id);
 
-    const bm25Ranked = rankChunksWithBm25(item.question, corpus, {
+    const bm25Ranked = rankChunksHybridLexical(item.question, corpus, {
       topK: corpus.length,
+      candidatePool: 40,
     }).map((r) => r.chunk.id);
     const randRanked = randomRetrievalBaseline(candidateKeys, 42 + i);
 

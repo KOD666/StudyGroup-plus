@@ -9,9 +9,16 @@ import {
   isGroupMember,
 } from "@/lib/permissions";
 import { notifyAssetUploaded } from "@/lib/notifications";
-import { indexAssetSafe } from "@/lib/rag/indexer";
+import { scheduleAssetIndexing } from "@/lib/rag/indexer";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
-import { verifyUploadRegistrationToken } from "@/lib/r2";
+import {
+  MAX_FILE_SIZE_BYTES,
+  deleteR2Object,
+  isValidAssetR2Key,
+  verifyUploadRegistrationToken,
+  verifyUploadedR2Object,
+} from "@/lib/r2";
+import { parseJsonObject } from "@/lib/utils";
 
 const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "pdf",
@@ -19,9 +26,7 @@ const VALID_FILE_TYPES: readonly SupportedFileType[] = [
   "pptx",
   "transcript",
 ];
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const MAX_TITLE_LENGTH = 255;
-const SAFE_KEY_REGEX = /^(assets|chat|transcripts)\/[a-zA-Z0-9._-]+$/;
 
 const FILE_TYPE_MIME_MAP: Record<SupportedFileType, string> = {
   pdf: "application/pdf",
@@ -80,6 +85,9 @@ export async function GET(req: NextRequest) {
           fileType: assets.fileType,
           sizeBytes: assets.sizeBytes,
           mimeType: assets.mimeType,
+          indexStatus: assets.indexStatus,
+          indexError: assets.indexError,
+          indexedAt: assets.indexedAt,
           createdAt: assets.createdAt,
         })
         .from(assets)
@@ -155,16 +163,14 @@ export async function POST(req: NextRequest) {
   if (!authResult.success) return authResult.response;
 
   const currentUserId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`asset_create:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`asset_create:${currentUserId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });
   if (!rateLimitResult.success) return rateLimitExceededResponse(rateLimitResult);
 
-  let body: CreateAssetRequest;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<CreateAssetRequest>(req);
+  if (!body) {
     return errRes("Bad Request: Invalid JSON body", 400);
   }
 
@@ -204,28 +210,23 @@ export async function POST(req: NextRequest) {
   }
 
   const trimmedKey = typeof r2Key === "string" ? r2Key.trim() : "";
-  if (
-    !trimmedKey ||
-    trimmedKey.includes("..") ||
-    trimmedKey.includes("\\") ||
-    !SAFE_KEY_REGEX.test(trimmedKey)
-  ) {
+  if (!isValidAssetR2Key(trimmedKey)) {
     return errRes("Validation Error: Invalid r2Key format", 400);
   }
 
-  if (uploadToken !== undefined) {
-    if (
-      typeof uploadToken !== "string" ||
-      !verifyUploadRegistrationToken(uploadToken, {
-        r2Key: trimmedKey,
-        groupId,
-        userId: currentUserId,
-        fileType,
-        sizeBytes,
-      })
-    ) {
-      return errRes("Forbidden: Invalid or expired upload token", 403);
-    }
+  if (
+    !uploadToken ||
+    typeof uploadToken !== "string" ||
+    !uploadToken.trim() ||
+    !verifyUploadRegistrationToken(uploadToken, {
+      r2Key: trimmedKey,
+      groupId,
+      userId: currentUserId,
+      fileType,
+      sizeBytes,
+    })
+  ) {
+    return errRes("Forbidden: Invalid or expired upload token", 403);
   }
 
   try {
@@ -244,19 +245,57 @@ export async function POST(req: NextRequest) {
 
     if (!group) return errRes("Not Found: Study group not found", 404);
 
-    // 4. Create asset in DB (derive mimeType strictly from fileType)
-    const [newAsset] = await db
-      .insert(assets)
-      .values({
-        groupId,
-        uploaderId: currentUserId,
-        title: title.trim(),
-        fileType: fileType as SupportedFileType,
-        sizeBytes,
-        r2Key: trimmedKey,
-        mimeType: FILE_TYPE_MIME_MAP[fileType as SupportedFileType],
-      })
-      .returning();
+    // 4. Reject if r2Key is already registered
+    const [existingAsset] = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(eq(assets.r2Key, trimmedKey))
+      .limit(1);
+
+    if (existingAsset) {
+      return errRes("Conflict: Storage key is already registered", 409);
+    }
+
+    // 5. Verify actual uploaded object size & content before registering
+    const verification = await verifyUploadedR2Object(
+      trimmedKey,
+      fileType as SupportedFileType,
+      sizeBytes
+    );
+    if (!verification.valid) {
+      if (!verification.missing) {
+        await deleteR2Object(trimmedKey).catch((delErr) => {
+          console.error("Failed to delete invalid uploaded object:", delErr);
+        });
+      }
+      return errRes(verification.error, 400);
+    }
+
+    // 6. Create asset in DB (derive mimeType strictly from fileType)
+    let newAsset;
+    try {
+      const [inserted] = await db
+        .insert(assets)
+        .values({
+          groupId,
+          uploaderId: currentUserId,
+          title: title.trim(),
+          fileType: fileType as SupportedFileType,
+          sizeBytes: verification.sizeBytes,
+          r2Key: trimmedKey,
+          mimeType: FILE_TYPE_MIME_MAP[fileType as SupportedFileType],
+        })
+        .returning();
+      newAsset = inserted;
+    } catch (insertErr: unknown) {
+      const pgCode =
+        (insertErr as { code?: string; cause?: { code?: string } })?.code ||
+        (insertErr as { cause?: { code?: string } })?.cause?.code;
+      if (pgCode === "23505") {
+        return errRes("Conflict: Storage key is already registered", 409);
+      }
+      throw insertErr;
+    }
 
     if (!newAsset) {
       return errRes("Internal Server Error: Failed to create asset record", 500);
@@ -270,7 +309,7 @@ export async function POST(req: NextRequest) {
       uploaderUserId: currentUserId,
     });
 
-    await indexAssetSafe(newAsset.id);
+    scheduleAssetIndexing(newAsset.id);
 
     return NextResponse.json({ asset: newAsset }, { status: 201 });
   } catch (error) {

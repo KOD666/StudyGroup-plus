@@ -3,10 +3,19 @@ import { requireAuth } from "@/lib/auth";
 import { isGroupMember } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { streamGroqCompletion, ChatMessagePayload } from "@/lib/groq";
+import { sanitizeUntrustedDelimiterText } from "@/lib/ai/types";
+import {
+  ASK_AI_CITATIONS_HEADER,
+  ASK_AI_TEMPERATURE,
+  buildAskAiGroundedPrompt,
+  encodeCitationsHeader,
+} from "@/lib/rag/ask-ai-context";
+import { retrieveAccessibleChunks } from "@/lib/rag/retriever";
 import {
   consumeLoungeAiDailyQuota,
   dailyCapExceededResponse,
 } from "@/lib/exam-prep/challenges/daily-cap";
+import { parseJsonObject } from "@/lib/utils";
 
 // Maximum duration for Vercel Serverless Function
 export const maxDuration = 30;
@@ -39,7 +48,7 @@ export async function POST(
   const currentUserId = authResult.context.userId;
 
   // 1. Rate limiting check (20 requests per minute per user)
-  const rateLimitResult = checkRateLimit(`ask_ai:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`ask_ai:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 20,
   });
@@ -62,10 +71,8 @@ export async function POST(
     );
   }
 
-  let body: AskAiRequestBody;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<AskAiRequestBody>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }
@@ -80,23 +87,28 @@ export async function POST(
     );
   }
 
-  // Cap history to recent messages
-  const slicedMessages = rawMessages.slice(-MAX_HISTORY_MESSAGES);
+  // Only accept client user turns; ignore any forged assistant/system history
   const validatedMessages: ChatMessagePayload[] = [];
 
-  for (const m of slicedMessages) {
+  for (const m of rawMessages) {
     if (
-      (m.role === "user" || m.role === "assistant") &&
+      m &&
+      typeof m === "object" &&
+      m.role === "user" &&
       typeof m.content === "string"
     ) {
-      const content = m.content.trim().slice(0, MAX_INPUT_CHARS);
+      const content = sanitizeUntrustedDelimiterText(m.content)
+        .trim()
+        .slice(0, MAX_INPUT_CHARS);
       if (content) {
-        validatedMessages.push({ role: m.role, content });
+        validatedMessages.push({ role: "user", content });
       }
     }
   }
 
-  if (validatedMessages.length === 0) {
+  const boundedMessages = validatedMessages.slice(-MAX_HISTORY_MESSAGES);
+
+  if (boundedMessages.length === 0) {
     return NextResponse.json(
       { error: "Validation Error: At least one user message is required" },
       { status: 400 }
@@ -108,10 +120,35 @@ export async function POST(
     return dailyCapExceededResponse(dailyQuota.limit);
   }
 
+  const latestUserQuery = boundedMessages[boundedMessages.length - 1]!.content;
+  let retrievedResults: Awaited<ReturnType<typeof retrieveAccessibleChunks>>["results"] = [];
+  try {
+    const retrieved = await retrieveAccessibleChunks({
+      userId: currentUserId,
+      groupId,
+      query: latestUserQuery,
+      topK: 5,
+      consumeQuota: false,
+    });
+    retrievedResults = retrieved.results;
+  } catch (retrievalErr) {
+    console.warn("Ask AI retrieval failed; continuing with empty context:", {
+      groupId,
+      userId: currentUserId,
+      error: retrievalErr instanceof Error ? retrievalErr.message : "unknown_error",
+    });
+  }
+
+  const grounded = buildAskAiGroundedPrompt(retrievedResults);
+
   try {
     const groqRes = await streamGroqCompletion(
-      validatedMessages,
-      MAX_OUTPUT_TOKENS
+      boundedMessages,
+      MAX_OUTPUT_TOKENS,
+      {
+        systemPrompt: grounded.systemPrompt,
+        temperature: ASK_AI_TEMPERATURE,
+      }
     );
 
     if (groqRes.status === 429) {
@@ -188,11 +225,18 @@ export async function POST(
       },
     });
 
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+    };
+    if (grounded.citations.length > 0) {
+      responseHeaders[ASK_AI_CITATIONS_HEADER] = encodeCitationsHeader(
+        grounded.citations
+      );
+    }
+
     return new Response(stream, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-      },
+      headers: responseHeaders,
     });
   } catch (err: unknown) {
     const errorObj = err as Error;

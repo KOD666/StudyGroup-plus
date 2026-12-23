@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { sessions } from "@/models";
 import { isGroupMember } from "@/lib/permissions";
 import { getPresignedDownloadUrl } from "@/lib/r2";
+import { isValidUuid } from "@/lib/utils";
 
 // GET /api/groups/[groupId]/sessions/[sessionId] - Fetch session details and download links
 export async function GET(
@@ -24,6 +25,12 @@ export async function GET(
   if (!groupId || !sessionId) {
     return NextResponse.json(
       { error: "Bad Request: Missing groupId or sessionId parameter" },
+      { status: 400 }
+    );
+  }
+  if (!isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
       { status: 400 }
     );
   }

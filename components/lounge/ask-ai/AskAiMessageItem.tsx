@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Copy, Check, Sparkles, User } from "lucide-react";
+import { Copy, Check, Sparkles, User, FileText } from "lucide-react";
+import { CitationPill } from "@/components/ui/CitationPill";
+import { formatCitationPageLabel } from "@/lib/rag/ask-ai-context";
 import { AiChatMessage } from "./types";
 
 interface AskAiMessageItemProps {
   message: AiChatMessage;
+  groupId?: string;
 }
 
-export function AskAiMessageItem({ message }: AskAiMessageItemProps) {
+export function AskAiMessageItem({ message, groupId }: AskAiMessageItemProps) {
   const [copied, setCopied] = useState(false);
   const isAssistant = message.role === "assistant";
 
@@ -84,6 +88,49 @@ export function AskAiMessageItem({ message }: AskAiMessageItemProps) {
             >
               {message.content}
             </ReactMarkdown>
+
+            {/* Source citations */}
+            {message.citations && message.citations.length > 0 && (
+              <div
+                className="pt-2.5 mt-2.5 border-t border-[var(--border-hairline)]/60 flex flex-wrap items-center gap-1.5"
+                aria-label="Source citations"
+              >
+                {message.citations.map((citation, idx) => {
+                  const pageLabel = formatCitationPageLabel(
+                    citation.pageStart,
+                    citation.pageEnd
+                  );
+                  const label = pageLabel
+                    ? `${citation.title}, ${pageLabel}`
+                    : citation.title;
+                  const pill = (
+                    <CitationPill
+                      variant="scholarly"
+                      icon={<FileText className="w-3 h-3" />}
+                    >
+                      {label}
+                    </CitationPill>
+                  );
+                  if (!groupId) {
+                    return <React.Fragment key={`${citation.assetId}-${idx}`}>{pill}</React.Fragment>;
+                  }
+                  return (
+                    <Link
+                      key={`${citation.assetId}-${idx}`}
+                      href={`/lounges/${encodeURIComponent(groupId)}/folios/${encodeURIComponent(citation.assetId)}`}
+                      className="inline-flex hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-focus)] rounded-[var(--radius-button)]"
+                      title={
+                        citation.section
+                          ? `${citation.title} — ${citation.section}`
+                          : citation.title
+                      }
+                    >
+                      {pill}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Copy button for assistant responses */}
             <div className="pt-2 border-t border-[var(--border-hairline)]/60 mt-2 flex justify-end">

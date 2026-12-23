@@ -1,3 +1,5 @@
+export const MAX_OCR_PAGES_PER_PDF = 25;
+
 export type OcrSource =
   | "pdf-text"
   | "ocr-gemini"

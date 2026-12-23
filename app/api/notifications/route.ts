@@ -15,7 +15,7 @@ export async function GET() {
   const currentUserId = authResult.context.userId;
 
   // Rate limiting check: max 30 polls per minute per user
-  const rateLimitResult = checkRateLimit(`notifications:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`notifications:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 30,
   });

@@ -322,6 +322,10 @@ export function UploadAssetModal({
               />
             </div>
 
+            <p className="text-[0.6875rem] leading-relaxed text-[var(--text-secondary)] font-sans">
+              Uploaded notes are indexed for search; when free-tier Gemini embeddings are active, excerpts may be processed under Google&apos;s Gemini API free-tier terms.
+            </p>
+
             <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)]">
               {onOpenConverter ? (
                 <button

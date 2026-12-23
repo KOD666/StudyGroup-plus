@@ -53,7 +53,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
               Ask AI Study Assistant
             </h3>
             <p className="font-mono text-[0.625rem] text-[var(--text-secondary)]">
-              Powered by Groq • Session Chat
+              Powered by Groq • Grounded in Lounge Notes
             </p>
           </div>
         </div>
@@ -111,7 +111,9 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
             </div>
           </div>
         ) : (
-          messages.map((msg) => <AskAiMessageItem key={msg.id} message={msg} />)
+          messages.map((msg) => (
+            <AskAiMessageItem key={msg.id} message={msg} groupId={groupId} />
+          ))
         )}
         <div ref={messagesEndRef} />
       </div>

@@ -25,6 +25,11 @@ export const assets = pgTable(
     sizeBytes: integer("size_bytes").notNull(),
     r2Key: text("r2_key").notNull().unique(),
     mimeType: text("mime_type"),
+    indexStatus: varchar("index_status", { length: 20 })
+      .notNull()
+      .default("pending"), // 'pending' | 'indexing' | 'indexed' | 'failed'
+    indexError: text("index_error"),
+    indexedAt: timestamp("indexed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -43,3 +48,4 @@ export const assets = pgTable(
 export type Asset = typeof assets.$inferSelect;
 export type NewAsset = typeof assets.$inferInsert;
 export type SupportedFileType = "pdf" | "md" | "pptx" | "transcript";
+export type AssetIndexStatus = "pending" | "indexing" | "indexed" | "failed";

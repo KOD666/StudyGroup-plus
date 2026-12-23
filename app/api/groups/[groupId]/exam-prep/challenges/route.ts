@@ -94,7 +94,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return jsonError("Forbidden: Only the lounge creator can schedule challenges", 403);
     }
 
-    const rateLimit = checkRateLimit(`challenge_create:${userId}`, {
+    const rateLimit = await checkRateLimit(`challenge_create:${userId}`, {
       windowMs: 60_000,
       maxRequests: 15,
     });

@@ -42,6 +42,10 @@ import {
   ParticipantEvent,
   LocalVideoTrack,
 } from "livekit-client";
+import {
+  parseRoomModeDataPacket,
+  parseTranscriptDataPacket,
+} from "@/lib/room-data";
 import type {
   BackgroundProcessorWrapper,
   SwitchBackgroundProcessorOptions,
@@ -332,6 +336,7 @@ export default function MeetingRoomPage() {
   const [groupName, setGroupName] = useState<string>("Study Group");
   const [groupCode, setGroupCode] = useState<string>("");
   const [isLeaving, setIsLeaving] = useState(false);
+  const isLeavingRef = useRef(false);
 
   // Real data state
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -427,6 +432,7 @@ export default function MeetingRoomPage() {
   >([]);
   const [isConnected, setIsConnected] = useState(false);
   const [connectedRoom, setConnectedRoom] = useState<Room | null>(null);
+  const [livekitIdentity, setLivekitIdentity] = useState<string | null>(null);
 
   // Screen share hook
   const {
@@ -494,6 +500,9 @@ export default function MeetingRoomPage() {
     let isCancelled = false;
     let localRoom: Room | null = null;
     let localStream: MediaStream | null = null;
+    let handleDisconnected: (() => void) | null = null;
+    isLeavingRef.current = false;
+    setLivekitIdentity(null);
 
     async function initializeAndConnect() {
       try {
@@ -570,8 +579,15 @@ export default function MeetingRoomPage() {
         const tokenData = await tokenRes.json();
         const token = tokenData.token;
         const wsUrl = tokenData.url || tokenData.livekitUrl;
+        const tokenIdentity =
+          typeof tokenData.identity === "string" && tokenData.identity.trim()
+            ? tokenData.identity.trim()
+            : null;
         if (wsUrl) {
           setConnectionTargetUrl(wsUrl);
+        }
+        if (!isCancelled) {
+          setLivekitIdentity(tokenIdentity);
         }
 
         if (!wsUrl || !token) {
@@ -630,89 +646,72 @@ export default function MeetingRoomPage() {
         room.on(RoomEvent.TrackMuted, updateParticipants);
         room.on(RoomEvent.TrackUnmuted, updateParticipants);
 
+        handleDisconnected = () => {
+          if (localStreamRef.current) {
+            localStreamRef.current.getTracks().forEach((track) => track.stop());
+            localStreamRef.current = null;
+          }
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = null;
+          }
+          if (stageVideoRef.current) {
+            stageVideoRef.current.srcObject = null;
+          }
+          if (audioContainerRef.current) {
+            audioContainerRef.current.innerHTML = "";
+          }
+          if (bgProcessorRef.current) {
+            try {
+              bgProcessorRef.current.destroy?.();
+            } catch {}
+            bgProcessorRef.current = null;
+          }
+          setIsMuted(true);
+          setIsVideoOff(true);
+          setIsConnected(false);
+          setConnectedRoom(null);
+          setRemoteParticipants([]);
+          if (!isCancelled && !isLeavingRef.current) {
+            setConnectionError("You were disconnected from the study room.");
+          }
+        };
+        room.on(RoomEvent.Disconnected, handleDisconnected);
+
         room.on(
           RoomEvent.DataReceived,
           (payload: Uint8Array, participant?: RemoteParticipant) => {
             if (isCancelled) return;
-            try {
-              const text = new TextDecoder().decode(payload);
-              const data = JSON.parse(text);
-              if (data.type === "transcript") {
-                setTranscript(data.text);
-                const now = new Date();
-                const timeStr =
-                  data.time ||
-                  now.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
+            const transcriptMsg = parseTranscriptDataPacket(payload, participant);
+            if (transcriptMsg) {
+              setTranscript(transcriptMsg.text);
+              setTranscriptTime(transcriptMsg.time);
+              setTranscriptLog((prev) => [...prev, transcriptMsg]);
+              return;
+            }
+
+            const modeUpdate = parseRoomModeDataPacket(payload, participant);
+            if (modeUpdate) {
+              setRoomMode(modeUpdate.mode);
+              if (modeUpdate.mode === "quiet") {
+                setIsMuted(true);
+                if (localStreamRef.current) {
+                  localStreamRef.current.getAudioTracks().forEach((track) => {
+                    track.enabled = false;
                   });
-                setTranscriptTime(timeStr);
-                setTranscriptLog((prev) => [
-                  ...prev,
-                  {
-                    id:
-                      data.id ||
-                      `transcript-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-                    time: timeStr,
-                    speaker: data.speaker || "AI Transcript",
-                    text: data.text,
-                  },
-                ]);
-              } else if (data.type === "chat" && data.text) {
-                const now = new Date();
-                const timeStr =
-                  data.time ||
-                  now.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                const sender =
-                  data.senderName ||
-                  participant?.name ||
-                  participant?.identity ||
-                  "Member";
-                setInCallMessages((prev) => [
-                  ...prev,
-                  {
-                    id:
-                      data.id ||
-                      `incall-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-                    senderName: sender,
-                    senderId: data.senderId || participant?.identity,
-                    text: data.text,
-                    time: timeStr,
-                    isSelf: false,
-                  },
-                ]);
-              } else if (
-                data.type === "room_mode" &&
-                (data.mode === "quiet" || data.mode === "discussion")
-              ) {
-                setRoomMode(data.mode);
-                if (data.mode === "quiet") {
-                  setIsMuted(true);
-                  if (localStreamRef.current) {
-                    localStreamRef.current.getAudioTracks().forEach((track) => {
-                      track.enabled = false;
-                    });
-                  }
-                  if (roomRef.current?.localParticipant) {
-                    roomRef.current.localParticipant
-                      .setMicrophoneEnabled(false)
-                      .catch(() => {});
-                  }
-                  setSilentStudyNotice(
-                    "Silent Study mode activated — microphones muted for focus."
-                  );
-                } else {
-                  setSilentStudyNotice(
-                    "Discussion mode activated — microphones can be unmuted."
-                  );
                 }
+                if (roomRef.current?.localParticipant) {
+                  roomRef.current.localParticipant
+                    .setMicrophoneEnabled(false)
+                    .catch(() => {});
+                }
+                setSilentStudyNotice(
+                  `${modeUpdate.actorName} activated Silent Study mode — microphones muted for focus.`
+                );
+              } else {
+                setSilentStudyNotice(
+                  `${modeUpdate.actorName} activated Discussion mode — microphones can be unmuted.`
+                );
               }
-            } catch {
-              // ignore non-json data
             }
           }
         );
@@ -791,6 +790,9 @@ export default function MeetingRoomPage() {
         bgProcessorRef.current = null;
       }
       if (localRoom) {
+        if (handleDisconnected) {
+          localRoom.off(RoomEvent.Disconnected, handleDisconnected);
+        }
         localRoom.disconnect();
       } else if (roomRef.current) {
         roomRef.current.disconnect();
@@ -999,6 +1001,7 @@ export default function MeetingRoomPage() {
   }
 
   async function performLeave(endSession: boolean) {
+    isLeavingRef.current = true;
     setIsLeaving(true);
     if (bgProcessorRef.current) {
       try {
@@ -1624,7 +1627,7 @@ export default function MeetingRoomPage() {
       groupId={groupId}
       activeSessionId={activeSessionId}
       room={connectedRoom}
-      currentUserId={user?.id}
+      currentUserId={livekitIdentity || undefined}
       currentUserName={user?.fullName || user?.firstName || "You"}
       onMessagesChange={(msgs) => setInCallMessages(msgs)}
     >
@@ -1797,7 +1800,7 @@ export default function MeetingRoomPage() {
                 <CustomDocViewer
                   doc={activeMeetingDoc}
                   room={connectedRoom}
-                  currentUserId={user?.id}
+                  currentUserId={livekitIdentity || undefined}
                   onClose={() => setActiveMeetingDoc(null)}
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={toggleFullscreen}

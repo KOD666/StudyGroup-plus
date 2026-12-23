@@ -12,6 +12,7 @@ import {
   CHAT_RATE_LIMIT_WINDOW_MS,
   CHAT_RATE_LIMIT_MAX_REQUESTS,
 } from "@/lib/chat-config";
+import { isValidUuid, parseJsonObject } from "@/lib/utils";
 
 interface PostMessageBody {
   id?: string;
@@ -33,7 +34,13 @@ async function resolveSession(groupId: string, sessionId: string) {
   const [session] = await db
     .select({ id: sessions.id })
     .from(sessions)
-    .where(and(eq(sessions.id, sessionId), eq(sessions.groupId, groupId)))
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.groupId, groupId),
+        isNull(sessions.endedAt)
+      )
+    )
     .limit(1);
   return session || null;
 }
@@ -55,12 +62,18 @@ export async function POST(
       { status: 400 }
     );
   }
+  if (sessionId !== "active" && !isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
+      { status: 400 }
+    );
+  }
 
   const currentUserId = authResult.context.userId;
   const currentUser = authResult.context.user;
 
   // Rate limiting check
-  const rateLimitResult = checkRateLimit(`incall_chat:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`incall_chat:${currentUserId}`, {
     windowMs: CHAT_RATE_LIMIT_WINDOW_MS,
     maxRequests: CHAT_RATE_LIMIT_MAX_REQUESTS,
   });
@@ -77,10 +90,8 @@ export async function POST(
     );
   }
 
-  let body: PostMessageBody;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<PostMessageBody>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }
@@ -95,6 +106,14 @@ export async function POST(
   ) {
     return NextResponse.json(
       { error: "Validation Error: Message id is required" },
+      { status: 400 }
+    );
+  }
+
+  const trimmedId = clientMessageId.trim();
+  if (trimmedId.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(trimmedId)) {
+    return NextResponse.json(
+      { error: "Validation Error: Invalid message id format" },
       { status: 400 }
     );
   }
@@ -130,7 +149,7 @@ export async function POST(
     const [savedMessage] = await db
       .insert(liveSessionMessages)
       .values({
-        id: clientMessageId.trim(),
+        id: trimmedId,
         sessionId: session.id,
         senderId: currentUserId,
         senderName,
@@ -140,18 +159,35 @@ export async function POST(
       .onConflictDoNothing()
       .returning();
 
-    return NextResponse.json(
-      {
-        message: savedMessage || {
-          id: clientMessageId.trim(),
-          sessionId: session.id,
-          senderId: currentUserId,
-          senderName,
-          body: trimmedText,
-        },
-      },
-      { status: 201 }
-    );
+    if (!savedMessage) {
+      const [existingMessage] = await db
+        .select({
+          id: liveSessionMessages.id,
+          sessionId: liveSessionMessages.sessionId,
+          senderId: liveSessionMessages.senderId,
+          senderName: liveSessionMessages.senderName,
+          body: liveSessionMessages.body,
+          createdAt: liveSessionMessages.createdAt,
+        })
+        .from(liveSessionMessages)
+        .where(eq(liveSessionMessages.id, trimmedId))
+        .limit(1);
+
+      if (
+        existingMessage &&
+        existingMessage.sessionId === session.id &&
+        existingMessage.senderId === currentUserId
+      ) {
+        return NextResponse.json({ message: existingMessage }, { status: 200 });
+      }
+
+      return NextResponse.json(
+        { error: "Conflict: Message id already exists" },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({ message: savedMessage }, { status: 201 });
   } catch (error) {
     console.error("Failed to persist live session message:", error);
     return NextResponse.json(
@@ -175,6 +211,12 @@ export async function GET(
   if (!groupId || !sessionId) {
     return NextResponse.json(
       { error: "Bad Request: Missing groupId or sessionId parameter" },
+      { status: 400 }
+    );
+  }
+  if (sessionId !== "active" && !isValidUuid(sessionId)) {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid sessionId parameter" },
       { status: 400 }
     );
   }

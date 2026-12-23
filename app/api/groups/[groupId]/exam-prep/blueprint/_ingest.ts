@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { isGroupCreator } from "@/lib/permissions";
 import { parsePyqText } from "@/lib/exam-prep/blueprint/pyq-parser";
 import { proposeTopicLabels } from "@/lib/exam-prep/blueprint/topic-grouper";
 import type { ParsedExamPaper } from "@/lib/exam-prep/blueprint/types";
@@ -13,8 +14,9 @@ import { examBlueprints, examPaperQuestions, examPapers, type ExamBlueprint } fr
 import {
   DEFAULT_PASS_MARK,
   buildBlueprintAnalysis,
-  getAccessibleNoteChunks,
   jsonError,
+  loadAccessibleNoteContext,
+  redactBlueprintPapers,
   resolvePaperSource,
   type PaperInput,
 } from "./_helpers";
@@ -79,6 +81,17 @@ export async function ingestBlueprintPapers(
     const [found] = await db.select().from(examBlueprints).where(and(eq(examBlueprints.id, input.blueprintId), eq(examBlueprints.groupId, groupId))).limit(1);
     if (!found) return jsonError("Not Found: Blueprint not found", 404);
     existing = found;
+
+    if (input.passMark !== null) {
+      const canEditPassMark =
+        existing.creatorId === userId || (await isGroupCreator(userId, groupId));
+      if (!canEditPassMark) {
+        return jsonError(
+          "Forbidden: Only the group creator or blueprint creator can update passMark",
+          403
+        );
+      }
+    }
   }
 
   const parsedEntries: Array<{ sourceAssetId: string | null; parsed: ParsedExamPaper }> = [];
@@ -104,7 +117,7 @@ export async function ingestBlueprintPapers(
     if (!quota.allowed) return dailyCapExceededResponse(quota.limit);
   }
 
-  const noteChunks = await getAccessibleNoteChunks(userId, groupId);
+  const { accessibleSet, noteChunks } = await loadAccessibleNoteContext(userId, groupId);
   const availableSections = Array.from(new Set(noteChunks.map((c) => c.section).filter(Boolean)));
 
   let blueprint = existing;
@@ -136,7 +149,8 @@ export async function ingestBlueprintPapers(
     db.select().from(examPapers).where(eq(examPapers.blueprintId, blueprint.id)),
     db.select().from(examPaperQuestions).where(eq(examPaperQuestions.blueprintId, blueprint.id)),
   ]);
-  const analysis = buildBlueprintAnalysis(allPapers, allQuestions, noteChunks, blueprint.passMark ?? DEFAULT_PASS_MARK);
+  const redactedPapers = redactBlueprintPapers(allPapers, accessibleSet);
+  const analysis = buildBlueprintAnalysis(redactedPapers, allQuestions, noteChunks, blueprint.passMark ?? DEFAULT_PASS_MARK);
 
-  return NextResponse.json({ blueprint: { ...blueprint, paperCount: allPapers.length, papers: allPapers }, ...analysis }, { status: 201 });
+  return NextResponse.json({ blueprint: { ...blueprint, paperCount: redactedPapers.length, papers: redactedPapers }, ...analysis }, { status: 201 });
 }

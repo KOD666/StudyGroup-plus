@@ -110,7 +110,7 @@ export async function POST(
   const currentUser = authResult.context.user;
 
   // Rate limiting check: max 30 chat messages per minute per user
-  const rateLimitResult = checkRateLimit(`chat_send:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`chat_send:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 30,
   });

@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!(await isGroupCreator(userId, groupId))) {
       return jsonError("Forbidden: Only the lounge creator can create rubrics", 403);
     }
-    const rateLimit = checkRateLimit(`rubric_create:${userId}`, { windowMs: 60_000, maxRequests: 20 });
+    const rateLimit = await checkRateLimit(`rubric_create:${userId}`, { windowMs: 60_000, maxRequests: 20 });
     if (!rateLimit.success) return rateLimitExceededResponse(rateLimit);
 
     const body = parsed.body;

@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import {
+  MAX_FILE_SIZE_BYTES,
   isLocalStorage,
   resolveSafeLocalPath,
+  validateUploadedFileContent,
   verifyLocalStorageToken,
 } from "@/lib/r2";
+import type { SupportedFileType } from "@/models";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
 import fs from "fs";
 import path from "path";
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
-const ALLOWED_EXTENSIONS = [".pdf", ".md", ".pptx", ".txt", ".json"];
+const EXTENSION_TYPE_MAP: Record<string, SupportedFileType> = {
+  ".pdf": "pdf",
+  ".md": "md",
+  ".pptx": "pptx",
+  ".txt": "transcript",
+  ".json": "transcript",
+};
 
 // PUT /api/storage/upload?key=[key] - Local storage upload endpoint with server-side content verification
 export async function PUT(req: NextRequest) {
@@ -27,7 +35,7 @@ export async function PUT(req: NextRequest) {
   }
 
   const userId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`storage_upload:${userId}`, {
+  const rateLimitResult = await checkRateLimit(`storage_upload:${userId}`, {
     windowMs: 60_000,
     maxRequests: 20,
   });
@@ -65,7 +73,10 @@ export async function PUT(req: NextRequest) {
   }
 
   const lowerKey = key.toLowerCase();
-  if (!ALLOWED_EXTENSIONS.some((ext) => lowerKey.endsWith(ext))) {
+  const matchedExt = Object.keys(EXTENSION_TYPE_MAP).find((ext) =>
+    lowerKey.endsWith(ext)
+  );
+  if (!matchedExt) {
     return NextResponse.json(
       {
         error:
@@ -74,6 +85,7 @@ export async function PUT(req: NextRequest) {
       { status: 400 }
     );
   }
+  const mappedFileType = EXTENSION_TYPE_MAP[matchedExt]!;
 
   try {
     const arrayBuffer = await req.arrayBuffer();
@@ -91,57 +103,12 @@ export async function PUT(req: NextRequest) {
 
     const buffer = Buffer.from(arrayBuffer);
 
-    // Deep content inspection on text/markdown uploads (full UTF-8 scan)
-    if (lowerKey.endsWith(".md") || lowerKey.endsWith(".txt")) {
-      const fullText = buffer.toString("utf-8").toLowerCase();
-      if (
-        fullText.includes("<script") ||
-        fullText.includes("<html") ||
-        fullText.includes("<!doctype html") ||
-        fullText.includes("<svg") ||
-        fullText.includes("javascript:")
-      ) {
-        return NextResponse.json(
-          { error: "Validation Error: Malicious or executable content detected" },
-          { status: 400 }
-        );
-      }
-    }
-
-    // PDF magic bytes check
-    if (lowerKey.endsWith(".pdf")) {
-      const isPdf =
-        buffer.length >= 5 &&
-        buffer[0] === 0x25 && // %
-        buffer[1] === 0x50 && // P
-        buffer[2] === 0x44 && // D
-        buffer[3] === 0x46 && // F
-        buffer[4] === 0x2d; // -
-      if (!isPdf) {
-        return NextResponse.json(
-          { error: "Validation Error: File content is not a valid PDF" },
-          { status: 400 }
-        );
-      }
-    }
-
-    // PPTX magic bytes check (ZIP format: PK\x03\x04)
-    if (lowerKey.endsWith(".pptx")) {
-      const isZip =
-        buffer.length >= 4 &&
-        buffer[0] === 0x50 && // P
-        buffer[1] === 0x4b && // K
-        buffer[2] === 0x03 &&
-        buffer[3] === 0x04;
-      if (!isZip) {
-        return NextResponse.json(
-          {
-            error:
-              "Validation Error: File content is not a valid PPTX document",
-          },
-          { status: 400 }
-        );
-      }
+    const contentCheck = validateUploadedFileContent(mappedFileType, buffer);
+    if (!contentCheck.valid) {
+      return NextResponse.json(
+        { error: contentCheck.error },
+        { status: 400 }
+      );
     }
 
     await fs.promises.mkdir(path.dirname(filePath), { recursive: true });

@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!authResult.success) return authResult.response;
 
   const userId = authResult.context.userId;
-  const rateLimitResult = checkRateLimit(`ocr:${userId}`, { windowMs: 60_000, maxRequests: 10 });
+  const rateLimitResult = await checkRateLimit(`ocr:${userId}`, { windowMs: 60_000, maxRequests: 10 });
   if (!rateLimitResult.success) return rateLimitExceededResponse(rateLimitResult);
 
   let formData: FormData;

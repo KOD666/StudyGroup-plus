@@ -7,9 +7,9 @@ rtc:
   port_range_end: 60000
   use_external_ip: false
 
-# Dev API keys (mapped via env vars or defaults)
-keys:
-  devkey: secret
+# API keys must be injected at startup via the LIVEKIT_KEYS environment variable
+# (e.g., LIVEKIT_KEYS="devkey: <strong-random-secret>"). Never commit keys here.
+# Terminate TLS via a reverse proxy (WSS/HTTPS) or configure tls: cert_file / key_file before production.
 
 logging:
   json: false

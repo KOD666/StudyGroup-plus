@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Room, RoomEvent, RemoteParticipant } from "livekit-client";
+import { parseInCallChatDataPacket } from "@/lib/room-data";
 import { InCallChatContext } from "./InCallChatContext";
 import { InCallMessage } from "./types";
 
@@ -87,42 +88,18 @@ export function InCallChatProvider({
       payload: Uint8Array,
       participant?: RemoteParticipant
     ) => {
-      try {
-        const text = new TextDecoder().decode(payload);
-        const data = JSON.parse(text);
+      const msg = parseInCallChatDataPacket(
+        payload,
+        participant,
+        currentUserId,
+        { requireId: true }
+      );
+      if (!msg) return;
 
-        if (data.type === "chat" && data.text && data.id) {
-          if (seenIdsRef.current.has(data.id)) return;
-          seenIdsRef.current.add(data.id);
+      if (seenIdsRef.current.has(msg.id)) return;
+      seenIdsRef.current.add(msg.id);
 
-          const now = new Date();
-          const timeStr =
-            data.time ||
-            now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          const sender =
-            data.senderName ||
-            participant?.name ||
-            participant?.identity ||
-            "Member";
-          const isSelf =
-            data.senderId === currentUserId ||
-            (currentUserId && participant?.identity === currentUserId);
-
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: data.id,
-              senderName: sender,
-              senderId: data.senderId || participant?.identity,
-              text: data.text,
-              time: timeStr,
-              isSelf: Boolean(isSelf),
-            },
-          ]);
-        }
-      } catch {
-        // Non-chat or malformed data channel packet
-      }
+      setMessages((prev) => [...prev, msg]);
     };
 
     room.on(RoomEvent.DataReceived, onDataReceived);

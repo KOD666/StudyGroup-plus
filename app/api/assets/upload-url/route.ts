@@ -8,6 +8,7 @@ import {
 } from "@/lib/r2";
 import { SupportedFileType } from "@/models";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
+import { parseJsonObject } from "@/lib/utils";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   const currentUserId = authResult.context.userId;
 
   // Rate limiting check: max 15 upload-url requests per minute per user
-  const rateLimitResult = checkRateLimit(`upload_url:${currentUserId}`, {
+  const rateLimitResult = await checkRateLimit(`upload_url:${currentUserId}`, {
     windowMs: 60 * 1000,
     maxRequests: 15,
   });
@@ -46,10 +47,8 @@ export async function POST(req: NextRequest) {
     return rateLimitExceededResponse(rateLimitResult);
   }
 
-  let body: UploadUrlRequest;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await parseJsonObject<UploadUrlRequest>(req);
+  if (!body) {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body" },
       { status: 400 }
@@ -73,9 +72,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (typeof sizeBytes !== "number" || sizeBytes <= 0) {
+  if (
+    typeof sizeBytes !== "number" ||
+    !Number.isInteger(sizeBytes) ||
+    sizeBytes <= 0
+  ) {
     return NextResponse.json(
-      { error: "Validation Error: sizeBytes must be a positive number" },
+      { error: "Validation Error: sizeBytes must be a positive integer" },
       { status: 400 }
     );
   }

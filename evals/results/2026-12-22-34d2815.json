@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-22T17:48:03.788Z",
+  "commit": "34d2815",
+  "branch": "rag-accuracy",
+  "datasets": {
+    "retrieval": {
+      "present": true,
+      "n": 40,
+      "smallSample": false,
+      "syntheticCount": 0,
+      "metrics": {
+        "recall@3": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.95,
+          "ci95": {
+            "mean": 0.95,
+            "lower": 0.875,
+            "upper": 1,
+            "n": 40
+          }
+        },
+        "recall@5": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.975,
+          "ci95": {
+            "mean": 0.975,
+            "lower": 0.925,
+            "upper": 1,
+            "n": 40
+          }
+        },
+        "MRR": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.8911111111111112,
+          "ci95": {
+            "mean": 0.8911111111111112,
+            "lower": 0.8113888888888889,
+            "upper": 0.9583333333333334,
+            "n": 40
+          }
+        }
+      },
+      "baseline": {
+        "recall@3": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0,
+          "ci95": {
+            "mean": 0,
+            "lower": 0,
+            "upper": 0,
+            "n": 40
+          }
+        },
+        "recall@5": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0,
+          "ci95": {
+            "mean": 0,
+            "lower": 0,
+            "upper": 0,
+            "n": 40
+          }
+        },
+        "MRR": {
+          "n": 40,
+          "smallSample": false,
+          "value": 0.017823411985905462,
+          "ci95": {
+            "mean": 0.017823411985905462,
+            "lower": 0.010015700300515852,
+            "upper": 0.028614915249603544,
+            "n": 40
+          }
+        }
+      },
+      "note": "BM25 evaluated over 731 chunks"
+    },
+    "blueprint": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "baselines": null,
+      "note": "Awaiting PYQ papers in evals/data/papers.json"
+    },
+    "grader": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "junkCheck": null,
+      "note": "Awaiting labeled grading data in evals/data/grading.json"
+    },
+    "acronyms": {
+      "present": false,
+      "n": 0,
+      "smallSample": true,
+      "syntheticCount": 0,
+      "metrics": null,
+      "note": "Awaiting spot-checked acronym pairs in evals/data/acronyms.json"
+    }
+  },
+  "benchmarks": {
+    "sourceAssetTitle": "CTI Mid + Endsem IMP.pdf",
+    "pageCount": 334,
+    "chunkCount": 348,
+    "indexTimeMs": 6327.71,
+    "dbInsertMs": 2088.46,
+    "searchTimeMsMedian": 26.002,
+    "heapUsedBytes": 84721376,
+    "neonStoredBytes": 481704,
+    "tokensPerGroqCallAvg": 1597
+  }
+}

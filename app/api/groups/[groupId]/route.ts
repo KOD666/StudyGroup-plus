@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { groups, memberships, users } from "@/models";
 import { getGroupMembership, isGroupCreator } from "@/lib/permissions";
 import { isValidYouTubeUrl, generateGroupCode } from "@/lib/utils";
+import { deleteLiveKitRoom } from "@/lib/livekit";
 
 // GET /api/groups/[groupId] - Get details and member roster of a group
 export async function GET(
@@ -118,6 +119,8 @@ export async function DELETE(
       .update(groups)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(eq(groups.id, groupId));
+
+    await deleteLiveKitRoom(groupId);
 
     return NextResponse.json(
       { message: "Study group deleted successfully" },
