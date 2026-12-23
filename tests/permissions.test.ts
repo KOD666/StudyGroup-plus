@@ -125,6 +125,7 @@ describe("lib/permissions.ts", () => {
     description: "Intro to CS",
     code: "CS101",
     creatorId: "creator-user-id",
+    coverStyle: "punch-card",
     youtubeUrl: null,
     createdAt: new Date(),
     updatedAt: new Date(),

@@ -20,6 +20,7 @@ import { WorkspaceSidebar } from "@/components/layout/WorkspaceSidebar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { BackgroundPicker } from "@/components/theme/BackgroundPicker";
 import { RouteTransition } from "@/components/motion/RouteTransition";
 
 interface GroupItem {
@@ -43,8 +44,8 @@ export default function ProfilePage() {
           const data = await res.json();
           setGroups(data.groups || []);
         }
-      } catch (err) {
-        console.warn("Could not load user groups for profile:", err);
+      } catch {
+        // Group count is supplemental on the profile view.
       } finally {
         setIsLoadingGroups(false);
       }
@@ -227,7 +228,7 @@ export default function ProfilePage() {
 
         {/* Theme & Reading Atmosphere Card */}
         <div className="bg-[var(--bg-elevated)] rounded-[var(--radius-card)] border border-[var(--border-hairline)] p-6 mb-10">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)] mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)] mb-5">
             <div>
               <h2 className="font-serif text-xl font-normal text-[var(--text-primary)]">
                 Reading Atmosphere &amp; Theme
@@ -237,7 +238,7 @@ export default function ProfilePage() {
                 study.
               </p>
             </div>
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
+            <span className="font-mono text-xs px-2.5 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
               Active: {resolvedTheme === "dark" ? "Dark" : "Light"}
             </span>
           </div>
@@ -247,7 +248,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setTheme("light")}
-              className={`p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer ${
+              className={`min-h-[44px] p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)] ${
                 theme === "light"
                   ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
                   : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
@@ -258,7 +259,7 @@ export default function ProfilePage() {
                   <Sun className="w-4 h-4" />
                 </div>
                 {theme === "light" && (
-                  <span className="w-2 h-2 rounded-full bg-[var(--text-primary)]" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent-warm)]" />
                 )}
               </div>
               <div>
@@ -275,7 +276,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setTheme("dark")}
-              className={`p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer ${
+              className={`min-h-[44px] p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)] ${
                 theme === "dark"
                   ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
                   : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
@@ -286,7 +287,7 @@ export default function ProfilePage() {
                   <Moon className="w-4 h-4" />
                 </div>
                 {theme === "dark" && (
-                  <span className="w-2 h-2 rounded-full bg-[var(--text-primary)]" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent-warm)]" />
                 )}
               </div>
               <div>
@@ -303,7 +304,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setTheme("system")}
-              className={`p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer ${
+              className={`min-h-[44px] p-4 rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--dur-fast)] flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)] ${
                 theme === "system"
                   ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
                   : "border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-inset)]"
@@ -314,7 +315,7 @@ export default function ProfilePage() {
                   <Monitor className="w-4 h-4" />
                 </div>
                 {theme === "system" && (
-                  <span className="w-2 h-2 rounded-full bg-[var(--text-primary)]" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent-warm)]" />
                 )}
               </div>
               <div>
@@ -326,6 +327,10 @@ export default function ProfilePage() {
                 </div>
               </div>
             </button>
+          </div>
+
+          <div className="mt-6 pt-6 border-t border-[var(--border-hairline)]">
+            <BackgroundPicker />
           </div>
         </div>
 

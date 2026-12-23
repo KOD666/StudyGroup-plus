@@ -6,6 +6,7 @@ import { groups, memberships, users } from "@/models";
 import { getGroupMembership, isGroupCreator } from "@/lib/permissions";
 import { isValidYouTubeUrl, generateGroupCode } from "@/lib/utils";
 import { deleteLiveKitRoom } from "@/lib/livekit";
+import { isValidCoverStyle, resolveCoverStyle } from "@/lib/theme-options";
 
 // GET /api/groups/[groupId] - Get details and member roster of a group
 export async function GET(
@@ -74,7 +75,10 @@ export async function GET(
 
     return NextResponse.json(
       {
-        group,
+        group: {
+          ...group,
+          coverStyle: resolveCoverStyle(group.coverStyle),
+        },
         callerRole: callerMembership.role,
         callerAssetAccess: callerMembership.assetAccess,
         members: sanitizedMembers,
@@ -166,10 +170,15 @@ export async function PATCH(
       );
     }
 
-    const body = await req.json().catch(() => ({}));
+    const rawBody: unknown = await req.json().catch(() => ({}));
+    const body =
+      rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
+        ? (rawBody as Record<string, unknown>)
+        : {};
     const updateData: {
       updatedAt: Date;
       youtubeUrl?: string | null;
+      coverStyle?: string;
       code?: string;
     } = {
       updatedAt: new Date(),
@@ -177,6 +186,16 @@ export async function PATCH(
 
     if (body.regenerateCode === true) {
       updateData.code = generateGroupCode(6);
+    }
+
+    if ("coverStyle" in body) {
+      if (!isValidCoverStyle(body.coverStyle)) {
+        return NextResponse.json(
+          { error: "Validation Error: Invalid coverStyle" },
+          { status: 400 }
+        );
+      }
+      updateData.coverStyle = body.coverStyle;
     }
 
     if ("youtubeUrl" in body) {
@@ -221,7 +240,10 @@ export async function PATCH(
 
     return NextResponse.json(
       {
-        group: updatedGroup,
+        group: {
+          ...updatedGroup,
+          coverStyle: resolveCoverStyle(updatedGroup.coverStyle),
+        },
         message: "Lounge settings updated successfully",
       },
       { status: 200 }

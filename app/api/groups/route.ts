@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { groups, memberships } from "@/models";
 import { generateGroupCode } from "@/lib/utils";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/ratelimit";
+import { resolveCoverStyle } from "@/lib/theme-options";
 
 // POST /api/groups - Create a new study group
 export async function POST(req: NextRequest) {
@@ -158,6 +159,7 @@ export async function GET() {
         description: groups.description,
         code: groups.code,
         creatorId: groups.creatorId,
+        coverStyle: groups.coverStyle,
         createdAt: groups.createdAt,
         updatedAt: groups.updatedAt,
         role: memberships.role,
@@ -170,7 +172,12 @@ export async function GET() {
       )
       .orderBy(desc(memberships.joinedAt));
 
-    return NextResponse.json({ groups: userGroups }, { status: 200 });
+    const formattedGroups = userGroups.map((row) => ({
+      ...row,
+      coverStyle: resolveCoverStyle(row.coverStyle),
+    }));
+
+    return NextResponse.json({ groups: formattedGroups }, { status: 200 });
   } catch (error) {
     console.error("Failed to list groups:", error);
     return NextResponse.json(

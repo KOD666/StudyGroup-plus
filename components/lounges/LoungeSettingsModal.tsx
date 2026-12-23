@@ -7,25 +7,36 @@ import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toaster";
 import { isValidYouTubeUrl } from "@/lib/utils";
 import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
+import { CoverPicker } from "@/components/theme/CoverPicker";
+import {
+  DEFAULT_COVER_STYLE,
+  resolveCoverStyle,
+  type CoverStyle,
+} from "@/lib/theme-options";
 
 interface LoungeSettingsModalProps {
   groupId: string;
   groupName: string;
   initialYoutubeUrl?: string | null;
+  initialCoverStyle?: CoverStyle;
   isOpen: boolean;
   onClose: () => void;
-  onSaved: (newYoutubeUrl: string | null) => void;
+  onSaved?: (newYoutubeUrl: string | null, newCoverStyle?: CoverStyle) => void;
 }
 
 export function LoungeSettingsModal({
   groupId,
   groupName,
   initialYoutubeUrl = null,
+  initialCoverStyle = DEFAULT_COVER_STYLE,
   isOpen,
   onClose,
   onSaved,
 }: LoungeSettingsModalProps) {
   const [youtubeUrl, setYoutubeUrl] = useState(initialYoutubeUrl || "");
+  const [coverStyle, setCoverStyle] = useState<CoverStyle>(
+    resolveCoverStyle(initialCoverStyle)
+  );
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -34,10 +45,11 @@ export function LoungeSettingsModal({
   useEffect(() => {
     if (isOpen) {
       setYoutubeUrl(initialYoutubeUrl || "");
+      setCoverStyle(resolveCoverStyle(initialCoverStyle));
       setError(null);
       setSuccessMessage(null);
     }
-  }, [isOpen, initialYoutubeUrl]);
+  }, [isOpen, initialYoutubeUrl, initialCoverStyle]);
 
   if (!isOpen) return null;
 
@@ -62,7 +74,7 @@ export function LoungeSettingsModal({
       const res = await fetch(`/api/groups/${groupId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ youtubeUrl: finalUrl }),
+        body: JSON.stringify({ youtubeUrl: finalUrl, coverStyle }),
       });
 
       const data = await res.json();
@@ -70,14 +82,12 @@ export function LoungeSettingsModal({
         throw new Error(data.error || "Failed to update lounge settings");
       }
 
-      setSuccessMessage(
-        finalUrl ? "YouTube link saved successfully." : "YouTube link cleared."
-      );
+      setSuccessMessage("Lounge settings saved.");
       toast.success(
-        finalUrl ? "Settings saved" : "YouTube link cleared",
-        finalUrl ? "Study stream updated for this lounge." : undefined
+        "Settings saved",
+        "Cover style and study stream updated for this lounge."
       );
-      onSaved(finalUrl);
+      onSaved?.(finalUrl, coverStyle);
 
       setTimeout(() => {
         onClose();
@@ -108,7 +118,7 @@ export function LoungeSettingsModal({
           exit={{ opacity: 0 }}
           transition={{ duration: shouldReduceMotion ? 0.1 : 0.2 }}
           onClick={onClose}
-          className="absolute inset-0 bg-[rgba(10,10,10,0.6)] backdrop-blur-xs"
+          className="absolute inset-0 bg-[color-mix(in_srgb,var(--bg-primary)_60%,transparent)] backdrop-blur-xs"
         />
 
         {/* Modal: scale 0.96 -> 1 + fade, --dur-slow (450ms), --ease-out-expo */}
@@ -124,7 +134,7 @@ export function LoungeSettingsModal({
             duration: shouldReduceMotion ? 0.15 : 0.45,
             ease: [0.16, 1, 0.3, 1],
           }}
-          className="relative w-full max-w-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] p-6 sm:p-8 z-10 overflow-hidden shadow-2xl"
+          className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] p-6 sm:p-8 z-10"
         >
           {/* Header */}
           <div className="flex items-start justify-between pb-4 border-b border-[var(--border-hairline)] mb-6">
@@ -165,10 +175,10 @@ export function LoungeSettingsModal({
               <div className="flex items-center justify-between mb-2">
                 <label
                   htmlFor="youtube-url-input"
-                  className="font-mono text-xs uppercase tracking-[0.06em] text-[var(--text-secondary)] flex items-center gap-1.5"
+                  className="font-sans text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5"
                 >
                   <YouTubeIcon className="w-3.5 h-3.5 text-[var(--text-primary)]" />
-                  YouTube Link / Stream
+                  YouTube link or stream
                 </label>
                 {initialYoutubeUrl && (
                   <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)]">
@@ -222,6 +232,15 @@ export function LoungeSettingsModal({
                   <span>{successMessage}</span>
                 </div>
               )}
+            </div>
+
+            <div className="pt-5 border-t border-[var(--border-hairline)]">
+              <CoverPicker
+                groupName={groupName}
+                value={coverStyle}
+                onChange={setCoverStyle}
+                disabled={isSaving}
+              />
             </div>
 
             {/* Actions */}

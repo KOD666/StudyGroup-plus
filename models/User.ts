@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, index, jsonb } from "drizzle-orm/pg-core";
 
 export const users = pgTable(
   "users",
@@ -8,6 +8,10 @@ export const users = pgTable(
     name: text("name"),
     email: text("email").notNull(),
     avatarUrl: text("avatar_url"),
+    preferences: jsonb("preferences")
+      .$type<{ background?: string }>()
+      .default({})
+      .notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

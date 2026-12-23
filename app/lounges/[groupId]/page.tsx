@@ -39,12 +39,15 @@ import { RouteTransition } from "@/components/motion/RouteTransition";
 import { AskAiPanel } from "@/components/lounge/ask-ai";
 import { LoungeSubNav } from "@/components/lounge/LoungeSubNav";
 
+import type { CoverStyle } from "@/lib/theme-options";
+
 interface GroupDetails {
   id: string;
   name: string;
   description: string | null;
   code: string;
   creatorId: string;
+  coverStyle?: CoverStyle;
   youtubeUrl?: string | null;
   createdAt: string;
 }
@@ -1180,11 +1183,18 @@ export default function LoungeWorkspacePage() {
           groupId={groupId}
           groupName={group.name}
           initialYoutubeUrl={group.youtubeUrl}
+          initialCoverStyle={group.coverStyle}
           isOpen={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
-          onSaved={(newYoutubeUrl) => {
+          onSaved={(newYoutubeUrl, newCoverStyle) => {
             setGroup((prev) =>
-              prev ? { ...prev, youtubeUrl: newYoutubeUrl } : null
+              prev
+                ? {
+                    ...prev,
+                    youtubeUrl: newYoutubeUrl,
+                    coverStyle: newCoverStyle ?? prev.coverStyle,
+                  }
+                : null
             );
           }}
         />

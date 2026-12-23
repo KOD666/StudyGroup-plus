@@ -22,6 +22,7 @@ describe("lib/auth.ts (requireAuth)", () => {
     name: "Arya Tester",
     email: "arya@example.com",
     avatarUrl: null,
+    preferences: {},
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -86,6 +87,7 @@ describe("lib/auth.ts (requireAuth)", () => {
       name: "New User",
       email: "new@example.com",
       avatarUrl: "https://example.com/avatar.jpg",
+      preferences: {},
       createdAt: new Date(),
       updatedAt: new Date(),
     };

@@ -9,19 +9,30 @@ decorate it.
 
 ## 1. Design Philosophy
 
-Near-monochrome, high-contrast, editorial — closer to a design studio's
-own portfolio than a typical SaaS product. One surface system in shades
-of near-black, one accent reserved entirely for "this is live right now"
-moments. No gradients, no multi-color brand palette, no decorative color.
-Restraint is the differentiator: color means something every time it
-appears instead of being wallpaper.
+Dual-mode editorial studio system:
+
+- **Dark mode (default, unchanged):** near-monochrome stepped obsidian
+  surfaces with one live-state accent (`--accent-live`).
+- **Light mode (Riso print):** crisp archival paper (`#f3f4f1`), deep
+  risograph indigo ink (`#16267a`), muted cobalt secondary text
+  (`#4a5699`), and one warm vermilion accent (`--accent-warm: #ff5a36`)
+  used sparingly for non-text emphasis (marks, indicators, fills — never
+  small body text). Live red (`--accent-live`) remains reserved strictly
+  for live/recording/active-call state.
+
+No shadows anywhere. Depth comes from the stepped surface system and
+hairline/hover borders.
 
 ---
 
 ## 2. Color Tokens
 
+### Dark Mode (unchanged)
+
 ```css
-:root {
+html.dark,
+[data-theme="dark"],
+.dark {
   /* Surfaces — stepped, not flat */
   --bg-inset: #050505; /* recessed: inputs, code/transcript blocks */
   --bg-primary: #0a0a0a; /* base page background */
@@ -42,29 +53,78 @@ appears instead of being wallpaper.
   --invert-bg: #ededed; /* primary button fill (hover/filled state) */
   --invert-text: #0a0a0a; /* text on invert-bg */
 
-  /* The one accent in the entire system */
+  /* Warm editorial accent (non-text emphasis only) */
+  --accent-warm: #ff5a36;
+  --accent-warm-wash: rgba(255, 90, 54, 0.12);
+
+  /* The one live accent in the entire system */
   --accent-live: #e5484d; /* reserved exclusively for live/recording/active-call state */
-  --accent-live-wash: rgba(
-    229,
-    72,
-    77,
-    0.12
-  ); /* background tint behind live badges only */
+  --accent-live-wash: rgba(229, 72, 77, 0.12);
+}
+```
+
+### Light Mode — Riso Print
+
+```css
+html:not(.dark),
+[data-theme="light"],
+.light {
+  /* Surfaces — stepped risograph paper */
+  --bg-inset: #e8eae5; /* recessed: inputs, code/transcript wells */
+  --bg-primary: #f3f4f1; /* base Riso paper */
+  --bg-elevated: #fafbf8; /* cards, panels, tab bars */
+  --bg-overlay: #ffffff; /* modals, dropdowns, popovers */
+
+  /* Text — deep indigo ink (AA+ on paper: #16267a ~11.8:1, #4a5699 ~6.1:1) */
+  --text-primary: #16267a;
+  --text-secondary: #4a5699;
+  --text-disabled: #7c85b3;
+
+  /* Structure */
+  --border-hairline: rgba(22, 38, 122, 0.12);
+  --border-hover: rgba(22, 38, 122, 0.24);
+  --border-focus: rgba(22, 38, 122, 0.45);
+
+  /* Interactive — indigo invert */
+  --invert-bg: #16267a;
+  --invert-text: #f3f4f1;
+
+  /* Warm vermilion accent (non-text marks, active strokes, decorative fills only) */
+  --accent-warm: #ff5a36;
+  --accent-warm-wash: rgba(255, 90, 54, 0.12);
+
+  /* Live state only */
+  --accent-live: #e5484d;
+  --accent-live-wash: rgba(229, 72, 77, 0.12);
 }
 ```
 
 **Hard rules:**
 
-- `--accent-live` appears in exactly three places across the whole product:
-  the live-session badge on the Dashboard, the recording/live indicator in
-  the Meeting Room, and nowhere else. If a new feature wants an accent
-  color, it does not get a new hue — it borrows structure (weight, size,
-  motion) to stand out instead.
-- Every other interactive state — buttons, links, focus rings, toggles,
-  active tabs — is built from grayscale + the invert pair. This is what
-  keeps the system reading as designed rather than generated.
+- `--accent-live` is reserved exclusively for live/recording/active-call
+  indicators.
+- `--accent-warm` (`#ff5a36`) is never used for small body text; use
+  `--text-primary` or `--text-secondary` for readable copy.
+- All colors flow through `:root` / theme tokens — no raw hex literals in
+  component markup.
 - No shadows anywhere. Depth comes only from the four-step surface system
   and the hairline/hover border tokens.
+
+### Backgrounds & Lounge Covers
+
+- **Per-user ambient backgrounds (`users.preferences.background`):**
+  13 allow-listed options (`ink-in-water` default, `none`, Lab: `contour`,
+  `window-light`, `halftone-lens`, `concept-web`, `voice-ribbons`; Atelier:
+  `bending-ruled-paper`, `ink-bloom`, `graphite-flow`, `glyph-tide`,
+  `lamp-dust`, `growth-rings`). One shared engine, dynamic-imported canvas
+  code, single WebGL context max, paused when tab is hidden, pixel-ratio
+  capped, static fallback without WebGL or under `prefers-reduced-motion`.
+  Margin marks are explicitly excluded.
+- **Per-lounge covers (`groups.cover_style`, creator-only edit):**
+  11 deterministic name-seeded SVG covers (`punch-card` default,
+  `library-shelf`, `cut-monogram`, `molecule`, `star-chart`, `sound-print`,
+  `folded-paper`, `postage-stamp`, `contour`, `orbit`, `weave`). Same
+  lounge name yields the same artwork; supports long and non-Latin names.
 
 ---
 

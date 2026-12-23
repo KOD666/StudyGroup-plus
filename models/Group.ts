@@ -19,6 +19,7 @@ export const groups = pgTable(
       .references(() => users.id, { onDelete: "cascade" })
       .notNull(),
     youtubeUrl: text("youtube_url"),
+    coverStyle: text("cover_style").default("punch-card").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

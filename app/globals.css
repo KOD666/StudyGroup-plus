@@ -28,14 +28,23 @@
   --invert-bg: #ededed; /* primary button fill (hover/filled state) */
   --invert-text: #0a0a0a; /* text on invert-bg */
 
-  /* The one accent in the entire system (3 sanctioned places only) */
-  --accent-live: #e5484d; /* reserved exclusively for live/recording/active-call state */
-  --accent-live-wash: rgba(
-    229,
-    72,
-    77,
-    0.12
-  ); /* background tint behind live badges only */
+  /* Warm editorial accent (non-text emphasis only) */
+  --accent-warm: #ff5a36;
+  --accent-warm-wash: rgba(255, 90, 54, 0.12);
+
+  /* Live state accent (live/recording/active-call only) */
+  --accent-live: #e5484d;
+  --accent-live-wash: rgba(229, 72, 77, 0.12);
+
+  /* Multi-user presence cursor tokens */
+  --cursor-1: #2563eb;
+  --cursor-2: #059669;
+  --cursor-3: #d97706;
+  --cursor-4: #7c3aed;
+  --cursor-5: #db2777;
+  --cursor-6: #0891b2;
+  --cursor-7: #ea580c;
+  --cursor-8: #4f46e5;
 
   /* Typography */
   --font-display:
@@ -80,31 +89,35 @@
   --space-card-pad: 1.25rem;
 }
 
-/* Light Theme Variables */
+/* Light Theme Variables — Riso Print */
 html:not(.dark),
 [data-theme="light"],
 .light {
-  /* Surfaces — stepped editorial paper */
-  --bg-inset: #f2f0ea; /* recessed: inputs, code/transcript wells */
-  --bg-primary: #fbf9f5; /* base page background */
-  --bg-elevated: #ffffff; /* cards, panels, tab bars */
+  /* Surfaces — stepped risograph paper */
+  --bg-inset: #e8eae5; /* recessed: inputs, code/transcript wells */
+  --bg-primary: #f3f4f1; /* base Riso paper */
+  --bg-elevated: #fafbf8; /* cards, panels, tab bars */
   --bg-overlay: #ffffff; /* modals, dropdowns, popovers */
 
-  /* Text */
-  --text-primary: #171615; /* deep carbon ink */
-  --text-secondary: #6e6b66; /* metadata, timestamps, captions */
-  --text-disabled: #9c9890;
+  /* Text — deep indigo ink (AA+ on paper: #16267a ~11.8:1, #4a5699 ~6.1:1) */
+  --text-primary: #16267a;
+  --text-secondary: #4a5699;
+  --text-disabled: #7c85b3;
 
   /* Structure */
-  --border-hairline: rgba(23, 22, 21, 0.12);
-  --border-hover: rgba(23, 22, 21, 0.24);
-  --border-focus: rgba(23, 22, 21, 0.45);
+  --border-hairline: rgba(22, 38, 122, 0.12);
+  --border-hover: rgba(22, 38, 122, 0.24);
+  --border-focus: rgba(22, 38, 122, 0.45);
 
-  /* Interactive — monochrome invert */
-  --invert-bg: #171615; /* primary button fill */
-  --invert-text: #fbf9f5; /* text on invert-bg */
+  /* Interactive — indigo invert */
+  --invert-bg: #16267a;
+  --invert-text: #f3f4f1;
 
-  /* The one accent in the entire system (3 sanctioned places only) */
+  /* Warm vermilion accent (non-text marks, active strokes, decorative fills only) */
+  --accent-warm: #ff5a36;
+  --accent-warm-wash: rgba(255, 90, 54, 0.12);
+
+  /* Live state accent (live/recording/active-call only) */
   --accent-live: #e5484d;
   --accent-live-wash: rgba(229, 72, 77, 0.12);
 }
@@ -133,7 +146,11 @@ html.dark,
   --invert-bg: #ededed;
   --invert-text: #0a0a0a;
 
-  /* The one accent in the entire system (3 sanctioned places only) */
+  /* Warm editorial accent (non-text emphasis only) */
+  --accent-warm: #ff5a36;
+  --accent-warm-wash: rgba(255, 90, 54, 0.12);
+
+  /* Live state accent (live/recording/active-call only) */
   --accent-live: #e5484d;
   --accent-live-wash: rgba(229, 72, 77, 0.12);
 }
@@ -159,7 +176,9 @@ html.dark,
   --color-invert-bg: var(--invert-bg);
   --color-invert-text: var(--invert-text);
 
-  /* Accent Live */
+  /* Warm & Live Accents */
+  --color-accent-warm: var(--accent-warm);
+  --color-accent-warm-wash: var(--accent-warm-wash);
   --color-accent-live: var(--accent-live);
   --color-accent-live-wash: var(--accent-live-wash);
 
@@ -440,7 +459,7 @@ html.lenis body {
 
 .bg-\[\#fdf8f6\]\/95,
 .bg-\[\#f4f2eb\]\/95 {
-  background-color: rgba(10, 10, 10, 0.95) !important;
+  background-color: color-mix(in srgb, var(--bg-primary) 95%, transparent) !important;
 }
 
 /* Elevated Surfaces (Cards, Lists, Panels) */
@@ -451,12 +470,12 @@ html.lenis body {
 
 .bg-\[\#ffffff\]\/95,
 .bg-\[\#faf9f6\]\/95 {
-  background-color: rgba(20, 20, 20, 0.95) !important;
+  background-color: color-mix(in srgb, var(--bg-elevated) 95%, transparent) !important;
 }
 
 .bg-\[\#ffffff\]\/90,
 .bg-\[\#faf9f6\]\/90 {
-  background-color: rgba(20, 20, 20, 0.9) !important;
+  background-color: color-mix(in srgb, var(--bg-elevated) 90%, transparent) !important;
 }
 
 /* Inset / Recessed Surfaces */
@@ -553,7 +572,7 @@ select:focus {
 .bg-\[\#c4e8d8\]\/50,
 .bg-\[\#c4e8d8\]\/60,
 .bg-\[\#c6eadb\] {
-  background-color: rgba(237, 237, 237, 0.08) !important;
+  background-color: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
   color: var(--text-primary) !important;
 }
 
@@ -569,7 +588,9 @@ select:focus {
   background-color: var(--bg-elevated) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--border-hairline) !important;
-  transition: all var(--dur-fast) var(--ease-out-quart);
+  transition: background-color var(--dur-fast) var(--ease-out-quart),
+    color var(--dur-fast) var(--ease-out-quart),
+    border-color var(--dur-fast) var(--ease-out-quart);
 }
 
 .bg-\[\#ba5d1a\]:hover {
