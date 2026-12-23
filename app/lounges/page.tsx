@@ -89,6 +89,7 @@ export default function LoungesDashboardPage() {
   const [activeLiveGroup, setActiveLiveGroup] = useState<GroupItem | null>(
     null
   );
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   const checkActiveLiveGroups = useCallback(async (groupItems: GroupItem[]) => {
     for (const g of groupItems) {
@@ -186,20 +187,17 @@ export default function LoungesDashboardPage() {
   const scholarName = user?.firstName || user?.username || "Member";
   const activeLounge = activeLiveGroup;
 
+  useEffect(() => {
+    const resetSelection = () => setSelectedGroupId(null);
+    window.addEventListener("pageshow", resetSelection);
+    return () => window.removeEventListener("pageshow", resetSelection);
+  }, []);
+
   const getCardDelay = (index: number) => {
     if (shouldReduceMotion) return 0;
     const total = Math.max(1, groups.length);
     const step = Math.min(0.06, 0.5 / total);
     return index * step;
-  };
-
-  const handleCardClick = (groupId: string) => {
-    setTimeout(
-      () => {
-        router.push(`/lounges/${groupId}`);
-      },
-      shouldReduceMotion ? 0 : 80
-    );
   };
 
   const handleDownloadAsset = async (assetId: string, e: React.MouseEvent) => {
@@ -479,7 +477,10 @@ export default function LoungesDashboardPage() {
               ) : (
                 /* Only real user-created groups */
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {groups.map((group, idx) => (
+                  {groups.map((group, idx) => {
+                    const isSelected = selectedGroupId === group.id;
+                    const hasSelection = selectedGroupId !== null;
+                    return (
                     <motion.div
                       key={group.id}
                       initial={
@@ -487,18 +488,34 @@ export default function LoungesDashboardPage() {
                           ? { opacity: 0 }
                           : { opacity: 0, y: 24 }
                       }
-                      animate={{ opacity: 1, y: 0 }}
+                      animate={{
+                        opacity: hasSelection && !isSelected ? 0.88 : 1,
+                        y: 0,
+                        scale: shouldReduceMotion
+                          ? 1
+                          : isSelected
+                            ? 1.015
+                            : hasSelection
+                              ? 0.992
+                              : 1,
+                      }}
                       transition={{
-                        duration: shouldReduceMotion ? 0.15 : 0.45,
-                        delay: getCardDelay(idx),
-                        ease: [0.16, 1, 0.3, 1],
+                        duration: shouldReduceMotion ? 0.15 : isSelected ? 0.22 : 0.45,
+                        delay: hasSelection ? 0 : getCardDelay(idx),
+                        ease: isSelected
+                          ? [0.34, 1.56, 0.64, 1]
+                          : [0.16, 1, 0.3, 1],
                       }}
                       whileTap={
                         shouldReduceMotion ? undefined : { scale: 0.98 }
                       }
-                      onClick={() => handleCardClick(group.id)}
-                      className="cursor-pointer h-full"
+                      className="h-full"
                     >
+                      <Link
+                        href={`/lounges/${group.id}`}
+                        onClick={() => setSelectedGroupId(group.id)}
+                        className="block h-full rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
+                      >
                       <MagneticSkew
                         transformFactor={0.05}
                         rotateFactor={0.04}
@@ -552,8 +569,10 @@ export default function LoungesDashboardPage() {
                           </Card>
                         </CardSpotlight>
                       </MagneticSkew>
+                      </Link>
                     </motion.div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 

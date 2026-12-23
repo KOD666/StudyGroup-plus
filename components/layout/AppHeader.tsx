@@ -57,8 +57,94 @@ export function AppHeader({}: AppHeaderProps) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const notificationRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const isInitialLoadRef = useRef(true);
   const knownNotificationIdsRef = useRef<Set<string>>(new Set());
+
+  // Scroll-direction hide/show state (GPU transform only; disabled under reduced motion)
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [hasFocusWithin, setHasFocusWithin] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const isOverlayOpenRef = useRef(false);
+  const hasFocusWithinRef = useRef(false);
+
+  useEffect(() => {
+    isOverlayOpenRef.current = isPaletteOpen || isNotificationOpen;
+    if (isPaletteOpen || isNotificationOpen) {
+      setIsHeaderHidden(false);
+    }
+  }, [isPaletteOpen, isNotificationOpen]);
+
+  useEffect(() => {
+    hasFocusWithinRef.current = hasFocusWithin;
+    if (hasFocusWithin) {
+      setIsHeaderHidden(false);
+    }
+  }, [hasFocusWithin]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const syncPreference = () => {
+      setPrefersReducedMotion(mediaQuery.matches);
+      if (mediaQuery.matches) {
+        setIsHeaderHidden(false);
+      }
+    };
+
+    syncPreference();
+    mediaQuery.addEventListener("change", syncPreference);
+    return () => mediaQuery.removeEventListener("change", syncPreference);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || prefersReducedMotion) {
+      setIsHeaderHidden(false);
+      return;
+    }
+
+    lastScrollYRef.current = window.scrollY;
+    let rafId: number | null = null;
+
+    const updateHeaderVisibility = () => {
+      rafId = null;
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollYRef.current;
+
+      const focusedInside =
+        hasFocusWithinRef.current ||
+        Boolean(headerRef.current?.matches(":focus-within"));
+
+      if (isOverlayOpenRef.current || focusedInside || currentY <= 72) {
+        setIsHeaderHidden(false);
+        lastScrollYRef.current = currentY;
+        return;
+      }
+
+      if (delta > 4) {
+        setIsHeaderHidden(true);
+        lastScrollYRef.current = currentY;
+      } else if (delta < -4) {
+        setIsHeaderHidden(false);
+        lastScrollYRef.current = currentY;
+      }
+    };
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateHeaderVisibility);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [prefersReducedMotion]);
 
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
@@ -196,9 +282,32 @@ export function AppHeader({}: AppHeaderProps) {
     }
   };
 
+  const shouldHideHeader =
+    !prefersReducedMotion &&
+    isHeaderHidden &&
+    !hasFocusWithin &&
+    !isPaletteOpen &&
+    !isNotificationOpen;
+
   return (
     <>
-      <header className="w-full sticky top-0 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-md border-b border-[var(--border-hairline)]">
+      <header
+        ref={headerRef}
+        onFocusCapture={() => setHasFocusWithin(true)}
+        onBlurCapture={(e) => {
+          const next = e.relatedTarget as Node | null;
+          if (!headerRef.current?.contains(next)) {
+            setHasFocusWithin(false);
+          }
+        }}
+        className={`w-full sticky top-0 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-md border-b border-[var(--border-hairline)] ${
+          prefersReducedMotion
+            ? "translate-y-0"
+            : `transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-quart)] will-change-transform ${
+                shouldHideHeader ? "-translate-y-full" : "translate-y-0"
+              }`
+        }`}
+      >
         <div className="w-full px-6 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
           {/* Left: Brand Logo */}
           <div className="flex items-center gap-4 shrink-0">

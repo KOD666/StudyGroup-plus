@@ -33,7 +33,20 @@ vi.mock("framer-motion", () => ({
       layoutId?: string;
       transition?: unknown;
     }) => React.createElement("div", props, children),
+    section: ({
+      children,
+      initial: _initial,
+      animate: _animate,
+      transition: _transition,
+      ...props
+    }: React.HTMLAttributes<HTMLElement> & {
+      initial?: unknown;
+      animate?: unknown;
+      transition?: unknown;
+    }) => React.createElement("section", props, children),
   },
+  animate: vi.fn(() => ({ stop: vi.fn() })),
+  useInView: () => true,
   useReducedMotion: () => true,
 }));
 

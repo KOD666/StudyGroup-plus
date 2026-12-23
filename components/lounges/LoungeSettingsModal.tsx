@@ -134,6 +134,7 @@ export function LoungeSettingsModal({
             duration: shouldReduceMotion ? 0.15 : 0.45,
             ease: [0.16, 1, 0.3, 1],
           }}
+          data-lenis-prevent
           className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] p-6 sm:p-8 z-10"
         >
           {/* Header */}

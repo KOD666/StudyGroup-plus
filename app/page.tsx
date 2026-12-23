@@ -2,6 +2,7 @@ import React from "react";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { KineticMarquee } from "@/components/motion/KineticMarquee";
+import { ScrollStorySection } from "@/components/landing/ScrollStorySection";
 import { ArchitectureSection } from "@/components/landing/ArchitectureSection";
 import { TestimonialSection } from "@/components/landing/TestimonialSection";
 import { ReferenceDeskSection } from "@/components/landing/ReferenceDeskSection";
@@ -28,6 +29,7 @@ export default function HomePage() {
           speed={30}
           tilt={true}
         />
+        <ScrollStorySection />
         <ArchitectureSection />
         <TestimonialSection />
         <ReferenceDeskSection />

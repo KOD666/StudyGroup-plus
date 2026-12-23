@@ -46,6 +46,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { RouteTransition } from "@/components/motion/RouteTransition";
+import { ReadingFocusBand } from "@/components/reader/ReadingFocusBand";
 
 export interface HighlightItem {
   id: string;
@@ -396,6 +397,7 @@ export default function FolioReaderPage() {
   } | null>(null);
 
   const articleRef = useRef<HTMLElement>(null);
+  const readingScrollRef = useRef<HTMLDivElement>(null);
 
   // Load saved highlights and tasks from localStorage
   useEffect(() => {
@@ -1090,14 +1092,16 @@ export default function FolioReaderPage() {
       {/* Main Reader Workspace (Reading Canvas + Sidebar) */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* Left / Center Document Canvas - Fills full width & height */}
-        <div
-          data-inertia-scroll
-          className={`flex-1 flex flex-col overflow-hidden ${
-            asset.fileType === "pdf"
-              ? "p-0 m-0 w-full h-full bg-[var(--bg-inset)]"
-              : "overflow-y-auto px-4 sm:px-8 py-8 flex justify-center"
-          }`}
-        >
+        <div className="relative flex-1 flex overflow-hidden">
+          <div
+            ref={readingScrollRef}
+            data-inertia-scroll
+            className={`flex-1 flex flex-col overflow-hidden ${
+              asset.fileType === "pdf"
+                ? "p-0 m-0 w-full h-full bg-[var(--bg-inset)]"
+                : "overflow-y-auto px-4 sm:px-8 py-8 flex justify-center"
+            }`}
+          >
           {/* PDF Document View */}
           {asset.fileType === "pdf" ? (
             <div className="w-full h-full flex-1 flex flex-col overflow-hidden">
@@ -1263,6 +1267,14 @@ export default function FolioReaderPage() {
                 </div>
               )}
             </div>
+          )}
+          </div>
+          {asset.fileType !== "pdf" && (
+            <ReadingFocusBand
+              contentRef={articleRef}
+              scrollContainerRef={readingScrollRef}
+              contentKey={textContent}
+            />
           )}
         </div>
 

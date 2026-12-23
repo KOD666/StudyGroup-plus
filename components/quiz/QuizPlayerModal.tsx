@@ -232,6 +232,7 @@ export function QuizPlayerModal({
               duration: shouldReduceMotion ? 0.15 : 0.4,
               ease: [0.16, 1, 0.3, 1],
             }}
+            data-lenis-prevent
             className="relative z-10 w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-modal)] text-[var(--text-primary)] overflow-hidden"
           >
             {/* Header */}

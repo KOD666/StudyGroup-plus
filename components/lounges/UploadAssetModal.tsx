@@ -203,6 +203,7 @@ export function UploadAssetModal({
               duration: shouldReduceMotion ? 0.15 : 0.4,
               ease: [0.16, 1, 0.3, 1],
             }}
+            data-lenis-prevent
             className="relative bg-[var(--bg-elevated)] w-full max-w-md rounded-[var(--radius-modal)] border border-[var(--border-hairline)] overflow-hidden font-sans text-[var(--text-primary)] shadow-none z-10"
           >
             <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
