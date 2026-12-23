@@ -30,7 +30,7 @@ export function QuizPlayerQuestion({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
-        <span>
+        <span className="tabular-nums">
           Question {questionIndex + 1} of {totalQuestions}
         </span>
         <span className="tabular-nums">{answeredCount} answered</span>
@@ -46,7 +46,6 @@ export function QuizPlayerQuestion({
           const isCorrectOption = isRevealed && question.correctOption === optIdx;
           const isWrongPick =
             isRevealed && isSelected && question.correctOption !== optIdx;
-          const isFaded = isRevealed && !isCorrectOption && !isWrongPick;
 
           const stateClass = isRevealed
             ? isCorrectOption
@@ -66,10 +65,9 @@ export function QuizPlayerQuestion({
               key={optIdx}
               type="button"
               disabled={isRevealed}
+              aria-pressed={isSelected}
               onClick={() => onSelectOption(question.id, optIdx)}
-              className={`w-full grid grid-cols-[1.75rem_minmax(0,1fr)_1.25rem] gap-3 items-center p-3.5 rounded-[var(--radius-button)] border text-left text-xs sm:text-sm font-sans transition-[border-color,opacity,transform,background-color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] cursor-pointer disabled:cursor-default ${stateClass} ${
-                isFaded ? "opacity-45" : ""
-              }`}
+              className={`w-full grid grid-cols-[1.75rem_minmax(0,1fr)_1.25rem] gap-3 items-center p-3.5 rounded-[var(--radius-button)] border text-left text-xs sm:text-sm font-sans transition-[border-color,opacity,transform,background-color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)] ${stateClass}`}
             >
               <span
                 className={`w-7 h-7 rounded-[4px] flex items-center justify-center font-mono text-xs border transition-colors ${

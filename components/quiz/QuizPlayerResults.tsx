@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export interface QuestionResultItem {
   id: string;
@@ -45,12 +47,10 @@ export function QuizPlayerResults({
   const dialOffset = DIAL_CIRCUMFERENCE * (1 - Math.min(score, safeTotal) / safeTotal);
 
   const [displayScore, setDisplayScore] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const isReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (isReduced) {
+    if (shouldReduceMotion) {
       setDisplayScore(score);
       return;
     }
@@ -70,7 +70,7 @@ export function QuizPlayerResults({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [score]);
+  }, [score, shouldReduceMotion]);
 
   const tickStates =
     results && results.length > 0
@@ -87,7 +87,15 @@ export function QuizPlayerResults({
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
       {/* Animated Dial + Tick Grid + Stamp Card */}
-      <div className="p-5 sm:p-6 bg-[var(--bg-inset)]/60 rounded-[var(--radius-card)] border border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center">
+      <motion.div
+        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: shouldReduceMotion ? 0.1 : 0.35,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="p-5 sm:p-6 bg-[var(--bg-inset)]/60 rounded-[var(--radius-card)] border border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center"
+      >
         <div className="relative w-[7.5rem] h-[7.5rem] mx-auto sm:mx-0">
           <svg
             viewBox="0 0 120 120"
@@ -168,10 +176,10 @@ export function QuizPlayerResults({
             )}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Question by question results (Practice mode or post-contest window) */}
-      {results && results.length > 0 && (
+      {results && results.length > 0 ? (
         <div className="space-y-4">
           <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
             Detailed Review
@@ -244,7 +252,13 @@ export function QuizPlayerResults({
             </div>
           ))}
         </div>
-      )}
+      ) : !message && mode === "practice" ? (
+        <EmptyState
+          compact
+          title="No question breakdown available"
+          description="Your score was recorded, though individual question explanations were not returned for this attempt."
+        />
+      ) : null}
 
       <div className="flex justify-end pt-4 border-t border-[var(--border-hairline)]">
         <Button variant="primary" size="md" onClick={onClose}>

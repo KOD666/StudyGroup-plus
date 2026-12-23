@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Calendar, X, Loader2, AlertCircle } from "lucide-react";
+import { Calendar, X, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 interface ScheduleMeetingModalProps {
   groupId: string;
@@ -125,7 +126,7 @@ export function ScheduleMeetingModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div
-        className="w-full max-w-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] shadow-2xl p-6 relative font-sans animate-fade-in"
+        className="w-full max-w-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] p-6 relative font-sans animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -220,30 +221,23 @@ export function ScheduleMeetingModal({
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] transition-colors"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={isSubmitting}
-              className="px-4 py-2 bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 rounded-[var(--radius-button)] text-xs font-semibold uppercase tracking-[0.04em] transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              variant="primary"
+              size="sm"
+              status={isSubmitting ? "busy" : "idle"}
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <span>
-                  {initialSession ? "Save Changes" : "Schedule Session"}
-                </span>
-              )}
-            </button>
+              {initialSession ? "Save changes" : "Schedule session"}
+            </Button>
           </div>
         </form>
       </div>

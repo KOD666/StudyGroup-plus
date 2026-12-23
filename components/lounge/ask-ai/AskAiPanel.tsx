@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import { Sparkles, Send, Trash2, Loader2, AlertCircle } from "lucide-react";
+import { Sparkles, Send, Trash2, AlertCircle } from "lucide-react";
 import { useAskAi } from "./useAskAi";
 import { AskAiMessageItem } from "./AskAiMessageItem";
 
@@ -41,7 +41,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
   }
 
   return (
-    <div className="w-full flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] overflow-hidden shadow-sm">
+    <div className="w-full flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] overflow-hidden">
       {/* Header Bar */}
       <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -136,11 +136,16 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
         <button
           type="submit"
           disabled={!input.trim() || isStreaming}
-          className="p-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer flex items-center justify-center shrink-0"
+          className="w-9 h-9 p-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer flex items-center justify-center shrink-0"
           title="Send message"
+          aria-label={isStreaming ? "Sending message" : "Send message"}
         >
           {isStreaming ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <span className="inline-flex items-center gap-0.5">
+              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-1" />
+              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-2" />
+              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-3" />
+            </span>
           ) : (
             <Send className="w-4 h-4" />
           )}

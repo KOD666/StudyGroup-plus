@@ -10,6 +10,7 @@ import {
   GraduationCap,
   HelpCircle,
   KeyRound,
+  Layers,
   LayoutGrid,
   Moon,
   Plus,
@@ -18,13 +19,26 @@ import {
   Video,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import {
+  BACKGROUND_META,
+  BACKGROUND_STYLES,
+  BackgroundStyle,
+  DEFAULT_BACKGROUND_STYLE,
+  readCachedBackground,
+  writeCachedBackground,
+} from "@/lib/theme-options";
 
 export interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type PaletteGroup = "Jump to" | "Actions" | "Recent documents" | "Settings";
+type PaletteGroup =
+  | "Jump to"
+  | "Actions"
+  | "Background"
+  | "Recent documents"
+  | "Settings";
 
 interface PaletteItem {
   id: string;
@@ -32,7 +46,7 @@ interface PaletteItem {
   label: string;
   meta?: string;
   icon: React.ComponentType<{ className?: string }>;
-  onSelect: () => void;
+  onSelect: (origin?: { x: number; y: number }) => void;
 }
 
 interface SearchApiItem {
@@ -68,6 +82,9 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchResults, setSearchResults] = useState<SearchApiItem[]>([]);
+  const [currentBackground, setCurrentBackground] = useState<BackgroundStyle>(
+    DEFAULT_BACKGROUND_STYLE
+  );
   const [recentGroups, setRecentGroups] = useState<
     Array<{ id: string; name: string; code: string }>
   >([]);
@@ -81,6 +98,9 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const snapBarRef = useRef(true);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const skipFocusRestoreRef = useRef(false);
 
   // Extract active lounge id if inside /lounges/[groupId]
   const activeGroupId = useMemo(() => {
@@ -88,12 +108,34 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     return match ? match[1] : null;
   }, [pathname]);
 
+  // Restore focus to opener when palette closes (unless navigating away)
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      skipFocusRestoreRef.current = false;
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    } else if (!isOpen && wasOpenRef.current) {
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (!skipFocusRestoreRef.current && target?.isConnected) {
+        window.requestAnimationFrame(() => {
+          target.focus();
+        });
+      }
+      skipFocusRestoreRef.current = false;
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
+
   // Reset and fetch quick context on open
   useEffect(() => {
     if (!isOpen) return;
     setQuery("");
     setActiveIndex(0);
     setSearchResults([]);
+    setCurrentBackground(readCachedBackground());
     snapBarRef.current = true;
 
     const focusTimer = window.setTimeout(() => {
@@ -149,8 +191,27 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   }, [isOpen, query]);
 
   const navigateTo = (href: string) => {
+    skipFocusRestoreRef.current = true;
     onClose();
     router.push(href);
+  };
+
+  const getOriginForRow = (index: number) => {
+    const rowRect = rowRefs.current[index]?.getBoundingClientRect();
+    if (rowRect) {
+      return {
+        x: rowRect.left + rowRect.width / 2,
+        y: rowRect.top + rowRect.height / 2,
+      };
+    }
+    const panelRect = panelRef.current?.getBoundingClientRect();
+    if (panelRect) {
+      return {
+        x: panelRect.left + panelRect.width / 2,
+        y: panelRect.top + panelRect.height / 2,
+      };
+    }
+    return undefined;
   };
 
   const items = useMemo<PaletteItem[]>(() => {
@@ -271,7 +332,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       {
         id: "action-shared-files",
         group: "Actions",
-        label: "Shared Files & Drive",
+        label: "Shared files and Drive",
         icon: FolderOpen,
         onSelect: () => navigateTo("/lounges?section=files"),
       },
@@ -280,20 +341,29 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         group: "Actions",
         label: "Switch theme",
         icon: Moon,
-        onSelect: () => {
-          const rect = panelRef.current?.getBoundingClientRect();
-          toggleTheme(
-            rect
-              ? {
-                  x: rect.left + rect.width / 2,
-                  y: rect.top + rect.height / 2,
-                }
-              : undefined
-          );
+        onSelect: (origin) => {
+          toggleTheme(origin);
           onClose();
         },
       }
     );
+
+    // Quick-switch reading background styles
+    BACKGROUND_STYLES.forEach((style) => {
+      const meta = BACKGROUND_META[style];
+      list.push({
+        id: `bg-${style}`,
+        group: "Background",
+        label: meta.label,
+        meta: currentBackground === style ? "Active" : meta.group,
+        icon: Layers,
+        onSelect: () => {
+          writeCachedBackground(style);
+          setCurrentBackground(style);
+          onClose();
+        },
+      });
+    });
 
     // Recent documents (when not already duplicated by search)
     recentAssets.forEach((a) => {
@@ -323,7 +393,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       `${it.label} ${it.group} ${it.meta ?? ""}`.toLowerCase().includes(q)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeGroupId, query, recentAssets, recentGroups, searchResults]);
+  }, [activeGroupId, currentBackground, query, recentAssets, recentGroups, searchResults]);
 
   // Keep activeIndex in bounds
   useEffect(() => {
@@ -361,9 +431,22 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       if (items.length > 0) {
         setActiveIndex((i) => (i - 1 + items.length) % items.length);
       }
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      if (items.length > 0) {
+        setActiveIndex(0);
+      }
+    } else if (e.key === "End") {
+      e.preventDefault();
+      if (items.length > 0) {
+        setActiveIndex(items.length - 1);
+      }
     } else if (e.key === "Enter") {
       e.preventDefault();
-      items[activeIndex]?.onSelect();
+      const activeItem = items[activeIndex];
+      if (activeItem) {
+        activeItem.onSelect(getOriginForRow(activeIndex));
+      }
     } else if (e.key === "Escape") {
       e.preventDefault();
       onClose();
@@ -440,19 +523,20 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             ref={listRef}
             id="sg-command-palette-list"
             role="listbox"
+            aria-label="Command palette results"
             className="relative max-h-[22rem] overflow-y-auto p-2"
           >
             {items.length > 0 && (
               <div
                 ref={barRef}
                 aria-hidden="true"
-                className="absolute left-2 right-2 top-0 h-10 rounded-[var(--radius-button)] bg-[var(--bg-inset)] transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] pointer-events-none"
+                className="absolute left-2 right-2 top-0 h-10 rounded-[var(--radius-button)] bg-[var(--bg-inset)] transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] motion-reduce:transition-none pointer-events-none"
               />
             )}
 
             {items.length === 0 ? (
               <p className="px-3 py-6 text-sm text-[var(--text-secondary)] font-sans">
-                Nothing matches that. Try a group name, &ldquo;files&rdquo;, or &ldquo;theme&rdquo;.
+                Nothing matches that. Try a group name, &ldquo;files&rdquo;, &ldquo;background&rdquo;, or &ldquo;theme&rdquo;.
               </p>
             ) : (
               items.map((item, idx) => {
@@ -464,7 +548,10 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                 return (
                   <React.Fragment key={item.id}>
                     {showGroupHeader && (
-                      <div className="relative px-3 pt-2.5 pb-1 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                      <div
+                        role="presentation"
+                        className="relative px-3 pt-2.5 pb-1 font-mono text-[0.6875rem] text-[var(--text-secondary)]"
+                      >
                         {item.group}
                       </div>
                     )}
@@ -474,14 +561,21 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                       }}
                       id={`sg-pal-row-${idx}`}
                       type="button"
+                      tabIndex={-1}
                       role="option"
                       aria-selected={isSelected}
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => item.onSelect()}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        item.onSelect({
+                          x: rect.left + rect.width / 2,
+                          y: rect.top + rect.height / 2,
+                        });
+                      }}
                       className="relative w-full h-10 px-3 rounded-[var(--radius-button)] flex items-center gap-3 text-left text-sm font-sans cursor-pointer"
                     >
                       <Icon
-                        className={`w-4 h-4 shrink-0 transition-[transform,color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] ${
+                        className={`w-4 h-4 shrink-0 transition-[transform,color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)] motion-reduce:transition-none motion-reduce:transform-none ${
                           isSelected
                             ? "text-[var(--text-primary)] translate-x-0.5"
                             : "text-[var(--text-secondary)]"

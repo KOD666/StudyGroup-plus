@@ -18,7 +18,6 @@ import {
   File as FileIcon,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -132,10 +131,14 @@ export function SharedFilesDrivePanel({
     setError(null);
 
     try {
+      let failedCount = 0;
       const responses = await Promise.all(
         targetGroups.map(async (group) => {
           const res = await fetch(`/api/assets?groupId=${group.id}`);
-          if (!res.ok) return [];
+          if (!res.ok) {
+            failedCount += 1;
+            return [];
+          }
           const data = await res.json();
           const rawAssets = (data.assets || []) as Array<{
             id: string;
@@ -164,6 +167,16 @@ export function SharedFilesDrivePanel({
           }));
         })
       );
+
+      if (failedCount > 0) {
+        setError(
+          failedCount === targetGroups.length
+            ? "Could not load shared files. Please retry."
+            : `Could not load files for ${failedCount} ${
+                failedCount === 1 ? "lounge" : "lounges"
+              }.`
+        );
+      }
 
       const merged = responses
         .flat()
@@ -422,13 +435,22 @@ export function SharedFilesDrivePanel({
             <AlertCircle className="w-4 h-4 shrink-0" />
             {error}
           </span>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            className="font-mono text-[0.6875rem] underline cursor-pointer"
-          >
-            Dismiss
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadAssets()}
+              className="font-mono text-[0.6875rem] underline cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="font-mono text-[0.6875rem] underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -614,7 +636,14 @@ export function SharedFilesDrivePanel({
                           className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
                           {exportingDriveId === item.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span
+                              className="inline-flex items-center gap-0.5 py-1"
+                              aria-label="Saving to Google Drive"
+                            >
+                              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-1" />
+                              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-2" />
+                              <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-3" />
+                            </span>
                           ) : (
                             <HardDrive className="w-3.5 h-3.5" />
                           )}
@@ -645,7 +674,18 @@ export function SharedFilesDrivePanel({
                               onClick={() => void handleDeleteAsset(item)}
                               className="px-2 py-1 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] font-mono text-[0.6875rem] cursor-pointer"
                             >
-                              {deletingId === item.id ? "..." : "Confirm"}
+                              {deletingId === item.id ? (
+                                <span
+                                  className="inline-flex items-center gap-0.5 py-0.5 px-1"
+                                  aria-label="Deleting file"
+                                >
+                                  <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-1" />
+                                  <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-2" />
+                                  <span className="w-1 h-1 rounded-full bg-current animate-busy-dot-3" />
+                                </span>
+                              ) : (
+                                "Confirm"
+                              )}
                             </button>
                           ) : (
                             <button

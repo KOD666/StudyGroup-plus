@@ -112,8 +112,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(
     (origin?: ThemeToggleOrigin) => {
       const nextTheme: Theme = resolvedTheme === "dark" ? "light" : "dark";
+      if (typeof document === "undefined" || typeof window === "undefined") {
+        setTheme(nextTheme);
+        return;
+      }
+
       const doc = document as Document & {
-        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+        startViewTransition?: (cb: () => void) => {
+          ready?: Promise<void>;
+          finished?: Promise<void>;
+        };
       };
 
       if (!doc.startViewTransition || prefersReducedMotion()) {
@@ -121,38 +129,61 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const x = origin?.x ?? window.innerWidth / 2;
-      const y = origin?.y ?? window.innerHeight / 2;
+      const x =
+        typeof origin?.x === "number" && Number.isFinite(origin.x)
+          ? origin.x
+          : window.innerWidth / 2;
+      const y =
+        typeof origin?.y === "number" && Number.isFinite(origin.y)
+          ? origin.y
+          : window.innerHeight / 2;
       const endRadius = Math.hypot(
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y)
       );
 
-      const transition = doc.startViewTransition(() => {
-        flushSync(() => {
-          setTheme(nextTheme);
+      let transition:
+        | { ready?: Promise<void>; finished?: Promise<void> }
+        | undefined;
+      try {
+        transition = doc.startViewTransition(() => {
+          flushSync(() => {
+            setTheme(nextTheme);
+          });
         });
-      });
+      } catch {
+        setTheme(nextTheme);
+        return;
+      }
 
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`,
-              ],
-            },
-            {
-              duration: 650,
-              easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-              pseudoElement: "::view-transition-new(root)",
-            }
-          );
-        })
-        .catch(() => {
-          // Ignore aborted transitions
+      if (transition?.finished && typeof transition.finished.catch === "function") {
+        transition.finished.catch(() => {
+          // Ignore aborted view transitions
         });
+      }
+
+      if (transition?.ready && typeof transition.ready.then === "function") {
+        transition.ready
+          .then(() => {
+            if (typeof document.documentElement.animate !== "function") return;
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 650,
+                easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                pseudoElement: "::view-transition-new(root)",
+              }
+            );
+          })
+          .catch(() => {
+            // Ignore aborted transitions
+          });
+      }
     },
     [resolvedTheme, setTheme]
   );
