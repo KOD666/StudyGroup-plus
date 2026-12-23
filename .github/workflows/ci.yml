@@ -33,6 +33,9 @@ jobs:
       - name: Run Vitest Suite
         run: npm run test
 
+      - name: Retrieval Eval Gate
+        run: npm run eval:gate
+
       - name: Build Next.js App
         run: npm run build
         env:

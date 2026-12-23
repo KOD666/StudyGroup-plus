@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval": "node evals/run.ts",
+    "eval:gate": "node evals/check-gate.ts",
     "eval:readme": "node evals/generate-readme.ts",
     "typecheck": "tsc --noEmit",
     "livekit": "./infra/bin/livekit-server --dev",

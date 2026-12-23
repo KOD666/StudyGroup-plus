@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ci-ret-01",
+    "subject": "Operating Systems",
+    "question": "How does demand paging handle virtual memory page faults?",
+    "relevantTargets": [{ "assetTitle": "OS_Notes.pdf", "page": 1 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-02",
+    "subject": "Operating Systems",
+    "question": "What causes Belady anomaly during FIFO page replacement?",
+    "relevantTargets": [{ "assetTitle": "OS_Notes.pdf", "page": 4 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-03",
+    "subject": "Operating Systems",
+    "question": "List the four Coffman conditions required for deadlock.",
+    "relevantTargets": [{ "assetTitle": "OS_Notes.pdf", "page": 5 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-04",
+    "subject": "Cyber Threat Intelligence",
+    "question": "What attributes describe threat actors and adversary motivations?",
+    "relevantTargets": [{ "assetTitle": "CTI_Notes.pdf", "page": 2 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-05",
+    "subject": "Cyber Threat Intelligence",
+    "question": "How do analysts use passive DNS to pivot across attacker infrastructure?",
+    "relevantTargets": [{ "assetTitle": "CTI_Notes.pdf", "page": 8 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-06",
+    "subject": "Cyber Threat Intelligence",
+    "question": "Explain the seven stages of the Cyber Kill Chain.",
+    "relevantTargets": [{ "assetTitle": "CTI_Notes.pdf", "page": 10 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-07",
+    "subject": "Cloud Computing",
+    "question": "Compare Type-1 bare-metal hypervisors with Type-2 hosted hypervisors.",
+    "relevantTargets": [{ "assetTitle": "Cloud_Notes.pdf", "page": 1 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-08",
+    "subject": "Cloud Computing",
+    "question": "How does pre-copy live VM migration transfer dirty memory pages?",
+    "relevantTargets": [{ "assetTitle": "Cloud_Notes.pdf", "page": 5 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-09",
+    "subject": "Cloud Computing",
+    "question": "What checks belong in automated CI/CD pipelines before production?",
+    "relevantTargets": [{ "assetTitle": "Cloud_Notes.pdf", "page": 9 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-10",
+    "subject": "Security",
+    "question": "How does RBAC enforce least-privilege access control?",
+    "relevantTargets": [{ "assetTitle": "Security_Notes.pdf", "page": 3 }],
+    "synthetic": true
+  },
+  {
+    "id": "ci-ret-11",
+    "subject": "Security",
+    "question": "How does TLS prevent eavesdropping on network traffic in transit?",
+    "relevantTargets": [{ "assetTitle": "Security_Notes.pdf", "page": 6 }],
+    "synthetic": true
+  }
+]

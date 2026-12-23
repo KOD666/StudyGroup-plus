@@ -1,0 +1,13 @@
+{
+  "maxDrop": 0.02,
+  "ciFixture": {
+    "recall@3": 1,
+    "recall@5": 1,
+    "MRR": 1
+  },
+  "localGold": {
+    "recall@3": 0.95,
+    "recall@5": 0.975,
+    "MRR": 0.8911111111111112
+  }
+}
