@@ -223,7 +223,7 @@ export function ScrollStorySection() {
                   type="button"
                   aria-current={isCurrent ? "step" : undefined}
                   onClick={() => handleJumpToStep(index)}
-                  className={`group text-left py-2.5 px-3 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)] ${
+                  className={`group text-left py-2 px-3 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)] ${
                     isCurrent
                       ? "border-[var(--border-hover)] bg-[var(--bg-elevated)]/80"
                       : "border-[var(--border-hairline)] bg-transparent hover:border-[var(--border-hover)]"
@@ -306,15 +306,15 @@ export function ScrollStorySection() {
                     </p>
                   </div>
 
-                  <ul className="mt-7 pt-5 border-t border-[var(--border-hairline)] space-y-2.5">
+                  <ul className="mt-7 pt-5 border-t border-[var(--border-hairline)] space-y-2">
                     {step.details.map((detail) => (
                       <li
                         key={detail}
-                        className="flex items-start gap-2.5 font-sans text-xs leading-relaxed text-[var(--text-primary)]"
+                        className="flex items-start gap-2 font-sans text-xs leading-relaxed text-[var(--text-primary)]"
                       >
                         <span
                           aria-hidden="true"
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--accent-warm)]"
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--accent-warm)]"
                         />
                         <span>{detail}</span>
                       </li>

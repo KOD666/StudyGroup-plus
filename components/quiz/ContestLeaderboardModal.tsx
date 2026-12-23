@@ -94,7 +94,7 @@ export function ContestLeaderboardModal({
       <div className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-modal)] text-[var(--text-primary)] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-hairline)]">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[var(--text-primary)]" />
             <div>
               <h2 className="font-serif text-lg sm:text-xl font-normal truncate max-w-md">
@@ -104,7 +104,7 @@ export function ContestLeaderboardModal({
                 <span>{windowClosed ? "Window Closed" : "Live Standings"}</span>
                 {!windowClosed && isRefreshing && (
                   <span
-                    className="inline-flex items-center gap-1.5 text-[var(--text-primary)]"
+                    className="inline-flex items-center gap-2 text-[var(--text-primary)]"
                     aria-live="polite"
                   >
                     <span className="inline-flex items-center gap-0.5" aria-hidden="true">
@@ -123,7 +123,7 @@ export function ContestLeaderboardModal({
             type="button"
             onClick={onClose}
             aria-label="Close leaderboard"
-            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
+            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -178,11 +178,11 @@ export function ContestLeaderboardModal({
               <table className="w-full text-left text-xs font-sans border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 text-[var(--text-secondary)] font-mono uppercase text-[0.6875rem]">
-                    <th className="py-2.5 px-3 w-12 text-center">Rank</th>
-                    <th className="py-2.5 px-3">Participant</th>
-                    <th className="py-2.5 px-3 text-right">Score</th>
-                    <th className="py-2.5 px-3 text-right">Time</th>
-                    <th className="py-2.5 px-3 w-12 text-right">Move</th>
+                    <th className="py-2 px-3 w-12 text-center">Rank</th>
+                    <th className="py-2 px-3">Participant</th>
+                    <th className="py-2 px-3 text-right">Score</th>
+                    <th className="py-2 px-3 text-right">Time</th>
+                    <th className="py-2 px-3 w-12 text-right">Move</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -268,7 +268,7 @@ export function ContestLeaderboardModal({
               {explanations.map((q) => (
                 <div
                   key={q.id}
-                  className="p-3.5 rounded-[var(--radius-card)] bg-[var(--bg-inset)]/40 border border-[var(--border-hairline)] text-xs space-y-2"
+                  className="p-4 rounded-[var(--radius-card)] bg-[var(--bg-inset)]/40 border border-[var(--border-hairline)] text-xs space-y-2"
                 >
                   <p className="font-medium text-[var(--text-primary)]">
                     {q.orderNum}. {q.prompt}
@@ -288,7 +288,7 @@ export function ContestLeaderboardModal({
                         </span>
                         <span>{opt}</span>
                         {idx === q.correctOption && (
-                          <span className="text-[0.625rem] font-mono px-1.5 py-0.2 rounded bg-[var(--invert-bg)] text-[var(--invert-text)]">
+                          <span className="text-[0.625rem] font-mono px-2 py-0.2 rounded bg-[var(--invert-bg)] text-[var(--invert-text)]">
                             Correct
                           </span>
                         )}
@@ -297,7 +297,7 @@ export function ContestLeaderboardModal({
                   </div>
 
                   {q.explanation && (
-                    <div className="border-l-2 border-[var(--border-focus)] pl-2.5 py-0.5 text-[0.6875rem] text-[var(--text-secondary)]">
+                    <div className="border-l-2 border-[var(--border-focus)] pl-2 py-0.5 text-[0.6875rem] text-[var(--text-secondary)]">
                       <span className="font-semibold text-[var(--text-primary)]">
                         Explanation:{" "}
                       </span>

@@ -31,7 +31,7 @@ export function CitationPill({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-button)] border select-none ${variantClasses} ${className}`}
+      className={`inline-flex items-center gap-2 px-2 py-0.5 rounded-[var(--radius-button)] border select-none ${variantClasses} ${className}`}
       {...props}
     >
       {icon && <span className="inline-flex shrink-0">{icon}</span>}

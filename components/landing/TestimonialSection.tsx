@@ -27,14 +27,14 @@ export function TestimonialSection() {
         <div className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[6px] space-y-3 font-sans">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-[4px] bg-[var(--bg-overlay)] text-[var(--text-primary)]">
+              <div className="p-2 rounded-[4px] bg-[var(--bg-overlay)] text-[var(--text-primary)]">
                 <Timer className="w-4 h-4" />
               </div>
               <div>
                 <span className="font-mono text-lg font-bold tracking-tight text-[var(--text-primary)]">
                   25:00
                 </span>
-                <span className="text-[0.625rem] font-mono text-[var(--text-secondary)] uppercase ml-1.5">
+                <span className="text-[0.625rem] font-mono text-[var(--text-secondary)] uppercase ml-2">
                   Focus
                 </span>
               </div>
@@ -45,7 +45,7 @@ export function TestimonialSection() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 text-[0.625rem] font-mono text-center">
+          <div className="grid grid-cols-3 gap-2 text-[0.625rem] font-mono text-center">
             <span className="p-1 bg-[var(--text-primary)] text-[var(--bg-primary)] font-semibold rounded-[4px]">
               25m Focus
             </span>
@@ -82,19 +82,19 @@ export function TestimonialSection() {
               Palette
             </span>
             <div className="flex items-center gap-1">
-              <span className="px-1.5 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
+              <span className="px-2 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
                 [CONCEPT]
               </span>
-              <span className="px-1.5 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
+              <span className="px-2 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
                 [EVIDENCE]
               </span>
-              <span className="px-1.5 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
+              <span className="px-2 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] font-semibold">
                 [EXAM NOTE]
               </span>
             </div>
           </div>
 
-          <div className="p-2.5 bg-[var(--bg-elevated)] border-l-2 border-[var(--text-primary)] border-y border-r border-[var(--border-hairline)] rounded-r-[4px]">
+          <div className="p-2 bg-[var(--bg-elevated)] border-l-2 border-[var(--text-primary)] border-y border-r border-[var(--border-hairline)] rounded-r-[4px]">
             <p className="font-serif italic text-xs leading-relaxed text-[var(--text-secondary)]">
               &ldquo;Synaptic plasticity provides the neurobiological substrate
               for memory consolidation.&rdquo;
@@ -119,12 +119,12 @@ export function TestimonialSection() {
         "Paste past exam papers, study guides, or syllabus prompts. StudyGroup+ automatically parses each question into an actionable todo where you draft solutions and check them out as a team.",
       icon: HelpCircle,
       visual: (
-        <div className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[6px] space-y-2.5 font-sans">
+        <div className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[6px] space-y-2 font-sans">
           <div className="flex items-center justify-between text-[0.625rem] font-mono">
             <span className="font-medium uppercase tracking-wider text-[var(--text-secondary)]">
               Problem Set Progress
             </span>
-            <span className="font-semibold text-[var(--text-primary)] bg-[var(--bg-overlay)] px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)]">
+            <span className="font-semibold text-[var(--text-primary)] bg-[var(--bg-overlay)] px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)]">
               3 of 4 Mastered
             </span>
           </div>
@@ -140,8 +140,8 @@ export function TestimonialSection() {
           </div>
 
           {/* Active Question */}
-          <div className="p-2.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[4px] space-y-1.5">
-            <span className="px-1.5 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[0.625rem] font-mono uppercase font-semibold">
+          <div className="p-2 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[4px] space-y-2">
+            <span className="px-2 py-0.5 bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] text-[0.625rem] font-mono uppercase font-semibold">
               [QUESTION 4]
             </span>
             <p className="font-serif text-xs font-normal text-[var(--text-primary)]">
@@ -174,7 +174,7 @@ export function TestimonialSection() {
             transition={{ duration: 0.2 }}
             className="inline-flex items-center gap-2 mb-4"
           >
-            <span className="font-mono text-[0.625rem] font-medium uppercase tracking-widest text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-2.5 py-1 rounded-[4px] border border-[var(--border-hairline)]">
+            <span className="font-mono text-[0.625rem] font-medium uppercase tracking-widest text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-2 py-1 rounded-[4px] border border-[var(--border-hairline)]">
               StudyGroup+ System
             </span>
           </motion.div>
@@ -254,7 +254,7 @@ export function TestimonialSection() {
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
             {/* Feature 1 */}
-            <div className="flex items-start gap-3.5 pt-4 sm:pt-0 sm:pr-4">
+            <div className="flex items-start gap-4 pt-4 sm:pt-0 sm:pr-4">
               <div className="p-2 rounded-[6px] bg-[var(--bg-overlay)] text-[var(--text-primary)] shrink-0 mt-0.5">
                 <ShieldCheck className="w-5 h-5" />
               </div>
@@ -270,7 +270,7 @@ export function TestimonialSection() {
             </div>
 
             {/* Feature 2 */}
-            <div className="flex items-start gap-3.5 pt-4 sm:pt-0 sm:px-6">
+            <div className="flex items-start gap-4 pt-4 sm:pt-0 sm:px-6">
               <div className="p-2 rounded-[6px] bg-[var(--bg-overlay)] text-[var(--text-primary)] shrink-0 mt-0.5">
                 <FolderSync className="w-5 h-5" />
               </div>
@@ -286,7 +286,7 @@ export function TestimonialSection() {
             </div>
 
             {/* Feature 3 */}
-            <div className="flex items-start gap-3.5 pt-4 sm:pt-0 sm:pl-6">
+            <div className="flex items-start gap-4 pt-4 sm:pt-0 sm:pl-6">
               <div className="p-2 rounded-[6px] bg-[var(--bg-overlay)] text-[var(--text-primary)] shrink-0 mt-0.5">
                 <Sparkles className="w-5 h-5" />
               </div>

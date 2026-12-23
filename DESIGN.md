@@ -42,7 +42,7 @@ html.dark,
   /* Text */
   --text-primary: #ededed; /* never pure #fff */
   --text-secondary: #8a8a8a; /* metadata, timestamps, captions */
-  --text-disabled: #4a4a4a;
+  --text-disabled: #808080;
 
   /* Structure */
   --border-hairline: rgba(237, 237, 237, 0.08);
@@ -78,7 +78,7 @@ html:not(.dark),
   /* Text — deep indigo ink (AA+ on paper: #16267a ~11.8:1, #4a5699 ~6.1:1) */
   --text-primary: #16267a;
   --text-secondary: #4a5699;
-  --text-disabled: #7c85b3;
+  --text-disabled: #5c6599;
 
   /* Structure */
   --border-hairline: rgba(22, 38, 122, 0.12);

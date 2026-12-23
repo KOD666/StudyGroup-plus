@@ -66,6 +66,9 @@ import {
 import { InCallChatProvider, InCallChatPanel } from "@/components/room/chat";
 import { FloatingCameraWindow } from "@/components/room/FloatingCameraWindow";
 import { WhiteboardModal } from "@/components/whiteboard/WhiteboardModal";
+import { SharedTable } from "@/components/room/SharedTable";
+import { useDockMagnify } from "@/components/room/useDockMagnify";
+import dockStyles from "@/components/room/dock.module.css";
 
 interface BackgroundPreset {
   id: string;
@@ -262,7 +265,7 @@ function RemoteParticipantTile({
             className={`rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-[var(--text-primary)] ${
               isMainSpeaker
                 ? "w-24 h-24 text-3xl mb-3"
-                : "w-12 h-12 text-sm mb-1.5"
+                : "w-12 h-12 text-sm mb-2"
             }`}
           >
             {initials}
@@ -293,7 +296,7 @@ function RemoteParticipantTile({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {isMuted ? (
             <div
               className="p-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)]/80 text-[var(--text-secondary)] border border-[var(--border-hairline)]"
@@ -433,6 +436,8 @@ export default function MeetingRoomPage() {
   const [isConnected, setIsConnected] = useState(false);
   const [connectedRoom, setConnectedRoom] = useState<Room | null>(null);
   const [livekitIdentity, setLivekitIdentity] = useState<string | null>(null);
+
+  const dockMagnify = useDockMagnify(Boolean(shouldReduceMotion));
 
   // Screen share hook
   const {
@@ -1596,7 +1601,7 @@ export default function MeetingRoomPage() {
             {connectionError}
           </p>
           {connectionTargetUrl && (
-            <p className="font-mono text-[0.6875rem] text-[var(--text-secondary)] break-all border border-[var(--border-hairline)] p-2.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)]">
+            <p className="font-mono text-[0.6875rem] text-[var(--text-secondary)] break-all border border-[var(--border-hairline)] p-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)]">
               Target Server: {connectionTargetUrl}
             </p>
           )}
@@ -1649,7 +1654,7 @@ export default function MeetingRoomPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/lounges"
-              className="font-serif text-lg font-normal text-[var(--text-primary)] flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+              className="font-serif text-lg font-normal text-[var(--text-primary)] flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <StudyGroupLogo
                 size={18}
@@ -1682,7 +1687,7 @@ export default function MeetingRoomPage() {
 
             {/* Second Sanctioned Accent-Live Indicator (§6.3 REC • LIVE matching Reference Photo) */}
             <div
-              className="flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-button)] border border-[#e5484d] bg-[rgba(229,72,77,0.15)] text-[#e5484d] font-mono text-xs uppercase tracking-wider font-semibold"
+              className="flex items-center gap-2 px-2 py-1 rounded-[var(--radius-button)] border border-[#e5484d] bg-[rgba(229,72,77,0.15)] text-[#e5484d] font-mono text-xs uppercase tracking-wider font-semibold"
               title={isConnected ? "Room connected" : "Connecting..."}
             >
               <span className="w-2 h-2 rounded-full bg-[#e5484d] animate-live-breathe" />
@@ -1712,7 +1717,7 @@ export default function MeetingRoomPage() {
                     className="absolute inset-0 rounded-[calc(var(--radius-button)-2px)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)]"
                   />
                 )}
-                <span className="relative z-10 flex items-center gap-1.5">
+                <span className="relative z-10 flex items-center gap-2">
                   <VolumeX className="w-3 h-3 text-[var(--text-primary)]" />
                   Silent Study
                 </span>
@@ -1774,7 +1779,7 @@ export default function MeetingRoomPage() {
               className="text-xs"
             >
               Study Notes{" "}
-              <span className="ml-1 px-1.5 py-0.5 rounded-[calc(var(--radius-button)-2px)] bg-[var(--bg-inset)] font-mono text-[0.625rem]">
+              <span className="ml-1 px-2 py-0.5 rounded-[calc(var(--radius-button)-2px)] bg-[var(--bg-inset)] font-mono text-[0.625rem]">
                 {assets.length}
               </span>
             </Button>
@@ -1883,7 +1888,7 @@ export default function MeetingRoomPage() {
 
                       {/* Top Stage Badges */}
                       <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)]/90 backdrop-blur-sm border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)] flex items-center gap-2">
+                        <span className="px-2 py-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)]/90 backdrop-blur-sm border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)] flex items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full ${
                               isVideoOff
@@ -1894,7 +1899,7 @@ export default function MeetingRoomPage() {
                           {user?.fullName || "You"} (Stage)
                         </span>
                         {isMuted && (
-                          <span className="px-2.5 py-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)]/90 border border-[var(--border-hairline)] text-[var(--text-secondary)] text-xs font-mono flex items-center gap-1.5">
+                          <span className="px-2 py-1 rounded-[var(--radius-button)] bg-[var(--bg-inset)]/90 border border-[var(--border-hairline)] text-[var(--text-secondary)] text-xs font-mono flex items-center gap-2">
                             <MicOff className="w-3 h-3" /> Muted
                           </span>
                         )}
@@ -1909,7 +1914,7 @@ export default function MeetingRoomPage() {
                           <button
                             type="button"
                             onClick={handleCopyInviteLink}
-                            className="px-3 py-1.5 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-xs font-semibold rounded-[var(--radius-button)] flex items-center gap-1.5 transition-opacity cursor-pointer"
+                            className="px-3 py-2 bg-[var(--invert-bg)] hover:opacity-90 text-[var(--invert-text)] text-xs font-semibold rounded-[var(--radius-button)] flex items-center gap-2 transition-opacity cursor-pointer"
                           >
                             {copiedLink ? (
                               <>
@@ -1966,7 +1971,7 @@ export default function MeetingRoomPage() {
                           <button
                             type="button"
                             onClick={handlePinTranscript}
-                            className="font-mono text-xs text-[var(--text-primary)] hover:underline transition-colors flex items-center gap-1.5 cursor-pointer"
+                            className="font-mono text-xs text-[var(--text-primary)] hover:underline transition-colors flex items-center gap-2 cursor-pointer"
                           >
                             <Pin className="w-3 h-3" /> Pin to Notes
                           </button>
@@ -2098,20 +2103,28 @@ export default function MeetingRoomPage() {
               </div>
             )}
 
+            <SharedTable room={connectedRoom} groupId={groupId} />
+
             {/* Floating Bottom Media Control Bar (§6.3 mic/cam cross-fade glyph swaps) */}
             <div className="pt-4 flex justify-center z-30">
-              <div className="px-5 py-2.5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center gap-3 font-sans">
+              <div
+                {...dockMagnify}
+                role="group"
+                aria-label="Call controls"
+                className={`${dockStyles.dock} max-w-full flex-wrap justify-center px-3 sm:px-5 py-2 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center gap-3 font-sans`}
+              >
                 {/* Mic Toggle with 150ms Icon Cross-fade */}
                 <motion.button
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                   type="button"
                   onClick={handleToggleMic}
-                  className={`p-2.5 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`p-2 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isMuted
                       ? "bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-focus)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
                   }`}
                   title={isMuted ? "Unmute Microphone" : "Mute Microphone"}
+                  aria-label={isMuted ? "Unmute Microphone" : "Mute Microphone"}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
@@ -2136,12 +2149,13 @@ export default function MeetingRoomPage() {
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                   type="button"
                   onClick={handleToggleVideo}
-                  className={`p-2.5 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`p-2 rounded-[var(--radius-button)] border transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isVideoOff
                       ? "bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-focus)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
                   }`}
                   title={isVideoOff ? "Turn Camera On" : "Turn Camera Off"}
+                  aria-label={isVideoOff ? "Turn Camera On" : "Turn Camera Off"}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
@@ -2178,7 +2192,7 @@ export default function MeetingRoomPage() {
                 <button
                   type="button"
                   onClick={() => setIsBgPickerOpen(true)}
-                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     activeBackgroundId !== "none"
                       ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2204,7 +2218,7 @@ export default function MeetingRoomPage() {
                 <button
                   type="button"
                   onClick={() => setIsSelfViewMirrored((prev) => !prev)}
-                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isSelfViewMirrored
                       ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2229,7 +2243,7 @@ export default function MeetingRoomPage() {
                     setActiveTab("chat");
                     setIsReferenceDeskOpen(true);
                   }}
-                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isReferenceDeskOpen && activeTab === "chat"
                       ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2256,7 +2270,7 @@ export default function MeetingRoomPage() {
                       setIsReferenceDeskOpen(true);
                     }
                   }}
-                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isReferenceDeskOpen && activeTab !== "chat"
                       ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2271,7 +2285,7 @@ export default function MeetingRoomPage() {
                 <button
                   type="button"
                   onClick={() => setIsWhiteboardOpen((prev) => !prev)}
-                  className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                  className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                     isWhiteboardOpen
                       ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
                       : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -2288,7 +2302,7 @@ export default function MeetingRoomPage() {
                 <button
                   type="button"
                   onClick={handleLeave}
-                  className="px-4 py-2 rounded-[var(--radius-button)] bg-[rgba(229,72,77,0.1)] hover:bg-[rgba(229,72,77,0.22)] border border-[rgba(229,72,77,0.35)] hover:border-[#e5484d] text-[#e5484d] text-xs font-mono font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-[var(--radius-button)] bg-[rgba(229,72,77,0.1)] hover:bg-[rgba(229,72,77,0.22)] border border-[rgba(229,72,77,0.35)] hover:border-[#e5484d] text-[#e5484d] text-xs font-mono font-medium flex items-center gap-2 transition-colors cursor-pointer"
                   title="Leave Meeting Room"
                 >
                   <PhoneOff className="w-3.5 h-3.5" /> Leave Call
@@ -2321,7 +2335,7 @@ export default function MeetingRoomPage() {
 
               {/* Panel Header */}
               <div className="p-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   {activeTab === "chat" ? (
                     <MessageSquare className="w-4 h-4 text-[var(--text-secondary)]" />
                   ) : (
@@ -2361,7 +2375,7 @@ export default function MeetingRoomPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => setActiveTab(tab.key as typeof activeTab)}
-                      className={`relative pb-2.5 px-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
+                      className={`relative pb-2 px-2 transition-colors duration-[var(--dur-fast)] cursor-pointer ${
                         isActive
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -2489,7 +2503,7 @@ export default function MeetingRoomPage() {
                         placeholder="+ Add a study note..."
                         value={newNoteInput}
                         onChange={(e) => setNewNoteInput(e.target.value)}
-                        className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] transition-colors font-sans"
+                        className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs p-2 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] transition-colors font-sans"
                       />
                     </form>
                   </div>
@@ -2627,7 +2641,7 @@ export default function MeetingRoomPage() {
                   <button
                     type="button"
                     onClick={() => setIsBgPickerOpen(false)}
-                    className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
+                    className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
                     title="Close Background Picker"
                   >
                     <X className="w-4 h-4" />
@@ -2702,7 +2716,7 @@ export default function MeetingRoomPage() {
                           )}
                         </div>
 
-                        <div className="p-2.5 bg-[var(--bg-elevated)] border-t border-[var(--border-hairline)] flex-1 flex flex-col justify-between">
+                        <div className="p-2 bg-[var(--bg-elevated)] border-t border-[var(--border-hairline)] flex-1 flex flex-col justify-between">
                           <div className="font-sans text-xs font-medium text-[var(--text-primary)]">
                             {preset.name}
                           </div>
@@ -2762,7 +2776,7 @@ export default function MeetingRoomPage() {
                       )}
                     </div>
 
-                    <div className="p-2.5 bg-[var(--bg-elevated)] border-t border-[var(--border-hairline)] flex-1 flex flex-col justify-between">
+                    <div className="p-2 bg-[var(--bg-elevated)] border-t border-[var(--border-hairline)] flex-1 flex flex-col justify-between">
                       <div className="font-sans text-xs font-medium text-[var(--text-primary)] flex items-center justify-between">
                         <span>
                           {customBgUrl ? "Custom Photo" : "Upload Custom"}
@@ -2784,7 +2798,7 @@ export default function MeetingRoomPage() {
                 <div className="mt-4 pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between">
                   <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)]">
                     {isApplyingBg ? (
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-primary)] animate-ping" />
                         Applying background effect...
                       </span>
@@ -2869,7 +2883,7 @@ export default function MeetingRoomPage() {
                 className="relative w-full max-w-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] p-6 shadow-2xl space-y-5 z-10 font-sans"
               >
                 <div className="flex items-start gap-4">
-                  <div className="p-2.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
+                  <div className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
                     <Download className="w-5 h-5 text-[var(--text-primary)]" />
                   </div>
                   <div>

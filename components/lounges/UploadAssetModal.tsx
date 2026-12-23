@@ -223,7 +223,7 @@ export function UploadAssetModal({
                 onClick={onClose}
                 disabled={isUploading}
                 aria-label="Close upload dialog"
-                className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)]"
+                className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -233,7 +233,7 @@ export function UploadAssetModal({
               {error && (
                 <div
                   role="alert"
-                  className="p-3 bg-[var(--bg-inset)] border border-dashed border-[var(--border-focus)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2.5"
+                  className="p-3 bg-[var(--bg-inset)] border border-dashed border-[var(--border-focus)] rounded-[var(--radius-card)] text-xs text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2"
                 >
                   <div className="flex items-start gap-2 min-w-0 flex-1">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -350,7 +350,7 @@ export function UploadAssetModal({
                   <span className="font-sans text-xs font-medium text-[var(--text-primary)] truncate">
                     {file.name}
                   </span>
-                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] inline-flex items-center gap-1.5 tabular-nums">
+                  <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)] inline-flex items-center gap-2 tabular-nums">
                     {success ? (
                       <span className="sg-check-draw inline-flex items-center gap-1 text-[var(--text-primary)]">
                         <svg

@@ -121,7 +121,7 @@ export function MemberAccessModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -168,7 +168,7 @@ export function MemberAccessModal({
                   {/* Per-asset Access Matrix with Standard Toggle Switches (§5, §6.2) */}
                   {assets.length > 0 && (
                     <div className="pt-3 border-t border-[var(--border-hairline)]">
-                      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--text-secondary)] block mb-2.5">
+                      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--text-secondary)] block mb-2">
                         Document Access Permissions:
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -194,7 +194,7 @@ export function MemberAccessModal({
                               onClick={() =>
                                 handleToggleAccess(member.userId, asset.id)
                               }
-                              className={`flex items-center justify-between p-2.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] transition-colors gap-2 text-left ${
+                              className={`flex items-center justify-between p-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] transition-colors gap-2 text-left ${
                                 isToggleDisabled
                                   ? "cursor-default opacity-80"
                                   : "hover:border-[var(--border-hover)] cursor-pointer"

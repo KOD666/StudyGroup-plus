@@ -132,7 +132,7 @@ export function LoungeLeaderboardView({ groupId }: LoungeLeaderboardViewProps) {
           role="alert"
           className="p-6 sm:p-8 rounded-[var(--radius-card)] border border-dashed border-[var(--border-focus)] bg-[var(--bg-elevated)] flex flex-col items-start gap-3"
         >
-          <div className="flex items-start gap-2.5 text-[var(--text-primary)]">
+          <div className="flex items-start gap-2 text-[var(--text-primary)]">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <h4 className="font-serif text-lg font-normal leading-snug">
@@ -230,7 +230,7 @@ export function LoungeLeaderboardView({ groupId }: LoungeLeaderboardViewProps) {
                       {entry.rank}
                     </div>
                     <div role="cell" className="py-3 px-4 min-w-0">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-6 h-6 rounded-full shrink-0 bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center font-mono text-[0.6875rem] text-[var(--text-secondary)]">
                           {entry.userName.substring(0, 2).toUpperCase()}
                         </div>

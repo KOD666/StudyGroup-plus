@@ -101,7 +101,7 @@ export function TopicRankTable({ groupId, rankedTopics }: TopicRankTableProps) {
                       No matching notes indexed
                     </span>
                   ) : (
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {item.noteLinks.map((link, idx) => (
                         <li key={`${link.assetId}-${link.section}-${idx}`}>
                           <Link

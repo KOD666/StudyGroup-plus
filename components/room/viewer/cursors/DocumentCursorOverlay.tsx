@@ -47,7 +47,7 @@ export function DocumentCursorOverlay({ cursors }: DocumentCursorOverlayProps) {
             {/* Name label badge */}
             <div
               style={{ backgroundColor: cursor.color }}
-              className="mt-0.5 ml-3 px-1.5 py-0.5 rounded text-[10px] font-sans font-medium text-white shadow-sm whitespace-nowrap leading-tight max-w-[120px] truncate"
+              className="mt-0.5 ml-3 px-2 py-0.5 rounded text-[10px] font-sans font-medium text-white shadow-sm whitespace-nowrap leading-tight max-w-[120px] truncate"
             >
               {cursor.name}
             </div>

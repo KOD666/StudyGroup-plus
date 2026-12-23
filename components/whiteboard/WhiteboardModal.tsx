@@ -93,7 +93,7 @@ export function WhiteboardModal({
         >
           {/* Header */}
           <div className="px-4 sm:px-6 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-4 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <PenTool className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
               <div className="min-w-0">
                 <h3
@@ -118,7 +118,7 @@ export function WhiteboardModal({
                 type="button"
                 aria-label="Close whiteboard"
                 onClick={onClose}
-                className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+                className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -122,7 +122,7 @@ export function CreateChallengeModal({ groupId, isOpen, onClose, onCreated }: Cr
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <Input label="Challenge Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} placeholder="e.g. Week 4 Contract Law Sprint" required />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor="challenge-rubric" className={labelCls}>Published Rubric</label>
             <select id="challenge-rubric" value={rubricId} onChange={(e) => setRubricId(e.target.value)} disabled={loadingRubrics || rubrics.length === 0} className={fieldCls}>
               {loadingRubrics && <option value="">Loading rubrics...</option>}
@@ -135,7 +135,7 @@ export function CreateChallengeModal({ groupId, isOpen, onClose, onCreated }: Cr
             </select>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label htmlFor="challenge-mode" className={labelCls}>Mode</label>
               <select id="challenge-mode" value={mode} onChange={(e) => setMode(e.target.value as BulletGameMode)} className={fieldCls}>
                 {(Object.keys(BULLET_GAME_MODES) as BulletGameMode[]).map((k) => (
@@ -143,7 +143,7 @@ export function CreateChallengeModal({ groupId, isOpen, onClose, onCreated }: Cr
                 ))}
               </select>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label htmlFor="challenge-intensity" className={labelCls}>Intensity</label>
               <select id="challenge-intensity" value={intensity} onChange={(e) => setIntensity(e.target.value as IntensityLevel)} className={fieldCls}>
                 {(Object.keys(INTENSITY_MULTIPLIERS) as IntensityLevel[]).map((k) => (

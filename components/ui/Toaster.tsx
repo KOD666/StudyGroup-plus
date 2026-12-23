@@ -118,7 +118,7 @@ function ToastCard({ item }: { item: ToastRecord }) {
           dismissToast(item.id);
         }
       }}
-      className={`sg-toast-card pointer-events-auto relative overflow-hidden grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-start px-4 py-3.5 bg-[var(--bg-overlay)] border border-[var(--border-hover)] rounded-[var(--radius-card)] text-[var(--text-primary)] ${
+      className={`sg-toast-card pointer-events-auto relative overflow-hidden grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-start px-4 py-4 bg-[var(--bg-overlay)] border border-[var(--border-hover)] rounded-[var(--radius-card)] text-[var(--text-primary)] ${
         item.onClick ? "cursor-pointer hover:border-[var(--border-focus)]" : ""
       } ${item.closing ? "sg-toast-out" : "sg-toast-in"}`}
     >

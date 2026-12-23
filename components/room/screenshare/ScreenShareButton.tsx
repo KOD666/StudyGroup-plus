@@ -27,7 +27,7 @@ export function ScreenShareButton({
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      className={`px-3.5 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`px-4 py-2 rounded-[var(--radius-button)] border text-xs font-mono flex items-center gap-2 transition-colors duration-[var(--dur-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
         isSharing
           ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
           : "bg-[var(--bg-overlay)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"

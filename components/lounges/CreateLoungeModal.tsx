@@ -151,7 +151,7 @@ export function CreateLoungeModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -165,7 +165,7 @@ export function CreateLoungeModal({
                 setTab("create");
                 setError(null);
               }}
-              className={`pb-2.5 transition-colors duration-[var(--dur-fast)] border-b-2 flex items-center gap-1.5 cursor-pointer ${
+              className={`pb-2 transition-colors duration-[var(--dur-fast)] border-b-2 flex items-center gap-2 cursor-pointer ${
                 tab === "create"
                   ? "border-[var(--text-primary)] text-[var(--text-primary)]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -179,7 +179,7 @@ export function CreateLoungeModal({
                 setTab("join");
                 setError(null);
               }}
-              className={`pb-2.5 transition-colors duration-[var(--dur-fast)] border-b-2 flex items-center gap-1.5 cursor-pointer ${
+              className={`pb-2 transition-colors duration-[var(--dur-fast)] border-b-2 flex items-center gap-2 cursor-pointer ${
                 tab === "join"
                   ? "border-[var(--text-primary)] text-[var(--text-primary)]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

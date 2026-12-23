@@ -212,8 +212,8 @@ export function FloatingCameraWindow({
       className="bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] shadow-2xl flex flex-col overflow-hidden select-none group"
     >
       {/* Draggable Title Header */}
-      <div className="h-8 px-2.5 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] flex items-center justify-between cursor-move shrink-0">
-        <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)]">
+      <div className="h-8 px-2 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] flex items-center justify-between cursor-move shrink-0">
+        <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)]">
           <GripHorizontal className="w-3.5 h-3.5" />
           <span className="w-1.5 h-1.5 rounded-full bg-[#e5484d] animate-live-breathe inline-block" />
           <span className="text-[0.6875rem] font-medium uppercase tracking-wider text-[var(--text-primary)]">

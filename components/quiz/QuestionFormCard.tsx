@@ -104,7 +104,7 @@ export function QuestionFormCard({
               value={opt}
               onChange={(e) => handleOptionChange(optIdx, e.target.value)}
               placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-              className="flex-1 px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
+              className="flex-1 px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
               maxLength={300}
               required
             />
@@ -140,7 +140,7 @@ export function QuestionFormCard({
           value={question.explanation}
           onChange={(e) => handleExplanationChange(e.target.value)}
           placeholder="Why this answer is correct..."
-          className="w-full px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
+          className="w-full px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
           maxLength={1000}
         />
       </div>

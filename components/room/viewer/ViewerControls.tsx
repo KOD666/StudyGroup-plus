@@ -79,7 +79,7 @@ export function ViewerControls({
 
       {/* Center: Page Navigation (if multi-page document like PDF) */}
       {showPagination && currentPage && onPageChange && (
-        <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-xs text-[var(--text-primary)]">
+        <div className="hidden sm:flex items-center gap-2 px-2 py-1 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-xs text-[var(--text-primary)]">
           <button
             type="button"
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
@@ -107,9 +107,9 @@ export function ViewerControls({
       )}
 
       {/* Right: Zoom, Fit Width, Download, Fullscreen, Close */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {/* Zoom controls */}
-        <div className="hidden md:flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-xs">
+        <div className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-xs">
           <button
             type="button"
             onClick={onZoomOut}
@@ -144,7 +144,7 @@ export function ViewerControls({
         <button
           type="button"
           onClick={onToggleFitWidth}
-          className={`p-1.5 rounded-[var(--radius-button)] border text-xs font-mono transition-colors cursor-pointer ${
+          className={`p-2 rounded-[var(--radius-button)] border text-xs font-mono transition-colors cursor-pointer ${
             isFitWidth
               ? "bg-[var(--invert-bg)] text-[var(--invert-text)] border-[var(--invert-bg)]"
               : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-hover)]"
@@ -161,7 +161,7 @@ export function ViewerControls({
             target="_blank"
             rel="noopener noreferrer"
             download
-            className="p-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center"
+            className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center"
             title="Download original file"
           >
             <Download className="w-3.5 h-3.5" />
@@ -172,7 +172,7 @@ export function ViewerControls({
         <button
           type="button"
           onClick={onToggleFullscreen}
-          className="p-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           title={
             isFullscreen ? "Exit fullscreen (Esc)" : "Fullscreen meeting stage"
           }
@@ -188,7 +188,7 @@ export function ViewerControls({
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer ml-1"
+          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer ml-1"
           title="Close document viewer"
         >
           <X className="w-4 h-4" />

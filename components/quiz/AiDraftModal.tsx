@@ -111,7 +111,7 @@ export function AiDraftModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
+            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -124,7 +124,7 @@ export function AiDraftModal({
             <button
               type="button"
               onClick={() => setMode("asset")}
-              className={`flex-1 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+              className={`flex-1 py-2 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
                 mode === "asset"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -135,7 +135,7 @@ export function AiDraftModal({
             <button
               type="button"
               onClick={() => setMode("text")}
-              className={`flex-1 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+              className={`flex-1 py-2 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
                 mode === "text"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -171,7 +171,7 @@ export function AiDraftModal({
                   ))}
                 </select>
               )}
-              <p className="text-[0.6875rem] text-[var(--text-secondary)] mt-1.5">
+              <p className="text-[0.6875rem] text-[var(--text-secondary)] mt-2">
                 Note: Scanned PDFs without a selectable text layer are not supported (no OCR).
               </p>
             </div>

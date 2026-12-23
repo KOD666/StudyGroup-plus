@@ -113,7 +113,7 @@ export default function LoungeExamPrepPage() {
                     aria-selected={selected}
                     aria-controls={`exam-prep-panel-${tab.key}`}
                     onClick={() => handleTabSelect(tab.key)}
-                    className={`px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+                    className={`px-3 py-2 rounded-[calc(var(--radius-button)-2px)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
                       selected
                         ? "bg-[var(--invert-bg)] text-[var(--invert-text)] font-medium"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

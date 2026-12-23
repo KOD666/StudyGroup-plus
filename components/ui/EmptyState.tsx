@@ -32,7 +32,7 @@ export function EmptyState({
       } ${className}`}
     >
       <div
-        className={`grid ${compact ? "gap-2.5 mb-4" : "gap-3.5 my-3 mb-6"}`}
+        className={`grid ${compact ? "gap-2 mb-4" : "gap-4 my-3 mb-6"}`}
         aria-hidden="true"
       >
         {RULE_WIDTHS.map((widthClass, idx) => (
@@ -57,7 +57,7 @@ export function EmptyState({
           <p
             style={{ "--sg-i": 1 } as React.CSSProperties}
             className={`font-sans text-[var(--text-secondary)] max-w-[40ch] leading-relaxed ${
-              compact ? "text-xs mt-1" : "text-xs sm:text-sm mt-1.5"
+              compact ? "text-xs mt-1" : "text-xs sm:text-sm mt-2"
             }`}
           >
             {description}
@@ -66,7 +66,7 @@ export function EmptyState({
         {action && (
           <div
             style={{ "--sg-i": 2 } as React.CSSProperties}
-            className={compact ? "mt-3" : "mt-5 flex flex-wrap items-center gap-2.5"}
+            className={compact ? "mt-3" : "mt-5 flex flex-wrap items-center gap-2"}
           >
             {action}
           </div>

@@ -46,7 +46,7 @@ export function AcronymDeckList({
         <Badge variant="subtle">{pairs.length} pairs</Badge>
       </div>
 
-      <ul className="space-y-2.5">
+      <ul className="space-y-2">
         {pairs.map((pair) => {
           const canDelete = Boolean(
             isCreator || (currentUserId && pair.creatorId === currentUserId)
@@ -71,7 +71,7 @@ export function AcronymDeckList({
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="outline">{pair.assetTitle}</Badge>
                       <Badge variant="subtle">Page {pair.sourcePage}</Badge>
                     </div>

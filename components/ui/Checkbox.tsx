@@ -22,7 +22,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ) => {
     return (
       <label
-        className={`inline-flex items-start gap-2.5 cursor-pointer select-none group ${
+        className={`inline-flex items-start gap-2 cursor-pointer select-none group ${
           disabled ? "opacity-40 cursor-not-allowed" : ""
         } ${className}`}
       >

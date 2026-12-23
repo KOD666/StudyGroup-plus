@@ -176,7 +176,7 @@ export function LoungeSettingsModal({
               <div className="flex items-center justify-between mb-2">
                 <label
                   htmlFor="youtube-url-input"
-                  className="font-sans text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5"
+                  className="font-sans text-xs font-medium text-[var(--text-primary)] flex items-center gap-2"
                 >
                   <YouTubeIcon className="w-3.5 h-3.5 text-[var(--text-primary)]" />
                   YouTube link or stream
@@ -204,7 +204,7 @@ export function LoungeSettingsModal({
                     setYoutubeUrl(e.target.value);
                     if (error) setError(null);
                   }}
-                  className={`w-full bg-[var(--bg-inset)] border rounded-[var(--radius-button)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none transition-colors duration-[var(--dur-fast)] ${
+                  className={`w-full bg-[var(--bg-inset)] border rounded-[var(--radius-button)] px-4 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none transition-colors duration-[var(--dur-fast)] ${
                     error
                       ? "border-[var(--border-focus)] focus:border-[var(--border-focus)]"
                       : "border-[var(--border-hairline)] focus:border-[var(--border-focus)]"
@@ -216,7 +216,7 @@ export function LoungeSettingsModal({
               {error && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2 mt-2.5 text-xs text-[var(--text-primary)] font-mono leading-relaxed"
+                  className="flex items-center gap-2 mt-2 text-xs text-[var(--text-primary)] font-mono leading-relaxed"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{error}</span>
@@ -227,7 +227,7 @@ export function LoungeSettingsModal({
               {successMessage && (
                 <div
                   role="status"
-                  className="flex items-center gap-2 mt-2.5 text-xs text-[var(--text-primary)] font-mono leading-relaxed"
+                  className="flex items-center gap-2 mt-2 text-xs text-[var(--text-primary)] font-mono leading-relaxed"
                 >
                   <Check className="w-3.5 h-3.5 shrink-0" />
                   <span>{successMessage}</span>
@@ -252,7 +252,7 @@ export function LoungeSettingsModal({
                     type="button"
                     disabled={isSaving}
                     onClick={handleClear}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-button)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-button)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Clear Link

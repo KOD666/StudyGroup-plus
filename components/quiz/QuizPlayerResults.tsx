@@ -148,7 +148,7 @@ export function QuizPlayerResults({
 
           {tickStates.length > 0 && (
             <div
-              className="grid grid-cols-10 gap-1 mt-3.5 max-w-xs"
+              className="grid grid-cols-10 gap-1 mt-4 max-w-xs"
               aria-label="Right and missed answers"
             >
               {tickStates.map((ok, idx) => (
@@ -165,7 +165,7 @@ export function QuizPlayerResults({
             </div>
           )}
 
-          <div className="mt-3.5 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="sg-stamp-in inline-block font-serif text-base px-3 py-0.5 border-2 border-[var(--text-primary)] rounded-[4px] text-[var(--text-primary)]">
               {stampLabel}
             </span>
@@ -205,7 +205,7 @@ export function QuizPlayerResults({
                 )}
               </div>
 
-              <div className="space-y-1.5 pl-2">
+              <div className="space-y-2 pl-2">
                 {q.options.map((opt, optIdx) => {
                   const isUserPick = q.chosenOption === optIdx;
                   const isRealCorrect = q.correctOption === optIdx;
@@ -227,12 +227,12 @@ export function QuizPlayerResults({
                       </span>
                       <span>{opt}</span>
                       {isRealCorrect && (
-                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--invert-bg)] text-[var(--invert-text)]">
+                        <span className="text-[0.625rem] font-mono px-2 py-0.5 rounded bg-[var(--invert-bg)] text-[var(--invert-text)]">
                           Correct
                         </span>
                       )}
                       {isUserPick && !isRealCorrect && (
-                        <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-dashed border-[var(--border-focus)] text-[var(--text-secondary)]">
+                        <span className="text-[0.625rem] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-dashed border-[var(--border-focus)] text-[var(--text-secondary)]">
                           Your Answer
                         </span>
                       )}

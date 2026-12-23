@@ -329,7 +329,7 @@ export function AppHeader({}: AppHeaderProps) {
               type="button"
               onClick={() => setIsPaletteOpen(true)}
               aria-label="Open command palette"
-              className="inline-flex items-center justify-between gap-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-xs py-1.5 px-2.5 sm:px-3 sm:w-56 md:w-64 lg:w-72 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-[border-color,color] duration-[var(--dur-fast)] font-sans cursor-pointer"
+              className="inline-flex items-center justify-between gap-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] rounded-[var(--radius-button)] text-xs py-2 px-2 sm:px-3 sm:w-56 md:w-64 lg:w-72 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-[border-color,color] duration-[var(--dur-fast)] font-sans cursor-pointer"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <Search className="w-3.5 h-3.5 shrink-0" />
@@ -337,7 +337,7 @@ export function AppHeader({}: AppHeaderProps) {
                   Search groups, notes, actions...
                 </span>
               </span>
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shrink-0">
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[0.625rem] px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shrink-0">
                 Ctrl K
               </kbd>
             </button>
@@ -367,7 +367,7 @@ export function AppHeader({}: AppHeaderProps) {
                         Notifications
                       </span>
                       {unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium">
                           {unreadCount} new
                         </span>
                       )}
@@ -431,7 +431,7 @@ export function AppHeader({}: AppHeaderProps) {
                               </p>
                             </div>
                             {isUnread && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-primary)] mt-1.5 shrink-0" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-primary)] mt-2 shrink-0" />
                             )}
                           </div>
                         );
@@ -448,7 +448,7 @@ export function AppHeader({}: AppHeaderProps) {
             </div>
 
             {/* Profile & User Controls */}
-            <div className="flex items-center gap-2 pl-1.5 sm:pl-2 border-l border-[var(--border-hairline)] shrink-0">
+            <div className="flex items-center gap-2 pl-2 sm:pl-2 border-l border-[var(--border-hairline)] shrink-0">
               <UserButton
                 appearance={{
                   elements: {
@@ -467,7 +467,7 @@ export function AppHeader({}: AppHeaderProps) {
               <SignOutButton redirectUrl="/">
                 <button
                   type="button"
-                  className="hidden md:flex whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors duration-[var(--dur-fast)] items-center gap-1.5 cursor-pointer shadow-none"
+                  className="hidden md:flex whitespace-nowrap shrink-0 px-2 py-1 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] transition-colors duration-[var(--dur-fast)] items-center gap-2 cursor-pointer shadow-none"
                   title="Log Out of StudyGroup+"
                 >
                   <LogOut className="w-3.5 h-3.5 shrink-0" />

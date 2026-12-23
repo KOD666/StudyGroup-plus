@@ -514,7 +514,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               }
               className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[var(--size-body-lg)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] font-sans shadow-none!"
             />
-            <kbd className="font-mono text-[0.6875rem] px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+            <kbd className="font-mono text-[0.6875rem] px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
               Esc
             </kbd>
           </label>
@@ -550,7 +550,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                     {showGroupHeader && (
                       <div
                         role="presentation"
-                        className="relative px-3 pt-2.5 pb-1 font-mono text-[0.6875rem] text-[var(--text-secondary)]"
+                        className="relative px-3 pt-2 pb-1 font-mono text-[0.6875rem] text-[var(--text-secondary)]"
                       >
                         {item.group}
                       </div>
@@ -596,18 +596,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-4 px-4 py-2.5 border-t border-[var(--border-hairline)] font-mono text-[0.6875rem] text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-4 px-4 py-2 border-t border-[var(--border-hairline)] font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-2">
+              <kbd className="px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
                 ↑
               </kbd>
-              <kbd className="px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+              <kbd className="px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
                 ↓
               </kbd>
               move
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+            <span className="inline-flex items-center gap-2">
+              <kbd className="px-2 py-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
                 Enter
               </kbd>
               open

@@ -145,14 +145,14 @@ export function PyqUploadModal({
 
           <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="tablist" aria-label="Paper source">
             {([["text", "Paste Text"], ["file", "Lounge File"], ["photo", "Photo / OCR"]] as const).map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => setMode(key)} className={`flex-1 py-1.5 px-2 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${mode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>
+              <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => setMode(key)} className={`flex-1 py-2 px-2 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${mode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>
                 {label}
               </button>
             ))}
           </div>
 
           {mode === "file" ? (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label htmlFor="pyq-asset-select" className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Lounge File</label>
               <select id="pyq-asset-select" value={selectedAssetId} onChange={(e) => setAssetId(e.target.value)} className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-sm px-3 py-2 outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)]">
                 {accessibleAssets.length === 0 && <option value="">No accessible files available</option>}
@@ -168,7 +168,7 @@ export function PyqUploadModal({
                   <input id="pyq-photo-input" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={handleOcrUpload} disabled={isOcrRunning} className="sr-only" />
                 </label>
               )}
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label htmlFor="pyq-raw-text" className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Paper Questions Text</label>
                 <textarea id="pyq-raw-text" rows={6} value={rawText} onChange={(e) => setRawText(e.target.value)} placeholder="Paste past paper questions and marks..." className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-sm p-3 font-sans outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)]" />
               </div>

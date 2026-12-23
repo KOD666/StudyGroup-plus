@@ -68,7 +68,7 @@ export function ContestsList({
         title="No contests scheduled"
         description="Challenge your study group with a timed contest window and real-time leaderboard."
         action={
-          <Button variant="primary" size="sm" onClick={onScheduleNew}>
+          <Button variant="secondary" size="sm" onClick={onScheduleNew}>
             Schedule First Contest
           </Button>
         }
@@ -89,7 +89,7 @@ export function ContestsList({
             style={{ "--sg-i": idx } as React.CSSProperties}
             className="sg-rise-in flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 rounded-[var(--radius-card)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] transition-colors gap-4"
           >
-            <div className="space-y-1.5 flex-1">
+            <div className="space-y-2 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={state.variant}>{state.label}</Badge>
 
@@ -140,7 +140,7 @@ export function ContestsList({
 
               {state.status === "active" && !hasSubmitted && (
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   icon={<Play className="w-3.5 h-3.5" />}
                   onClick={() => onStartContest(contest)}

@@ -73,7 +73,7 @@ export function ReferenceDeskSection() {
             </div>
 
             <Link href="/lounges">
-              <Button variant="primary" size="md" className="magnetic-cta">
+              <Button variant="secondary" size="md" className="magnetic-cta">
                 Open Study Workspace
               </Button>
             </Link>
@@ -104,7 +104,7 @@ export function ReferenceDeskSection() {
                   </div>
                 </div>
 
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[var(--bg-overlay)] border border-[var(--border-hairline)] font-mono text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-primary)]">
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-[4px] bg-[var(--bg-overlay)] border border-[var(--border-hairline)] font-mono text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-primary)]">
                   <Plus className="w-3 h-3" /> New Note
                 </span>
               </div>
@@ -114,7 +114,7 @@ export function ReferenceDeskSection() {
                 {deskItems.map((item) => (
                   <div
                     key={item.label}
-                    className="py-3.5 flex items-center justify-between group hover:bg-[var(--bg-overlay)]/40 px-2 rounded-[4px] transition-colors"
+                    className="py-4 flex items-center justify-between group hover:bg-[var(--bg-overlay)]/40 px-2 rounded-[4px] transition-colors"
                   >
                     <div className="flex items-center gap-3">
                       <item.icon className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors" />
@@ -133,14 +133,14 @@ export function ReferenceDeskSection() {
               <div className="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"
+                  className="flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors"
                 >
                   <Download className="w-3.5 h-3.5 text-[var(--text-primary)]" />{" "}
                   Export Files
                 </button>
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"
+                  className="flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors"
                 >
                   <Settings className="w-3.5 h-3.5 text-[var(--text-secondary)]" />{" "}
                   Group Settings

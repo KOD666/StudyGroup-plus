@@ -206,9 +206,9 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId, in
         <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-center space-y-2"><p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Expand Acronym</p><p className="font-mono text-3xl font-medium text-[var(--text-primary)] tracking-[0.04em]">{active.acronym}</p></div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button type="button" variant="ghost" size="sm" icon={round.showHint ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />} onClick={() => setRound((r) => ({ ...r, showHint: !r.showHint }))}>{round.showHint ? "Hide Context Hint" : "Show Context Hint"}</Button>
-          <div className="flex items-center gap-1.5"><Badge variant="outline">{active.assetTitle}</Badge><Badge variant="subtle">Page {active.sourcePage}</Badge></div>
+          <div className="flex items-center gap-2"><Badge variant="outline">{active.assetTitle}</Badge><Badge variant="subtle">Page {active.sourcePage}</Badge></div>
         </div>
-        {round.showHint && <div className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] font-sans text-sm text-[var(--text-secondary)] leading-relaxed">{active.sentence || "No context sentence available."}</div>}
+        {round.showHint && <div className="p-4 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] font-sans text-sm text-[var(--text-secondary)] leading-relaxed">{active.sentence || "No context sentence available."}</div>}
         <MicDictationBar
           dictation={dictation}
           isActive={phase === "playing"}
@@ -235,10 +235,10 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId, in
       </CardHeader><CardContent>
         {round.answers.length === 0 ? <p className="font-sans text-sm text-[var(--text-secondary)]">No acronyms were attempted in this round.</p> : (
           <ul className="space-y-2">{round.answers.map((item, idx) => (
-            <li key={`${item.pair.id}-${idx}`} className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-1.5">
+            <li key={`${item.pair.id}-${idx}`} className="p-4 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">{item.correct ? <Check className="w-4 h-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" /> : <Minus className="w-4 h-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />}<span className="font-mono text-sm font-medium text-[var(--text-primary)]">{item.pair.acronym}</span><span className="font-sans text-sm text-[var(--text-primary)]">{item.pair.expansion}</span></div>
-                <div className="flex flex-wrap items-center gap-1.5"><Badge variant={item.correct ? "neutral" : "outline"}>{item.correct ? "Correct" : "Missed"}</Badge><Badge variant="outline">{item.pair.assetTitle}</Badge><Badge variant="subtle">Page {item.pair.sourcePage}</Badge></div>
+                <div className="flex flex-wrap items-center gap-2"><Badge variant={item.correct ? "neutral" : "outline"}>{item.correct ? "Correct" : "Missed"}</Badge><Badge variant="outline">{item.pair.assetTitle}</Badge><Badge variant="subtle">Page {item.pair.sourcePage}</Badge></div>
               </div>
               {!item.correct && item.userInput && <p className="font-mono text-xs text-[var(--text-secondary)] pl-6">Your answer: {item.userInput}</p>}
             </li>
@@ -254,7 +254,7 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId, in
         <div><h2 className="font-serif text-2xl font-normal text-[var(--text-primary)] tracking-[var(--tracking-display)]">Acronym Game</h2><p className="font-sans text-xs text-[var(--text-secondary)] mt-1">Timed expansion drills grounded to exact pages in lounge files.</p></div>
         <Button type="button" variant="primary" size="sm" icon={<Play className="w-3.5 h-3.5" />} disabled={pairs.length === 0} onClick={startRound}>Start {roundSeconds}s Round</Button>
       </div>
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <FileText className="w-4 h-4 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
           <select aria-label="Select lounge file" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)} disabled={assets.length === 0 || isExtracting} className="bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs font-sans px-3 py-2 max-w-xs w-full outline-none focus:ring-2 focus:ring-[var(--border-focus)]">
@@ -266,7 +266,7 @@ export function AcronymGamePanel({ groupId, isCreator = false, currentUserId, in
           <MicPreflightButton permission={micPermission.permission} isChecking={micPermission.isChecking} onRequest={micPermission.requestPermission} />
           <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Intensity level">
             {(Object.keys(INTENSITY_MULTIPLIERS) as IntensityLevel[]).map((key) => (
-              <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({Math.round(45 * INTENSITY_MULTIPLIERS[key])}s)</button>
+              <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({Math.round(45 * INTENSITY_MULTIPLIERS[key])}s)</button>
             ))}
           </div>
         </div>

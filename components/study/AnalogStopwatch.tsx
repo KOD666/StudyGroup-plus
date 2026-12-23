@@ -334,7 +334,7 @@ export function AnalogStopwatch({
         <button
           type="button"
           onClick={isRunning ? handlePause : handleStart}
-          className={`px-3 py-1.5 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+          className={`px-3 py-2 rounded-[var(--radius-button)] text-xs font-mono font-medium flex items-center gap-2 transition-colors cursor-pointer ${
             isRunning
               ? "bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:bg-[var(--bg-overlay)]"
               : "bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90"
@@ -358,7 +358,7 @@ export function AnalogStopwatch({
           type="button"
           onClick={handleReset}
           disabled={elapsedMs === 0}
-          className="p-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           title="Reset Stopwatch"
         >
           <RotateCcw className="w-3.5 h-3.5" />

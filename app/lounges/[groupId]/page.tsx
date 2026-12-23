@@ -41,6 +41,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { RouteTransition } from "@/components/motion/RouteTransition";
 import { AskAiPanel } from "@/components/lounge/ask-ai";
 import { LoungeSubNav } from "@/components/lounge/LoungeSubNav";
+import { StudyWeeks } from "@/components/study-signals/StudyWeeks";
 
 import type { CoverStyle } from "@/lib/theme-options";
 
@@ -1154,6 +1155,7 @@ export default function LoungeWorkspacePage() {
             </div>
           </div>
         </div>
+        <StudyWeeks groupId={groupId} />
       </main>
 
       {/* Upload Modal */}

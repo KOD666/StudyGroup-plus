@@ -40,11 +40,11 @@ export function ScreenShareStage({
 
       {/* Screen Share Status Bar / Header Overlay */}
       <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)]/90 backdrop-blur-md border border-[var(--border-hairline)] shadow-sm pointer-events-auto">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)]/90 backdrop-blur-md border border-[var(--border-hairline)] shadow-sm pointer-events-auto">
           <Share2 className="w-3.5 h-3.5 text-[var(--text-primary)]" />
           <span className="font-mono text-xs text-[var(--text-primary)]">
             {activeSharer.isLocal ? (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[var(--accent-live)] animate-live-breathe" />
                 You are sharing your screen
               </span>

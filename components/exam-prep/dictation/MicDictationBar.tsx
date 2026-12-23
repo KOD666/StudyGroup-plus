@@ -68,7 +68,7 @@ export function MicDictationBar({
   const ToggleIcon = dictation.isListening ? MicOff : Mic;
 
   return (
-    <div className="rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2.5 space-y-2">
+    <div className="rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-2 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -113,7 +113,7 @@ export function MicDictationBar({
       </div>
 
       {dictation.error && (
-        <p role="alert" className="font-mono text-xs text-[var(--text-primary)] border border-[var(--border-focus)] bg-[var(--bg-elevated)] rounded-[var(--radius-button)] px-2.5 py-1.5">
+        <p role="alert" className="font-mono text-xs text-[var(--text-primary)] border border-[var(--border-focus)] bg-[var(--bg-elevated)] rounded-[var(--radius-button)] px-2 py-2">
           {dictation.error}
         </p>
       )}

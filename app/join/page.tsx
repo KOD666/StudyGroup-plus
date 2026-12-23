@@ -72,7 +72,7 @@ export default function EnterInviteCodePage() {
                     setError(null);
                   }}
                   placeholder="e.g. 7X9K2A"
-                  className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-base font-mono tracking-widest pl-9 pr-3 py-2.5 outline-none focus:border-[var(--border-focus)] transition-colors"
+                  className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-base font-mono tracking-widest pl-9 pr-3 py-2 outline-none focus:border-[var(--border-focus)] transition-colors"
                   autoFocus
                 />
               </div>
@@ -98,7 +98,7 @@ export default function EnterInviteCodePage() {
             >
               ← Dashboard
             </Link>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <StudyGroupLogo
                 size={14}
                 className="text-[var(--text-secondary)]"

@@ -77,7 +77,7 @@ export function MarkdownPreviewPane({
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="Document title"
-            className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs py-1.5 px-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)]"
+            className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs py-2 px-3 outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)]"
           />
         </div>
 
@@ -150,7 +150,7 @@ export function MarkdownPreviewPane({
             role="tab"
             aria-selected={activeTab === "preview"}
             onClick={() => setActiveTab("preview")}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-2 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
               activeTab === "preview"
                 ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -164,7 +164,7 @@ export function MarkdownPreviewPane({
             role="tab"
             aria-selected={activeTab === "raw"}
             onClick={() => setActiveTab("raw")}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-2 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
               activeTab === "raw"
                 ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -195,7 +195,7 @@ export function MarkdownPreviewPane({
             remarkPlugins={[remarkGfm]}
             components={{
               h1: ({ children }) => (
-                <h1 className="font-serif text-xl font-normal border-b border-[var(--border-hairline)] pb-1.5 mb-3 text-[var(--text-primary)]">
+                <h1 className="font-serif text-xl font-normal border-b border-[var(--border-hairline)] pb-2 mb-3 text-[var(--text-primary)]">
                   {children}
                 </h1>
               ),
@@ -205,20 +205,20 @@ export function MarkdownPreviewPane({
                 </h2>
               ),
               h3: ({ children }) => (
-                <h3 className="font-serif text-sm font-normal mt-3 mb-1.5 text-[var(--text-primary)]">
+                <h3 className="font-serif text-sm font-normal mt-3 mb-2 text-[var(--text-primary)]">
                   {children}
                 </h3>
               ),
               p: ({ children }) => (
-                <p className="mb-2.5 leading-relaxed text-[var(--text-primary)]">
+                <p className="mb-2 leading-relaxed text-[var(--text-primary)]">
                   {children}
                 </p>
               ),
               ul: ({ children }) => (
-                <ul className="list-disc pl-5 mb-2.5 space-y-1">{children}</ul>
+                <ul className="list-disc pl-5 mb-2 space-y-1">{children}</ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal pl-5 mb-2.5 space-y-1">{children}</ol>
+                <ol className="list-decimal pl-5 mb-2 space-y-1">{children}</ol>
               ),
               code: ({ children, className }) => {
                 const isInline = !className;

@@ -323,7 +323,7 @@ export function ConvertToMarkdownModal({
               type="button"
               aria-label="Close converter modal"
               onClick={onClose}
-              className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -403,7 +403,7 @@ export function ConvertToMarkdownModal({
                     onChange={handleFileChange}
                     className="hidden"
                   />
-                  <div className="flex flex-col items-center gap-2.5">
+                  <div className="flex flex-col items-center gap-2">
                     <Upload className="w-7 h-7 text-[var(--text-secondary)]" />
                     <span className="text-sm text-[var(--text-primary)]">
                       {isDragging

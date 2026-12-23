@@ -109,12 +109,12 @@ export function RubricEditorModal({
           <Button type="button" variant="ghost" size="sm" onClick={onClose} aria-label="Close modal"><X className="w-4 h-4" /></Button>
         </div>
         <div className="p-6 space-y-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor="rubric-question" className={labelCls}>Exam Question</label>
             <textarea id="rubric-question" rows={2} value={questionText} onChange={(e) => setQuestionText(e.target.value)} maxLength={4000} placeholder="Enter the exam prompt takers will answer in bullets..." className={fieldCls} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label htmlFor="rubric-preset" className={labelCls}>Grading Style Preset (Optional)</label>
               <select id="rubric-preset" value={presetId} onChange={(e) => setPresetId(e.target.value)} className={fieldCls}>
                 <option value="">Default strict rubric grading</option>
@@ -122,7 +122,7 @@ export function RubricEditorModal({
               </select>
             </div>
             {!rubricId && (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label htmlFor="rubric-point-count" className={labelCls}>Target Points (1-20)</label>
                 <input id="rubric-point-count" type="number" min={1} max={20} value={targetPointCount} onChange={(e) => setTargetPointCount(e.target.value)} className={fieldCls} />
               </div>
@@ -132,11 +132,11 @@ export function RubricEditorModal({
             <form onSubmit={handleGenerateDraft} className="space-y-4">
               <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="tablist" aria-label="Rubric source">
                 {([["text", "Paste Model Answer"], ["asset", "Accessible Lounge Note"]] as const).map(([key, label]) => (
-                  <button key={key} type="button" role="tab" aria-selected={sourceMode === key} onClick={() => setSourceMode(key)} className={`flex-1 py-1.5 px-2 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${sourceMode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{label}</button>
+                  <button key={key} type="button" role="tab" aria-selected={sourceMode === key} onClick={() => setSourceMode(key)} className={`flex-1 py-2 px-2 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${sourceMode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{label}</button>
                 ))}
               </div>
               {sourceMode === "asset" ? (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <label htmlFor="rubric-asset" className={labelCls}>Lounge Note</label>
                   <select id="rubric-asset" value={selectedAssetId} onChange={(e) => setAssetId(e.target.value)} className={fieldCls}>
                     {accessibleAssets.length === 0 && <option value="">No accessible lounge notes available</option>}
@@ -144,7 +144,7 @@ export function RubricEditorModal({
                   </select>
                 </div>
               ) : (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <label htmlFor="rubric-model-answer" className={labelCls}>Model Answer</label>
                   <textarea id="rubric-model-answer" rows={5} value={modelAnswerText} onChange={(e) => setModelAnswerText(e.target.value)} maxLength={12000} placeholder="Paste the model answer used to extract key marking points..." className={fieldCls} />
                 </div>
@@ -172,7 +172,7 @@ export function RubricEditorModal({
                   ))}
                 </ul>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label htmlFor="rubric-sample-answer" className={labelCls}>Revealed Sample Answer (Shown After Grading)</label>
                 <textarea id="rubric-sample-answer" rows={4} value={sampleAnswer} onChange={(e) => setSampleAnswer(e.target.value)} maxLength={12000} placeholder="Optional model answer revealed to takers only after submission..." className={fieldCls} />
               </div>

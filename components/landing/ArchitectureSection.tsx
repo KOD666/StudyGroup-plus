@@ -93,7 +93,7 @@ export function ArchitectureSection() {
                     </p>
                   </div>
 
-                  <div className="p-3.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[6px] flex items-center justify-between">
+                  <div className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[6px] flex items-center justify-between">
                     <div>
                       <span className="block font-mono text-[0.625rem] font-medium uppercase tracking-widest text-[var(--text-secondary)] mb-0.5">
                         {item.statusLabel}

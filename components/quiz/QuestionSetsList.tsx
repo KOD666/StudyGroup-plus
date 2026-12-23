@@ -89,7 +89,7 @@ export function QuestionSetsList({
         title="No question sets yet"
         description="Create questions manually, bulk import from CSV/JSON, or draft questions with AI from lounge notes."
         action={
-          <Button variant="primary" size="sm" onClick={onCreateNew}>
+          <Button variant="secondary" size="sm" onClick={onCreateNew}>
             Create First Question Set
           </Button>
         }
@@ -114,7 +114,7 @@ export function QuestionSetsList({
           >
             <div>
               <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={sourceBadge.variant}>
                     <SourceIcon className="w-3 h-3" />
                     <span>{sourceBadge.label}</span>
@@ -188,7 +188,7 @@ export function QuestionSetsList({
                 ) : null
               ) : (
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   icon={<Play className="w-3 h-3" />}
                   onClick={() => onPractice(set)}

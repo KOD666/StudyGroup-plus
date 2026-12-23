@@ -67,12 +67,12 @@ export function InCallChatPanel({
         <span className="font-mono text-[0.6875rem] text-[var(--text-secondary)]">
           {messages.length} message{messages.length === 1 ? "" : "s"}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCopy}
             disabled={messages.length === 0}
-            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             title="Copy chat history"
           >
             {copied ? (
@@ -85,7 +85,7 @@ export function InCallChatPanel({
             type="button"
             onClick={() => downloadChat(roomName)}
             disabled={messages.length === 0}
-            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             title="Download chat history"
           >
             <Download className="w-3.5 h-3.5" />
@@ -124,7 +124,7 @@ export function InCallChatPanel({
                 <span>{msg.time}</span>
               </div>
               <div
-                className={`p-2.5 rounded-[var(--radius-button)] text-xs max-w-[85%] leading-relaxed ${
+                className={`p-2 rounded-[var(--radius-button)] text-xs max-w-[85%] leading-relaxed ${
                   msg.isSelf
                     ? "bg-[var(--invert-bg)] text-[var(--invert-text)]"
                     : "bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)]"

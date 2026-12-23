@@ -96,7 +96,7 @@ export function UniversityPresetModal({ groupId, isOpen, onClose, onChanged }: U
         <div className="p-6 space-y-5">
           <form onSubmit={handleSave} className="space-y-3 pb-5 border-b border-[var(--border-hairline)]">
             <Input label={editingId ? "Edit Preset Name" : "New Preset Name"} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Strict Definition + Formula" maxLength={120} required />
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label htmlFor="preset-instructions" className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Grading Instructions</label>
               <textarea id="preset-instructions" rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={8000} placeholder="Specify required terminology, strictness, or partial credit rules..." className="w-full bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-sm p-3 font-sans outline-none focus:border-[var(--border-hover)] focus:ring-2 focus:ring-[var(--border-focus)] shadow-none" required />
             </div>

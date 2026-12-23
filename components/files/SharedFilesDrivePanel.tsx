@@ -324,7 +324,7 @@ export function SharedFilesDrivePanel({
       {/* Header & Target Lounge Action Bar */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[var(--border-hairline)]">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
+          <div className="flex items-center gap-2 mb-2">
             <FolderOpen className="w-4 h-4 text-[var(--text-secondary)]" />
             <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
               Workspace Repository &amp; Google Drive
@@ -344,7 +344,7 @@ export function SharedFilesDrivePanel({
               aria-label="Target lounge for uploads"
               value={activeUploadGroupId}
               onChange={(e) => setTargetGroupId(e.target.value)}
-              className="px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
+              className="px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
             >
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -486,7 +486,7 @@ export function SharedFilesDrivePanel({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search shared files or lounges..."
-              className="w-full pl-9 pr-8 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:border-[var(--border-focus)] focus:outline-none"
+              className="w-full pl-9 pr-8 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:border-[var(--border-focus)] focus:outline-none"
             />
             {search && (
               <button
@@ -504,7 +504,7 @@ export function SharedFilesDrivePanel({
             aria-label="Filter by study lounge"
             value={selectedGroupFilter}
             onChange={(e) => setSelectedGroupFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
+            className="px-3 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer"
           >
             <option value="all">All Lounges ({groups.length})</option>
             {groups.map((g) => (
@@ -521,7 +521,7 @@ export function SharedFilesDrivePanel({
               key={tab.key}
               type="button"
               onClick={() => setTypeFilter(tab.key)}
-              className={`px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
                 typeFilter === tab.key
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -572,10 +572,10 @@ export function SharedFilesDrivePanel({
                     style={{ "--sg-i": idx } as React.CSSProperties}
                     className="sg-rise-in hover:bg-[var(--bg-inset)]/40 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-medium text-[var(--text-primary)]">
+                    <td className="py-4 px-4 font-medium text-[var(--text-primary)]">
                       <Link
                         href={`/lounges/${item.groupId}/folios/${item.id}`}
-                        className="flex items-center gap-2.5 hover:underline underline-offset-4"
+                        className="flex items-center gap-2 hover:underline underline-offset-4"
                       >
                         <Icon className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                         <span className="truncate max-w-[220px] sm:max-w-xs">
@@ -584,7 +584,7 @@ export function SharedFilesDrivePanel({
                       </Link>
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-4 px-4">
                       <Link
                         href={`/lounges/${item.groupId}/files`}
                         className="font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
@@ -593,19 +593,19 @@ export function SharedFilesDrivePanel({
                       </Link>
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-4 px-4">
                       <Badge variant="neutral">{meta.label}</Badge>
                     </td>
 
-                    <td className="py-3.5 px-4 font-mono text-[var(--text-secondary)]">
+                    <td className="py-4 px-4 font-mono text-[var(--text-secondary)]">
                       {formatBytes(item.sizeBytes)}
                     </td>
 
-                    <td className="py-3.5 px-4 font-mono text-[var(--text-secondary)]">
+                    <td className="py-4 px-4 font-mono text-[var(--text-secondary)]">
                       {new Date(item.createdAt).toLocaleDateString()}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-4 px-4 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
                         {canConvert && (
                           <button
@@ -617,7 +617,7 @@ export function SharedFilesDrivePanel({
                             }}
                             title="Convert to Markdown"
                             aria-label={`Convert ${item.title} to Markdown`}
-                            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
+                            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
                           >
                             <FileCode2 className="w-3.5 h-3.5" />
                           </button>
@@ -633,7 +633,7 @@ export function SharedFilesDrivePanel({
                               : "Configure Google Drive env vars to save to Drive"
                           }
                           aria-label={`Save ${item.title} to Google Drive`}
-                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
                           {exportingDriveId === item.id ? (
                             <span
@@ -652,7 +652,7 @@ export function SharedFilesDrivePanel({
                         <Link
                           href={`/lounges/${item.groupId}/folios/${item.id}`}
                           title="Open in Document Viewer"
-                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
+                          className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </Link>
@@ -661,7 +661,7 @@ export function SharedFilesDrivePanel({
                           href={`/api/assets/${item.id}/download`}
                           download
                           title="Download File"
-                          className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
+                          className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </a>
@@ -693,7 +693,7 @@ export function SharedFilesDrivePanel({
                               onClick={() => setConfirmDeleteId(item.id)}
                               title="Delete shared file"
                               aria-label={`Delete ${item.title}`}
-                              className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
+                              className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

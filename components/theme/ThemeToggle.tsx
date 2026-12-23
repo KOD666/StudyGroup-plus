@@ -25,7 +25,7 @@ export function ThemeToggle({
   const isDark = mounted ? resolvedTheme === "dark" : false;
 
   const sizeClasses = {
-    sm: "p-1.5 text-xs gap-1.5",
+    sm: "p-2 text-xs gap-2",
     md: "p-2 text-xs sm:text-sm gap-2",
   }[size];
 

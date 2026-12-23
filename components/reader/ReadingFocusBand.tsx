@@ -354,7 +354,7 @@ export function ReadingFocusBand({
       <div
         className={`absolute top-4 right-4 z-30 flex flex-col items-end gap-2 pointer-events-none ${className}`}
       >
-        <div className="flex items-center gap-1.5 pointer-events-auto">
+        <div className="flex items-center gap-2 pointer-events-auto">
           <button
             type="button"
             aria-pressed={isBandEnabled}
@@ -370,7 +370,7 @@ export function ReadingFocusBand({
                 ? "Hide reading focus band (Up/Down arrow nudges when focused)"
                 : "Show reading focus band"
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-button)] border font-mono text-[0.6875rem] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)] ${
+            className={`inline-flex items-center gap-2 px-2 py-2 rounded-[var(--radius-button)] border font-mono text-[0.6875rem] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)] ${
               prefersReducedMotion
                 ? ""
                 : "transition-[background-color,color,border-color] duration-[var(--dur-fast)] ease-[var(--ease-out-quart)]"
@@ -392,7 +392,7 @@ export function ReadingFocusBand({
               aria-expanded={isMobileDrawerOpen}
               aria-controls="reading-sections-drawer"
               onClick={() => setIsMobileDrawerOpen((prev) => !prev)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/95 text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] font-mono text-[0.6875rem] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+              className="lg:hidden inline-flex items-center gap-2 px-2 py-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/95 text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] font-mono text-[0.6875rem] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
               <List className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Sections</span>
@@ -411,7 +411,7 @@ export function ReadingFocusBand({
                   : "Hide section rail"
               }
               onClick={() => setIsDesktopRailCollapsed((prev) => !prev)}
-              className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/95 text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+              className="hidden lg:inline-flex items-center justify-center p-2 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/95 text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] shadow-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
               title={
                 isDesktopRailCollapsed
                   ? "Show section rail"
@@ -429,9 +429,9 @@ export function ReadingFocusBand({
             id="reading-sections-rail"
             aria-label="Document sections"
             data-lenis-prevent
-            className="hidden lg:flex flex-col pointer-events-auto w-44 max-h-[55vh] overflow-y-auto rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2.5 shadow-none"
+            className="hidden lg:flex flex-col pointer-events-auto w-44 max-h-[55vh] overflow-y-auto rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-2 shadow-none"
           >
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-[var(--text-secondary)] px-1.5 pb-1.5 mb-1 border-b border-[var(--border-hairline)]">
+            <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-[var(--text-secondary)] px-2 pb-2 mb-1 border-b border-[var(--border-hairline)]">
               Sections
             </span>
             <ul className="space-y-0.5">
@@ -443,7 +443,7 @@ export function ReadingFocusBand({
                       type="button"
                       onClick={() => handleJumpToSection(heading.id)}
                       aria-current={isActive ? "location" : undefined}
-                      className={`w-full text-left font-sans text-[0.75rem] leading-snug py-1 pr-1.5 border-l-2 rounded-r-[3px] truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)] ${
+                      className={`w-full text-left font-sans text-[0.75rem] leading-snug py-1 pr-2 border-l-2 rounded-r-[3px] truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)] ${
                         prefersReducedMotion
                           ? ""
                           : "transition-colors duration-[var(--dur-fast)]"
@@ -504,7 +504,7 @@ export function ReadingFocusBand({
                       type="button"
                       onClick={() => handleJumpToSection(heading.id)}
                       aria-current={isActive ? "location" : undefined}
-                      className={`w-full text-left font-sans text-xs leading-snug py-1.5 pr-2 border-l-2 rounded-r-[3px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)] ${
+                      className={`w-full text-left font-sans text-xs leading-snug py-2 pr-2 border-l-2 rounded-r-[3px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-focus)] ${
                         heading.level === 1
                           ? "pl-2 font-medium"
                           : heading.level === 2

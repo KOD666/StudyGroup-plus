@@ -127,7 +127,7 @@ export default function ProfilePage() {
                   <h3 className="font-serif text-lg font-normal text-[var(--text-primary)]">
                     {user?.fullName || user?.firstName || "Study Group Member"}
                   </h3>
-                  <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)] mt-0.5">
+                  <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] mt-0.5">
                     <Mail className="w-3.5 h-3.5" />
                     <span>
                       {user?.primaryEmailAddress?.emailAddress ||
@@ -141,7 +141,7 @@ export default function ProfilePage() {
 
             <div className="pt-4 border-t border-[var(--border-hairline)] space-y-2 text-xs font-mono text-[var(--text-secondary)]">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Calendar className="w-3.5 h-3.5" /> Member Since
                 </span>
                 <span className="text-[var(--text-primary)]">
@@ -149,7 +149,7 @@ export default function ProfilePage() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Shield className="w-3.5 h-3.5" /> Account ID
                 </span>
                 <span className="text-[var(--text-secondary)]">
@@ -161,7 +161,7 @@ export default function ProfilePage() {
                 <SignOutButton redirectUrl="/">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs font-mono transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-inset)] hover:bg-[var(--bg-overlay)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] text-xs font-mono transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Log Out</span>
@@ -238,7 +238,7 @@ export default function ProfilePage() {
                 study.
               </p>
             </div>
-            <span className="font-mono text-xs px-2.5 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
+            <span className="font-mono text-xs px-2 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]">
               Active: {resolvedTheme === "dark" ? "Dark" : "Light"}
             </span>
           </div>

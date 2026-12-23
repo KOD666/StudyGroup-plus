@@ -65,7 +65,7 @@ export function MarkdownViewer({
                       {...props}
                       disabled
                       readOnly
-                      className="rounded border-[var(--border-hairline)] mr-1.5 cursor-not-allowed"
+                      className="rounded border-[var(--border-hairline)] mr-2 cursor-not-allowed"
                     />
                   );
                 }
@@ -94,7 +94,7 @@ export function MarkdownViewer({
               code: ({ children, className }) => {
                 const isInline = !className;
                 return isInline ? (
-                  <code className="px-1.5 py-0.5 rounded bg-[var(--bg-inset)] font-mono text-[11px] text-[var(--text-primary)] border border-[var(--border-hairline)]">
+                  <code className="px-2 py-0.5 rounded bg-[var(--bg-inset)] font-mono text-[11px] text-[var(--text-primary)] border border-[var(--border-hairline)]">
                     {children}
                   </code>
                 ) : (

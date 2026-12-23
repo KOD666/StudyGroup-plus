@@ -116,21 +116,21 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId, ini
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Bullet mode">
             {(Object.keys(BULLET_GAME_MODES) as BulletGameMode[]).map((key) => (
-              <button key={key} type="button" onClick={() => setMode(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${mode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{BULLET_GAME_MODES[key].label}</button>
+              <button key={key} type="button" onClick={() => setMode(key)} className={`px-2 py-1 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${mode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{BULLET_GAME_MODES[key].label}</button>
             ))}
           </div>
           <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Intensity level">
             {(Object.keys(INTENSITY_MULTIPLIERS) as IntensityLevel[]).map((key) => (
-              <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({INTENSITY_MULTIPLIERS[key]}x)</button>
+              <button key={key} type="button" onClick={() => setIntensity(key)} className={`px-2 py-1 rounded-[var(--radius-button)] font-mono text-xs capitalize transition-colors duration-[var(--dur-fast)] cursor-pointer ${intensity === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key} ({INTENSITY_MULTIPLIERS[key]}x)</button>
             ))}
           </div>
           <div className="flex gap-1 p-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)]" role="group" aria-label="Input mode">
             {GAME_INPUT_MODES.map((key) => (
-              <button key={key} type="button" aria-pressed={inputMode === key} onClick={() => setInputMode(key)} className={`px-2.5 py-1 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${inputMode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key === "typed" ? "Typed" : "Voice (+15% time)"}</button>
+              <button key={key} type="button" aria-pressed={inputMode === key} onClick={() => setInputMode(key)} className={`px-2 py-1 rounded-[var(--radius-button)] font-mono text-xs transition-colors duration-[var(--dur-fast)] cursor-pointer ${inputMode === key ? "bg-[var(--invert-bg)] text-[var(--invert-text)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>{key === "typed" ? "Typed" : "Voice (+15% time)"}</button>
             ))}
           </div>
         </div>
@@ -156,7 +156,7 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId, ini
           <CardContent className="py-10 text-center space-y-3">
             <h3 className="font-serif text-lg font-normal text-[var(--text-primary)]">No rubrics available</h3>
             <p className="font-sans text-sm text-[var(--text-secondary)] max-w-md mx-auto">{isCreator ? "Create a rubric from a lounge note or model answer to start a timed bullet drill." : "The lounge owner has not published any rubrics yet."}</p>
-            {isCreator && <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { setEditingRubric(null); setIsRubricModalOpen(true); }}>Create Rubric</Button>}
+            {isCreator && <Button variant="secondary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { setEditingRubric(null); setIsRubricModalOpen(true); }}>Create Rubric</Button>}
           </CardContent>
         </Card>
       ) : (
@@ -178,7 +178,7 @@ export function BulletGamePanel({ groupId, isCreator = false, currentUserId, ini
                   <div className="flex items-center gap-2 shrink-0">
                     {canManage && <Button variant="secondary" size="sm" icon={<Pencil className="w-3.5 h-3.5" />} onClick={() => { setEditingRubric(rubric); setIsRubricModalOpen(true); }}>Edit</Button>}
                     {canManage && <Button variant="ghost" size="sm" isLoading={deletingRubricId === rubric.id} onClick={() => handleDeleteRubric(rubric.id)} aria-label="Delete rubric"><Trash2 className="w-3.5 h-3.5" /></Button>}
-                    <Button variant="primary" size="sm" icon={<Play className="w-3.5 h-3.5" />} isLoading={startingRubricId === rubric.id} onClick={() => handleStart(rubric.id)}>Start</Button>
+                    <Button variant="secondary" size="sm" icon={<Play className="w-3.5 h-3.5" />} isLoading={startingRubricId === rubric.id} onClick={() => handleStart(rubric.id)}>Start</Button>
                   </div>
                 </CardContent>
               </Card>

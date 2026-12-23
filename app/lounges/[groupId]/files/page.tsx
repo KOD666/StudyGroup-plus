@@ -271,7 +271,7 @@ export default function LoungeFilesPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search files by name..."
-                  className="w-full pl-9 pr-8 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:border-[var(--border-focus)] focus:outline-none transition-colors"
+                  className="w-full pl-9 pr-8 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:border-[var(--border-focus)] focus:outline-none transition-colors"
                 />
                 {search && (
                   <button
@@ -292,7 +292,7 @@ export default function LoungeFilesPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => setTypeFilter(tab.key)}
-                      className={`px-2.5 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+                      className={`px-2 py-1 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
                         typeFilter === tab.key
                           ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-none"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -309,7 +309,7 @@ export default function LoungeFilesPage() {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as FileSortOption)}
-                    className="pl-8 pr-6 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer appearance-none transition-colors"
+                    className="pl-8 pr-6 py-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none cursor-pointer appearance-none transition-colors"
                   >
                     <option value="newest">Newest first</option>
                     <option value="oldest">Oldest first</option>

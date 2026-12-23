@@ -45,7 +45,7 @@ export function TimerRing({
 
   return (
     <div
-      className="inline-flex items-center gap-2.5"
+      className="inline-flex items-center gap-2"
       role="timer"
       aria-label={`${label}: ${formatTimer(clamped)}`}
     >

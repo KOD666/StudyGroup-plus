@@ -46,7 +46,7 @@ export function BulletResultView({
         </CardHeader>
 
         <CardContent className="space-y-5">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">
               Question
             </p>
@@ -55,7 +55,7 @@ export function BulletResultView({
             </p>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">
               Rubric Breakdown
             </p>
@@ -63,7 +63,7 @@ export function BulletResultView({
               {result.gradedPoints.map((point) => (
                 <li
                   key={point.pointId}
-                  className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2"
+                  className="p-4 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2 min-w-0">
@@ -81,7 +81,7 @@ export function BulletResultView({
                         {point.text}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <Badge variant={point.hit ? "neutral" : "outline"}>
                         {point.hit ? "Hit" : "Miss"}
                       </Badge>
@@ -101,11 +101,11 @@ export function BulletResultView({
           </div>
 
           {result.sampleAnswer && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">
                 Model Sample Answer
               </p>
-              <div className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] font-sans text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
+              <div className="p-4 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] font-sans text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
                 {result.sampleAnswer}
               </div>
             </div>

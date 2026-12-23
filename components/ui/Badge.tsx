@@ -44,7 +44,7 @@ export function Badge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-button)] border font-mono text-[0.6875rem] uppercase tracking-[0.02em] select-none ${variantStyles} ${className}`}
+      className={`inline-flex items-center gap-2 px-2 py-0.5 rounded-[var(--radius-button)] border font-mono text-[0.6875rem] uppercase tracking-[0.02em] select-none ${variantStyles} ${className}`}
       {...props}
     >
       {(dot || isLive) && (

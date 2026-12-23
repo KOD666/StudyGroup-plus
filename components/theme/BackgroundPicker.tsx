@@ -426,7 +426,7 @@ export function BackgroundPicker() {
 
           return (
             <div key={group} role="group" aria-labelledby={headingId}>
-              <div className="flex items-baseline justify-between gap-2 mb-2.5">
+              <div className="flex items-baseline justify-between gap-2 mb-2">
                 <span
                   id={headingId}
                   className="font-sans text-xs font-medium text-[var(--text-primary)]"
@@ -472,13 +472,13 @@ export function BackgroundPicker() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-1.5 px-0.5">
+                      <div className="flex items-center justify-between gap-2 px-0.5">
                         <span className="font-sans text-xs font-medium text-[var(--text-primary)] truncate">
                           {meta.label}
                         </span>
                         {meta.heavy && (
                           <span
-                            className="shrink-0 font-mono text-[0.625rem] px-1.5 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                            className="shrink-0 font-mono text-[0.625rem] px-2 py-0.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
                             title="Throttles automatically on lower-power devices"
                           >
                             Rich

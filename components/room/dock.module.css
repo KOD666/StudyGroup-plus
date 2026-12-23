@@ -1,0 +1,22 @@
+.dock > button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  justify-content: center;
+  transform-origin: bottom;
+  transition-property: color, background-color, border-color, scale, translate;
+}
+
+.dock > button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock > button {
+    transition-duration: 120ms;
+  }
+
+  .dock > button:focus-visible {
+    scale: 1.15;
+  }
+}

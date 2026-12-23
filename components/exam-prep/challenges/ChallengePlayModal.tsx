@@ -175,11 +175,11 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
             )
           ) : (
             <>
-              <div className="rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-xs text-[var(--text-secondary)]">{attempt.tabSwitchNotice || TAB_SWITCH_NOTICE}</p>
                 {remainingSeconds === 0 && <span className="font-mono text-xs text-[var(--text-primary)]">Countdown reached 00:00 (server enforces deadline).</span>}
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Question</p>
                 <p className="font-sans text-base text-[var(--text-primary)] leading-relaxed">{attempt.questionText}</p>
               </div>
@@ -197,7 +197,7 @@ export function ChallengePlayModal({ groupId, challengeTitle, attempt, isOpen, o
                 {bullets.map((value, idx) => {
                   const len = value.trim().length;
                   return (
-                    <div key={idx} className="flex flex-col gap-1.5">
+                    <div key={idx} className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <label htmlFor={`challenge-bullet-${idx}`} className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">Bullet {idx + 1}</label>
                         <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-secondary)]">

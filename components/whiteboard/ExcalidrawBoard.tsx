@@ -229,7 +229,7 @@ export function ExcalidrawBoard({
     <div className="flex flex-col h-full w-full min-h-[460px]">
       {/* Whiteboard Action Toolbar */}
       <div className="px-3 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             ref={importInputRef}
             type="file"
@@ -293,7 +293,7 @@ export function ExcalidrawBoard({
       {error && (
         <div
           role="alert"
-          className="mx-3 mt-2 p-2.5 bg-[var(--bg-inset)] border border-[var(--border-focus)] rounded-[var(--radius-button)] text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 shrink-0"
+          className="mx-3 mt-2 p-2 bg-[var(--bg-inset)] border border-[var(--border-focus)] rounded-[var(--radius-button)] text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 shrink-0"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />

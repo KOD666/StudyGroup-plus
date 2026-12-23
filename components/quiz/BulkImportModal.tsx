@@ -151,7 +151,7 @@ export function BulkImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
+            className="p-2 rounded-[var(--radius-button)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

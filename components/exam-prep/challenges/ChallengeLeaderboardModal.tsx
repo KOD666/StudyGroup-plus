@@ -109,7 +109,7 @@ export function ChallengeLeaderboardModal({ groupId, challenge, currentUserId, i
 
         <div className="p-6 space-y-5">
           {!revealed && (
-            <div className="p-3.5 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex flex-wrap items-center justify-between gap-2">
+            <div className="p-4 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] flex flex-wrap items-center justify-between gap-2">
               <p className="font-sans text-sm text-[var(--text-primary)]">Scores and rubric answers reveal after the window closes</p>
               <Badge variant="subtle">Polling every 10s</Badge>
             </div>

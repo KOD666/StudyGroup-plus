@@ -80,7 +80,7 @@ export function QuizHeader({
         <button
           type="button"
           onClick={() => onTabChange("sets")}
-          className={`px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+          className={`px-3 py-2 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
             activeTab === "sets"
               ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
               : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -91,7 +91,7 @@ export function QuizHeader({
         <button
           type="button"
           onClick={() => onTabChange("contests")}
-          className={`px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+          className={`px-3 py-2 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
             activeTab === "contests"
               ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
               : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -102,7 +102,7 @@ export function QuizHeader({
         <button
           type="button"
           onClick={() => onTabChange("leaderboard")}
-          className={`px-3 py-1.5 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
+          className={`px-3 py-2 rounded-[calc(var(--radius-button)-2px)] transition-colors cursor-pointer ${
             activeTab === "leaderboard"
               ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
               : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

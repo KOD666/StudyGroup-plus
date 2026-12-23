@@ -156,7 +156,7 @@ export function BlueprintPanel({
             <p className="font-sans text-sm text-[var(--text-secondary)] max-w-md mx-auto">
               Upload past exam papers from lounge files, photos, or pasted text to rank observed topics and marks.
             </p>
-            <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setModalMode("create")}>
+            <Button variant="secondary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setModalMode("create")}>
               Create Pass Blueprint
             </Button>
           </CardContent>

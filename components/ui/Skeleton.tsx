@@ -34,7 +34,7 @@ export function ListRowSkeleton({
           key={idx}
           className="flex items-center justify-between gap-4 p-4 sm:p-5"
         >
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="flex items-center gap-4 min-w-0 flex-1">
             <span
               aria-hidden="true"
               className="w-9 h-9 rounded-full shrink-0 skeleton-shimmer"
@@ -78,7 +78,7 @@ export function TableRowsSkeleton({
       </div>
       <div className="divide-y divide-[var(--border-hairline)]">
         {Array.from({ length: rows }).map((_, r) => (
-          <div key={r} className="px-4 py-3.5 flex items-center gap-4">
+          <div key={r} className="px-4 py-4 flex items-center gap-4">
             <SkeletonLine className="h-3.5 w-44 max-w-[35%]" />
             {Array.from({ length: Math.max(0, columns - 2) }).map((__, c) => (
               <SkeletonLine key={c} className="h-3 w-16 hidden sm:block" />

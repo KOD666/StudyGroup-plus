@@ -83,7 +83,7 @@ export function InviteModal({
         >
           {/* Header */}
           <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Share2 className="w-4 h-4 text-[var(--text-secondary)]" />
               <div>
                 <h3 className="font-serif text-xl font-normal text-[var(--text-primary)]">
@@ -97,7 +97,7 @@ export function InviteModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+              className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -106,12 +106,12 @@ export function InviteModal({
           {/* Modal Body */}
           <div className="p-6 space-y-5">
             {/* Invite Code Section */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--text-secondary)]">
                 Invite Code
               </label>
               <div className="flex items-center gap-2">
-                <div className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-4 py-2.5 font-mono text-lg font-bold text-[var(--text-primary)] tracking-widest text-center select-all">
+                <div className="flex-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-4 py-2 font-mono text-lg font-bold text-[var(--text-primary)] tracking-widest text-center select-all">
                   #{groupCode}
                 </div>
                 <Button
@@ -128,7 +128,7 @@ export function InviteModal({
             </div>
 
             {/* Shareable Link Section */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--text-secondary)]">
                 Direct Join Link
               </label>
@@ -154,7 +154,7 @@ export function InviteModal({
 
             {/* Quick Post to Chat Action */}
             <div className="pt-3 border-t border-[var(--border-hairline)]">
-              <div className="p-3.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-2">
+              <div className="p-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] space-y-2">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
                   <MessageSquare className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                   <span>Post into Group Chat</span>

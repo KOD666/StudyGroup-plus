@@ -125,7 +125,7 @@ export default function JoinGroupPage() {
             {/* Loading / Joining View */}
             {isLoaded && isSignedIn && status === "loading" && (
               <div className="py-6 space-y-3">
-                <div className="flex items-center justify-center gap-1.5 py-2">
+                <div className="flex items-center justify-center gap-2 py-2">
                   <span className="w-2 h-2 rounded-full bg-[var(--text-primary)] animate-busy-dot-1" />
                   <span className="w-2 h-2 rounded-full bg-[var(--text-primary)] animate-busy-dot-2" />
                   <span className="w-2 h-2 rounded-full bg-[var(--text-primary)] animate-busy-dot-3" />

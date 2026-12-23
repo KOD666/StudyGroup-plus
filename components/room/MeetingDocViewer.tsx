@@ -124,7 +124,7 @@ export function MeetingDocViewer({
               target="_blank"
               rel="noopener noreferrer"
               download
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-xs font-mono text-[var(--text-primary)] transition-colors"
+              className="inline-flex items-center gap-2 px-2 py-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-xs font-mono text-[var(--text-primary)] transition-colors"
               title="Download file"
             >
               <Download className="w-3.5 h-3.5" />
@@ -136,7 +136,7 @@ export function MeetingDocViewer({
             <button
               type="button"
               onClick={onPopOutVideo}
-              className="p-1.5 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               title="Pop out camera into always-on-top window (Picture-in-Picture)"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -146,7 +146,7 @@ export function MeetingDocViewer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-[var(--radius-button)] hover:bg-[var(--bg-overlay)] transition-colors cursor-pointer"
             title="Close document and return to camera stage"
           >
             <X className="w-4 h-4" />

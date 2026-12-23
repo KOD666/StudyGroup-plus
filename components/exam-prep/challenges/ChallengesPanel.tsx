@@ -99,7 +99,7 @@ export function ChallengesPanel({ groupId, isCreator = false, currentUserId }: C
           }
           action={
             isCreator ? (
-              <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setIsCreateOpen(true)}>
                 Schedule a challenge
               </Button>
             ) : undefined
@@ -131,7 +131,7 @@ export function ChallengesPanel({ groupId, isCreator = false, currentUserId }: C
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {c.status === "open" && !c.submitted && (
-                      <Button variant="primary" size="sm" icon={<Play className="w-3.5 h-3.5" />} isLoading={startingId === c.id} onClick={() => handleStart(c)}>
+                      <Button variant="secondary" size="sm" icon={<Play className="w-3.5 h-3.5" />} isLoading={startingId === c.id} onClick={() => handleStart(c)}>
                         {c.started ? "Resume" : "Start"}
                       </Button>
                     )}

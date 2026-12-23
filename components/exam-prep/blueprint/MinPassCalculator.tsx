@@ -71,7 +71,7 @@ export function MinPassCalculator({
             />
           </div>
 
-          <div className="sm:col-span-8 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="sm:col-span-8 rounded-[var(--radius-button)] border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="font-mono text-xs uppercase tracking-[0.02em] text-[var(--text-secondary)]">
                 Observed Average Sum
@@ -106,9 +106,9 @@ export function MinPassCalculator({
             {plan.topics.map((topic, index) => (
               <li
                 key={topic.topic}
-                className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
+                className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
               >
-                <div className="flex items-baseline gap-2.5">
+                <div className="flex items-baseline gap-2">
                   <span className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.02em]">
                     {String(index + 1).padStart(2, "0")}
                   </span>

@@ -473,7 +473,7 @@ export function CoverPicker({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
         <span
           id="lounge-cover-picker-label"
@@ -494,7 +494,7 @@ export function CoverPicker({
       <div
         role="radiogroup"
         aria-labelledby="lounge-cover-picker-label"
-        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-2"
       >
         {COVER_STYLES.map((style, index) => {
           const meta = COVER_META[style];
@@ -514,13 +514,13 @@ export function CoverPicker({
               onClick={() => onChange(style)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               title={meta.description}
-              className={`min-h-[44px] text-left rounded-[var(--radius-card)] border p-1.5 transition-colors duration-[var(--dur-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)] ${
+              className={`min-h-[44px] text-left rounded-[var(--radius-card)] border p-2 transition-colors duration-[var(--dur-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)] ${
                 isSelected
                   ? "border-[var(--border-focus)] bg-[var(--bg-overlay)]"
                   : "border-[var(--border-hairline)] bg-[var(--bg-inset)] hover:border-[var(--border-hover)]"
               }`}
             >
-              <div className="relative h-12 w-full overflow-hidden rounded-[var(--radius-button)] border border-[var(--border-hairline)] mb-1.5">
+              <div className="relative h-12 w-full overflow-hidden rounded-[var(--radius-button)] border border-[var(--border-hairline)] mb-2">
                 <CoverThumbnail style={style} seed={seed} initial={initial} />
                 {isSelected && (
                   <span

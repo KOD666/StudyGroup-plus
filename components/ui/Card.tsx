@@ -77,7 +77,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`px-5 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 rounded-b-[var(--radius-card)] ${className}`}
+      className={`px-5 py-4 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]/60 rounded-b-[calc(var(--radius-card)-1px)] ${className}`}
       {...props}
     >
       {children}

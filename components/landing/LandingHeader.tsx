@@ -67,19 +67,19 @@ export function LandingHeader() {
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 whitespace-nowrap">
           <button
             type="button"
             onClick={() => setIsPaletteOpen(true)}
             aria-label="Open command palette"
-            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors cursor-pointer"
+            className="hidden sm:inline-flex p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
           <button
             type="button"
             aria-label="Notifications"
-            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors relative"
+            className="hidden sm:inline-flex p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-[6px] transition-colors relative"
           >
             <Bell className="w-4 h-4" />
             <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--text-primary)]" />
@@ -91,7 +91,7 @@ export function LandingHeader() {
           {isSignedIn ? (
             <Link href="/lounges">
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 icon={<BookOpen className="w-3.5 h-3.5" />}
               >
@@ -107,7 +107,7 @@ export function LandingHeader() {
               </Link>
               <Link href="/sign-up">
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   icon={<ArrowRight className="w-3.5 h-3.5" />}
                   iconPosition="right"

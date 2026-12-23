@@ -43,7 +43,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
   return (
     <div className="w-full flex flex-col bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-card)] overflow-hidden">
       {/* Header Bar */}
-      <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-primary)]">
             <Sparkles className="w-3.5 h-3.5" />
@@ -63,7 +63,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
             type="button"
             onClick={clearChat}
             disabled={isStreaming}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono text-[0.6875rem] transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-button)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono text-[0.6875rem] transition-colors cursor-pointer disabled:opacity-50"
             title="Clear conversation history"
           >
             <Trash2 className="w-3 h-3" />
@@ -74,7 +74,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
 
       {/* Error Notice Banner */}
       {errorMessage && (
-        <div role="alert" className="mx-4 mt-4 p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] flex items-start gap-2.5 text-[var(--text-primary)] text-xs">
+        <div role="alert" className="mx-4 mt-4 p-3 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-focus)] flex items-start gap-2 text-[var(--text-primary)] text-xs">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <p className="font-sans leading-relaxed flex-1">{errorMessage}</p>
         </div>
@@ -106,7 +106,7 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
                   key={prompt}
                   type="button"
                   onClick={() => sendMessage(prompt)}
-                  className="p-2.5 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors text-left font-sans cursor-pointer"
+                  className="p-2 rounded-[var(--radius-button)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-hover)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors text-left font-sans cursor-pointer"
                 >
                   &ldquo;{prompt}&rdquo;
                 </button>
@@ -133,13 +133,13 @@ export function AskAiPanel({ groupId }: AskAiPanelProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={isStreaming}
-          className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] transition-colors disabled:opacity-50"
+          className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-[var(--radius-button)] px-4 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] outline-none focus:border-[var(--border-focus)] transition-colors disabled:opacity-50"
         />
 
         <button
           type="submit"
           disabled={!input.trim() || isStreaming}
-          className="w-9 h-9 p-2.5 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer flex items-center justify-center shrink-0"
+          className="w-9 h-9 p-2 rounded-[var(--radius-button)] bg-[var(--invert-bg)] text-[var(--invert-text)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer flex items-center justify-center shrink-0"
           title="Send message"
           aria-label={isStreaming ? "Sending message" : "Send message"}
         >
